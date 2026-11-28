@@ -41,7 +41,10 @@ As 38 divindades semi-humanas escolhíveis no Forge (Monster Mythology: drow, du
 elfos, gnomos, halflings e svirfneblin) estão publicadas (versão 1). Bloco em
 `../forge-art/deities/block-dh.json`; originais em `../forge-art/deities/<id>.png`, com backup.
 Para Zinzerena e Arvoreen, sem avatar no livro, a cena segue a descrição da divindade.
-Ressalva leve aceita: o escudo de Laduguer (virote quebrado) lembra um X.
+Escudos (2026-11-28, pedido do usuário): escudo só existe se estiver preso ao antebraço e
+seguro por esse braço; nada flutuando, na cintura ou nas costas; sem mão livre, sem escudo.
+Moradin, Laduguer, Arvoreen (agora sem escudo), Kiri-Jolith e Valkur foram refeitos e estão na
+versão 2. A regra entrou no sufixo fixo dos prompts (`mH` no localStorage do chatgpt.com).
 
 Próximos blocos, pela ordem combinada: deuses de monstros (89) e mitologias do mundo real (158,
 com cuidado com os que ainda são cultuados).
