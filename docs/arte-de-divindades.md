@@ -46,5 +46,13 @@ seguro por esse braço; nada flutuando, na cintura ou nas costas; sem mão livre
 Moradin, Laduguer, Arvoreen (agora sem escudo), Kiri-Jolith e Valkur foram refeitos e estão na
 versão 2. A regra entrou no sufixo fixo dos prompts (`mH` no localStorage do chatgpt.com).
 
-Próximos blocos, pela ordem combinada: deuses de monstros (89) e mitologias do mundo real (158,
-com cuidado com os que ainda são cultuados).
+## Deuses de monstros (2026-11-28)
+
+As 90 divindades dos panteões de monstros de Monster Mythology (beholders, licantropos, derro,
+dragões — inclui a Tiamat de MM, registro diferente da de Faerûn —, gigantes, goblinoides,
+illithids, kobolds, Lost Gods, myconids, orcs, povos escamosos, do mar, do céu e silvanos) estão
+publicadas (versão 1). Bloco em `../forge-art/deities/block-mg.json`; originais em
+`../forge-art/deities/<id>.png`, com backup. Escudos conferidos de perto: todos presos ao braço.
+Shekinester (naga, sem braços) ficou com o espelho apoiado numa pedra.
+
+Próximo bloco: mitologias do mundo real (158, com cuidado com os que ainda são cultuados).
