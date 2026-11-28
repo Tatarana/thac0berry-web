@@ -55,6 +55,8 @@ export interface Race {
 
   abilityScoreRequirements?: Partial<Record<AbilityKey, { min: number; max: number }>> | null
   abilityScoreAdjustments?: { ability: AbilityKey; modifier: number }[] | null
+  /** Ajuste à escolha ("+1 DEX or CON" do Stout Halfling); a primeira opção é o padrão. */
+  abilityScoreAdjustmentChoice?: { modifier: number; options: AbilityKey[] } | null
   noLevelLimit?: boolean
   classLevelLimits?: { class: string; levelLimit: number | 'unlimited' }[] | null
   classCombinations?: string[][] | null

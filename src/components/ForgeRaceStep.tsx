@@ -4,12 +4,15 @@ import {
   abilityWarnings,
   groupRaces,
   matchRace,
+  raceAbilityChoice,
   raceAdjustments,
   raceLabel,
   racesForGender,
   raceSettingWarning,
   replaceRace,
   selectableRaces,
+  chosenRaceAbility,
+  setRaceAbilityChoice,
   type RaceName,
 } from '../rules/raceKit'
 import { genderOf, raceImages } from '../lib/forgeImages'
@@ -57,7 +60,7 @@ export function ForgeRaceStep({
   // Os atributos da etapa 1, sem os ajustes da raça escolhida agora: é contra
   // eles que cada raça é avaliada (faixa da Tabela 7).
   const baseScores: AbilityScores = { ...draft.abilities }
-  if (current) for (const { ability, delta } of raceAdjustments(current)) (baseScores[ability] as number) -= delta
+  if (current) for (const { ability, delta } of raceAdjustments(current, draft.raceAbilityChoice)) (baseScores[ability] as number) -= delta
 
   const warningsFor = (race: RaceName): string[] => {
     const setting = raceSettingWarning(race, null)
@@ -68,7 +71,10 @@ export function ForgeRaceStep({
   const forGender = new Set(racesForGender(gender))
   const groups = groupRaces(selectableRaces(settings, current).filter((race) => forGender.has(race)))
   const chosenWarnings = current ? warningsFor(current) : []
-  const chosenDeltas = current ? raceAdjustments(current) : []
+  const chosenDeltas = current ? raceAdjustments(current, draft.raceAbilityChoice) : []
+  // Ajuste à escolha da raça escolhida (Stout: +1 DEX ou CON).
+  const chosenChoice = current ? raceAbilityChoice(current) : null
+  const chosenAbility = current ? chosenRaceAbility(current, draft.raceAbilityChoice) : null
 
   // Back / Next no topo e no fim da etapa (o mesmo rodapé).
   const nav = { onBack, onNext, nextLabel: 'Next: Alignment →', ready: !!current }
@@ -102,7 +108,10 @@ export function ForgeRaceStep({
           <div className="forge-card-grid">
             {races.map((race) => {
               const warnings = warningsFor(race)
-              const deltas = raceAdjustments(race)
+              // Com ajuste à escolha, o card mostra "+1 DEX/CON" em vez do padrão.
+              const choice = raceAbilityChoice(race)
+              const choiceKey = choice ? (choice.options[0].toLowerCase() as keyof AbilityScores) : null
+              const deltas = raceAdjustments(race).filter((d) => !(choice && d.ability === choiceKey && d.delta === choice.modifier))
               return (
                 <ForgeCard
                   key={race}
@@ -115,7 +124,13 @@ export function ForgeRaceStep({
                   onClick={() => mutate((c) => replaceRace(c, race))}
                 >
                   <span className="adj-pills">
-                    {deltas.length === 0 ? (
+                    {choice && (
+                      <span className="adj-pill adj-up">
+                        {choice.modifier > 0 ? '+' : '−'}
+                        {Math.abs(choice.modifier)} {choice.options.map((o) => o.slice(0, 3).toUpperCase()).join('/')}
+                      </span>
+                    )}
+                    {deltas.length === 0 && !choice ? (
                       <span className="adj-pill">no adjustment</span>
                     ) : (
                       deltas.map(({ ability, delta }) => (
@@ -156,6 +171,23 @@ export function ForgeRaceStep({
               )
             })}
           </div>
+          {chosenChoice && (
+            <div className="race-choice" role="group" aria-label="Racial ability bonus">
+              <span className="forge-panel-label">Racial bonus</span>
+              {chosenChoice.options.map((opt) => (
+                <button
+                  key={opt}
+                  type="button"
+                  className={chosenAbility === opt ? 'mm-chip mm-chip-on' : 'mm-chip'}
+                  aria-pressed={chosenAbility === opt}
+                  onClick={() => mutate((c) => setRaceAbilityChoice(c, opt))}
+                >
+                  {chosenChoice.modifier > 0 ? '+' : '−'}
+                  {Math.abs(chosenChoice.modifier)} {opt}
+                </button>
+              ))}
+            </div>
+          )}
           <button type="button" className="forge-help-rule" onClick={() => setAbout(true)}>
             About {raceLabel(current)}
           </button>

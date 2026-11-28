@@ -7604,6 +7604,20 @@ button.trail-done:hover .trail-label {
   color: #ff9c8c;
 }
 
+/* Ajuste à escolha da raça (Stout Halfling: +1 DEX ou CON). */
+.race-choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 10px 0 4px;
+}
+
+.race-choice .forge-panel-label {
+  margin: 0 4px 0 0;
+}
+
 /* Etapa 3: os seis atributos depois da raça. */
 .race-outcome {
   display: flex;
@@ -13862,4 +13876,29 @@ button.sp-line {
 
 .reading-sample {
   margin-top: 4px;
+}
+
+/* Ficha: ajuste à escolha da raça ao lado do nome (Stout Halfling: +1 DEX ou CON). */
+.rec-race-choice {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.rec-race-choice-option {
+  font: inherit;
+  font-size: 0.85em;
+  padding: 0 6px;
+  border: 1px solid rgb(60 40 20 / 0.35);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  opacity: 0.6;
+  cursor: pointer;
+}
+
+.rec-race-choice-option.rec-race-choice-on {
+  opacity: 1;
+  background: rgb(60 40 20 / 0.12);
+  font-weight: 600;
 }
