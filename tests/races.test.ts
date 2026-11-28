@@ -211,3 +211,42 @@ test('Bariaur: variação por sexo continua achando a outra', () => {
   assert.equal(K.raceForGender('Drow', 'female'), 'Drow')
   assert.ok(!K.racesForGender('female').includes('Bariaur (male)'))
 })
+
+test('ajuste à escolha: Stout +1 DEX ou CON, Tallfellow +1 DEX ou WIS; DEX é o padrão', () => {
+  assert.deepEqual(K.raceAbilityChoice('Stout Halfling'), { modifier: 1, options: ['Dexterity', 'Constitution'] })
+  assert.deepEqual(K.raceAbilityChoice('Tallfellow Halfling')?.options, ['Dexterity', 'Wisdom'])
+  assert.equal(K.raceAbilityChoice('Halfling'), null)
+  assert.equal(K.raceAdjustmentsText('Stout Halfling'), '+1 Dex or Con, -1 Str')
+  assert.deepEqual(K.raceAdjustments('Stout Halfling'), [{ ability: 'strength', delta: -1 }, { ability: 'dexterity', delta: 1 }])
+  assert.deepEqual(K.raceAdjustments('Stout Halfling', 'CON'), [{ ability: 'strength', delta: -1 }, { ability: 'constitution', delta: 1 }])
+  // Opção que não é desta raça: volta ao padrão.
+  assert.equal(K.chosenRaceAbility('Tallfellow Halfling', 'CON'), 'Dexterity')
+  // Tallfellow: WIS mínimo corrigido (minerado como 37).
+  assert.equal(K.raceRecord('Tallfellow Halfling')?.abilityScoreRequirements?.WIS?.min, 7)
+})
+
+test('ajuste à escolha na ficha: aplicar, trocar, trocar de raça; ficha sem o campo usa DEX', () => {
+  const c = char()
+  K.applyRace(c, 'Stout Halfling')
+  assert.equal(c.raceAbilityChoice, 'DEX')
+  assert.deepEqual([c.abilities.strength, c.abilities.dexterity, c.abilities.constitution], [9, 11, 10])
+  K.setRaceAbilityChoice(c, 'Constitution')
+  assert.equal(c.raceAbilityChoice, 'CON')
+  assert.deepEqual([c.abilities.dexterity, c.abilities.constitution], [10, 11])
+  // Opção de outra raça: nada muda.
+  K.setRaceAbilityChoice(c, 'Wisdom')
+  assert.deepEqual([c.abilities.dexterity, c.abilities.constitution, c.abilities.wisdom], [10, 11, 10])
+  // Forge: trocar de raça desfaz o +1 CON e o −1 STR; Tallfellow volta ao padrão DEX.
+  K.replaceRace(c, 'Tallfellow Halfling')
+  assert.equal(c.raceAbilityChoice, 'DEX')
+  assert.deepEqual([c.abilities.strength, c.abilities.dexterity, c.abilities.constitution], [9, 11, 10])
+  // Raça sem escolha: o campo some.
+  K.replaceRace(c, 'Dwarf')
+  assert.equal(c.raceAbilityChoice, null)
+  // Ficha antiga (Stout aplicado antes, sem o campo): conta como DEX.
+  const old = char()
+  old.race = 'Stout Halfling'
+  old.abilities = { ...old.abilities, dexterity: 11, strength: 9 }
+  K.setRaceAbilityChoice(old, 'Constitution')
+  assert.deepEqual([old.abilities.dexterity, old.abilities.constitution], [10, 11])
+})

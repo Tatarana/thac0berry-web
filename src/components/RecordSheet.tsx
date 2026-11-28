@@ -44,6 +44,9 @@ import {
   applyRace,
   grantProficiencies,
   matchRace,
+  chosenRaceAbility,
+  raceAbilityChoice,
+  setRaceAbilityChoice,
   raceBonusProficiencies,
   racialCombatModifiers,
   revokeProficiencies,
@@ -163,6 +166,9 @@ function RecordHeader({
 }) {
   const [pickingRace, setPickingRace] = useState(false)
   const [pickingTribe, setPickingTribe] = useState(false)
+  const raceForChoice = matchRace(c.race)
+  const raceChoice = raceForChoice ? raceAbilityChoice(raceForChoice) : null
+  const raceChoiceAbility = raceForChoice ? chosenRaceAbility(raceForChoice, c.raceAbilityChoice) : null
   const [pickingKit, setPickingKit] = useState(false)
   const { confirm, dialog } = useConfirm()
 
@@ -347,6 +353,28 @@ function RecordHeader({
                   <span className="rec-value">{c.race || '—'}</span>
                   <span className="ink-picker-caret" aria-hidden="true">▾</span>
                 </button>
+                {/* Ajuste à escolha da raça (Stout Halfling: +1 DEX ou CON): troca na hora. */}
+                {raceChoice && (
+                  <span className="rec-race-choice" role="group" aria-label="Racial ability bonus">
+                    <span className="rec-soft">
+                      {' '}
+                      / {raceChoice.modifier > 0 ? '+' : '−'}
+                      {Math.abs(raceChoice.modifier)}
+                    </span>
+                    {raceChoice.options.map((opt) => (
+                      <button
+                        key={opt}
+                        type="button"
+                        className={raceChoiceAbility === opt ? 'rec-race-choice-option rec-race-choice-on' : 'rec-race-choice-option'}
+                        aria-pressed={raceChoiceAbility === opt}
+                        title={`Racial bonus to ${opt}`}
+                        onClick={() => edit((x) => setRaceAbilityChoice(x, opt))}
+                      >
+                        {opt.slice(0, 3).toUpperCase()}
+                      </button>
+                    ))}
+                  </span>
+                )}
                 {/* Tribo de Vistani (Domains of Dread, Tabela 68): só faz sentido com Half-Vistani. */}
                 {c.race === 'Half-Vistani' && (
                   <>
@@ -363,6 +391,7 @@ function RecordHeader({
           ) : (
             <HeaderLine label="Race">
               {dash(c.race)}
+              {raceChoice && raceChoiceAbility && ` · ${raceChoice.modifier > 0 ? '+' : '−'}${Math.abs(raceChoice.modifier)} ${raceChoiceAbility.slice(0, 3).toUpperCase()}`}
               {c.race === 'Half-Vistani' && matchVistaniTribe(c.vistaniTribe) && ` · ${matchVistaniTribe(c.vistaniTribe)!.name}`}
             </HeaderLine>
           )}

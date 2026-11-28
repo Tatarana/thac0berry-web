@@ -462,7 +462,10 @@ const signedAC = (n: number) => (n > 0 ? `+${n}` : `−${-n}`)
  * uso; o que está em uso entra na CA da página 1 (src/rules/armorClass.ts).
  */
 function ItemACCell({ item, set }: { item: QuantifiedItem; set?: (patch: Partial<QuantifiedItem>) => void }) {
-  if (acItemKind(item.name) === 'bracers') return <BracersACCell item={item} set={set} />
+  return acItemKind(item.name) === 'bracers' ? <BracersACCell item={item} set={set} /> : <BonusACCell item={item} set={set} />
+}
+
+function BonusACCell({ item, set }: { item: QuantifiedItem; set?: (patch: Partial<QuantifiedItem>) => void }) {
   const bonus = lineACBonus(item)
   const suggested = suggestedACBonus(item)
   const worn = item.worn !== false

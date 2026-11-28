@@ -155,7 +155,7 @@ export function groupRaces(races: RaceName[]): { group: string; races: RaceName[
   return [...groups.entries()].map(([group, list]) => ({ group, races: list })).sort((a, b) => groupRank(a.group) - groupRank(b.group) || a.group.localeCompare(b.group))
 }
 
-type AbilityName = 'Strength' | 'Dexterity' | 'Constitution' | 'Intelligence' | 'Wisdom' | 'Charisma'
+export type AbilityName = 'Strength' | 'Dexterity' | 'Constitution' | 'Intelligence' | 'Wisdom' | 'Charisma'
 const abilityKey: Record<AbilityName, keyof AbilityScores> = {
   Strength: 'strength',
   Dexterity: 'dexterity',
@@ -170,9 +170,34 @@ const codeOfAbility: Record<AbilityName, string> = { Strength: 'STR', Dexterity:
 /** Tabela 7: faixa de cada atributo (Human não tem). */
 const requirementsOf = (race: RaceName) => raceRecord(race)?.abilityScoreRequirements ?? null
 
-/** Ajustes da raça na ordem do dado: [atributo, delta]. */
-const adjustmentsOf = (race: RaceName): [AbilityName, number][] =>
-  (raceRecord(race)?.abilityScoreAdjustments ?? []).flatMap((a) => (abilityOfCode[a.ability] ? [[abilityOfCode[a.ability], a.modifier] as [AbilityName, number]] : []))
+/**
+ * Ajuste à escolha da raça (2026-11-28; Stout Halfling: +1 DEX ou CON, Tallfellow: +1 DEX ou WIS):
+ * o bônus e as opções (atributos); a primeira é o padrão. null = a raça não tem.
+ */
+export function raceAbilityChoice(race: RaceName): { modifier: number; options: AbilityName[] } | null {
+  const choice = raceRecord(race)?.abilityScoreAdjustmentChoice
+  if (!choice) return null
+  const options = choice.options.flatMap((code) => (abilityOfCode[code] ? [abilityOfCode[code]] : []))
+  return options.length > 1 ? { modifier: choice.modifier, options } : null
+}
+
+/** O atributo escolhido no ajuste à escolha: o gravado ("CON"), se é uma opção da raça; senão a primeira opção. */
+export function chosenRaceAbility(race: RaceName, choice: string | null | undefined): AbilityName | null {
+  const c = raceAbilityChoice(race)
+  if (!c) return null
+  const picked = choice ? abilityOfCode[choice] : undefined
+  return picked && c.options.includes(picked) ? picked : c.options[0]
+}
+
+/** Ajustes da raça na ordem do dado: [atributo, delta]; com o ajuste à escolha no fim (o escolhido ou o padrão). */
+const adjustmentsOf = (race: RaceName, choice?: string | null): [AbilityName, number][] => {
+  const fixed = (raceRecord(race)?.abilityScoreAdjustments ?? []).flatMap((a) =>
+    abilityOfCode[a.ability] ? [[abilityOfCode[a.ability], a.modifier] as [AbilityName, number]] : [],
+  )
+  const c = raceAbilityChoice(race)
+  const picked = chosenRaceAbility(race, choice)
+  return c && picked ? [...fixed, [picked, c.modifier]] : fixed
+}
 
 /**
  * Maior Força que a raça alcança na ficha (Tabela 7): o máximo da faixa, que é
@@ -190,9 +215,13 @@ export function hasAbilityRequirements(race: RaceName) {
 }
 
 export function raceAdjustmentsText(race: RaceName): string {
-  return adjustmentsOf(race)
-    .map(([name, delta]) => `${delta > 0 ? '+' : ''}${delta} ${name.slice(0, 3)}`)
-    .join(', ')
+  const c = raceAbilityChoice(race)
+  const fixed = (raceRecord(race)?.abilityScoreAdjustments ?? []).flatMap((a) => (abilityOfCode[a.ability] ? [[abilityOfCode[a.ability], a.modifier] as const] : []))
+  const signedN = (n: number) => `${n > 0 ? '+' : ''}${n}`
+  return [
+    ...(c ? [`${signedN(c.modifier)} ${c.options.map((o) => o.slice(0, 3)).join(' or ')}`] : []),
+    ...fixed.map(([name, delta]) => `${signedN(delta)} ${name.slice(0, 3)}`),
+  ].join(', ')
 }
 
 /** RaceOption.abilityWarnings: atributos fora da faixa da raça. */
@@ -365,8 +394,12 @@ export function matchRace(text: string): RaceName | null {
 export function applyRace(c: PlayerCharacter, race: RaceName) {
   ensureConsequenceSnapshot(c)
   c.race = race
+  // Ajuste à escolha: a escolha gravada vale se é uma opção desta raça; senão volta ao padrão.
+  const choice = raceAbilityChoice(race)
+  const picked = chosenRaceAbility(race, c.raceAbilityChoice)
+  c.raceAbilityChoice = choice && picked ? codeOfAbility[picked] : null
   const abilities = { ...c.abilities }
-  for (const [name, delta] of adjustmentsOf(race)) (abilities[abilityKey[name]] as number) += delta
+  for (const [name, delta] of adjustmentsOf(race, c.raceAbilityChoice)) (abilities[abilityKey[name]] as number) += delta
   c.abilities = abilities
   clearExceptionalIfDisqualified(c)
   c.saves = { ...c.saves, spellResistance: raceRecord(race)?.spellResistance ?? null }
@@ -401,9 +434,34 @@ export function racesForGender(gender: 'male' | 'female' | null): RaceName[] {
   })
 }
 
-/** Ajustes de atributo da raça, um por atributo (ex.: Dwarf → CON +1, CHA −1). */
-export function raceAdjustments(race: RaceName): { ability: keyof AbilityScores; delta: number }[] {
-  return adjustmentsOf(race).map(([name, delta]) => ({ ability: abilityKey[name], delta }))
+/** Ajustes de atributo da raça, um por atributo (ex.: Dwarf → CON +1, CHA −1); com o ajuste à escolha (o gravado ou o padrão). */
+export function raceAdjustments(race: RaceName, choice?: string | null): { ability: keyof AbilityScores; delta: number }[] {
+  return adjustmentsOf(race, choice).map(([name, delta]) => ({ ability: abilityKey[name], delta }))
+}
+
+/**
+ * Troca o atributo do ajuste à escolha da raça atual ("CON" no lugar de "DEX"):
+ * desfaz o bônus no atributo de antes e põe no novo (pelo motor de
+ * consequências, como qualquer mudança de atributo). Sem efeito se a raça não
+ * tem escolha ou o atributo não é opção dela.
+ */
+export function setRaceAbilityChoice(c: PlayerCharacter, ability: AbilityName) {
+  const race = matchRace(c.race)
+  if (!race) return
+  const choice = raceAbilityChoice(race)
+  if (!choice || !choice.options.includes(ability)) return
+  const before = chosenRaceAbility(race, c.raceAbilityChoice)
+  if (before === ability) {
+    c.raceAbilityChoice = codeOfAbility[ability]
+    return
+  }
+  ensureConsequenceSnapshot(c)
+  const abilities = { ...c.abilities }
+  if (before) (abilities[abilityKey[before]] as number) -= choice.modifier
+  ;(abilities[abilityKey[ability]] as number) += choice.modifier
+  c.abilities = abilities
+  c.raceAbilityChoice = codeOfAbility[ability]
+  clearExceptionalIfDisqualified(c)
 }
 
 /**
@@ -417,7 +475,7 @@ export function replaceRace(c: PlayerCharacter, race: RaceName) {
   if (previous === race) return
   if (previous) {
     const abilities = { ...c.abilities }
-    for (const [name, delta] of adjustmentsOf(previous)) (abilities[abilityKey[name]] as number) -= delta
+    for (const [name, delta] of adjustmentsOf(previous, c.raceAbilityChoice)) (abilities[abilityKey[name]] as number) -= delta
     c.abilities = abilities
     if (c.racialAbilities && c.racialAbilities === specialAbilities(previous)) c.racialAbilities = null
     if (c.page2Movement && c.page2Movement.base === baseMovement(previous)) c.page2Movement = { ...c.page2Movement, base: '' }

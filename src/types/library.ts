@@ -392,6 +392,8 @@ export interface PlayerCharacter {
   psionics?: Psionics | null
   /** Tribo de Vistani (Domains of Dread, Table 68; só faz sentido com a raça "Half-Vistani") — feito primeiro na web. */
   vistaniTribe?: string | null
+  /** Atributo escolhido no ajuste à escolha da raça ("+1 DEX or CON" do Stout Halfling: "DEX", "CON"...); ausente = a primeira opção — feito primeiro na web. */
+  raceAbilityChoice?: string | null
 }
 
 export interface ProficiencyEntry {
