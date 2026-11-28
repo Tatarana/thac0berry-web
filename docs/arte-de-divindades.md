@@ -35,5 +35,13 @@ Paladine aparece como Fizban, seu avatar do livro, com o dragão de platina ao f
 livro não descreve avatar (High God, Chislev, Zivilyn, Takhisis), a cena segue a descrição do
 deus. Ressalva leve aceita: a espada de fogo de Sirrion lembra uma tocha.
 
-Próximos blocos, pela ordem combinada: deuses semi-humanos (38), deuses de monstros (89) e
-mitologias do mundo real (158, com cuidado com os que ainda são cultuados).
+## Divindades semi-humanas (2026-11-28)
+
+As 38 divindades semi-humanas escolhíveis no Forge (Monster Mythology: drow, duergar, anões,
+elfos, gnomos, halflings e svirfneblin) estão publicadas (versão 1). Bloco em
+`../forge-art/deities/block-dh.json`; originais em `../forge-art/deities/<id>.png`, com backup.
+Para Zinzerena e Arvoreen, sem avatar no livro, a cena segue a descrição da divindade.
+Ressalva leve aceita: o escudo de Laduguer (virote quebrado) lembra um X.
+
+Próximos blocos, pela ordem combinada: deuses de monstros (89) e mitologias do mundo real (158,
+com cuidado com os que ainda são cultuados).
