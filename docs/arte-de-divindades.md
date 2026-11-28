@@ -55,4 +55,15 @@ publicadas (versão 1). Bloco em `../forge-art/deities/block-mg.json`; originais
 `../forge-art/deities/<id>.png`, com backup. Escudos conferidos de perto: todos presos ao braço.
 Shekinester (naga, sem braços) ficou com o espelho apoiado numa pedra.
 
-Próximo bloco: mitologias do mundo real (158, com cuidado com os que ainda são cultuados).
+## Mitologias do mundo real (em andamento, 2026-11-28)
+
+158 divindades de Legends & Lore (indígenas americanos, astecas, celtas, chineses, egípcios,
+gregos, indianos, japoneses, Nehwon, nórdicos e africanos). Decisão do usuário: retratar com
+respeito. Para as tradições ainda vivas (indígena americana, chinesa, hindu, xintoísta, africana),
+o prompt segue a iconografia tradicional, com tom reverente, sem caricatura nem violência, e não
+as descrições estranhas do livro (por exemplo Kali, Rudra, Shiva, Raiden e a ligação de Nyame com
+beholders). Bloco em `../forge-art/deities/block-rw.json`.
+
+56 publicadas (versão 1): indígenas americanos, astecas, celtas, chineses e 4 egípcias. O limite
+diário de imagens do ChatGPT acabou; faltam 102, começando pelos egípcios (Anhur foi refeito no
+prompt: saiu com cabeça de leão e dois braços; a imagem descartada está em `deities/rejeitadas/`).
