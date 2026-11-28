@@ -883,7 +883,11 @@ function ACRationale({ c, dexAC, parts }: { c: PlayerCharacter; dexAC: number; p
           {parts.map((p) => (
             <tr key={p.id}>
               <td className="rec-left">
-                {p.name || 'Magic item'} <span className="rec-soft">({signed(p.bonus)} AC bonus{p.ignored ? `; doesn’t count: ${p.ignored}` : ''})</span>
+                {p.name || 'Magic item'}{' '}
+                <span className="rec-soft">
+                  ({p.bracersAC != null ? `bracers: base AC ${p.bracersAC} instead of ${p.bracersAC + p.bonus}` : `${signed(p.bonus)} AC bonus`}
+                  {p.ignored ? `; doesn’t count: ${p.ignored}` : ''})
+                </span>
               </td>
               <td className="rec-value">{p.ignored ? '—' : signed(-p.bonus)}</td>
             </tr>
@@ -900,7 +904,8 @@ function ACRationale({ c, dexAC, parts }: { c: PlayerCharacter; dexAC: number; p
         Armor and shield come from the Armor block on page 2 (any shield improves AC by 1); changing them recalculates the Armor box.
         Shieldless AC drops the shield; Rear AC also drops the Dexterity bonus. Magic items count while marked “worn” in Magic Items (page 2). Their bonus comes from the item (homebrew) or the “+N” in the name of
         armor, shields and items of protection; you can correct it there. Rings of protection don’t improve AC with magical armor and don’t
-        combine with each other; a cloak of protection doesn’t work with magical armor, any shield, or non-leather armor.
+        combine with each other; a cloak of protection doesn’t work with magical armor, any shield, or non-leather armor. Bracers of defense replace your base AC with
+        theirs (from “AC N” in the name, or typed in Magic Items) while you wear no armor; they combine with a shield and items of protection.
       </p>
     </>
   )
@@ -982,13 +987,15 @@ function Combat({ c, edit }: { c: PlayerCharacter; edit?: Edit }) {
       <Cell label={label} value={k[key] || String(computed)} />
     )
   const dexAC = dexDefenseAdjustment(c)
-  const acParts = itemACParts(c.page2MagicItems)
-  const itemsAC = itemACBonus(c.page2MagicItems)
+  const acParts = itemACParts(c.page2MagicItems, c)
+  const itemsAC = itemACBonus(c.page2MagicItems, c)
+  // O aviso de "contaria duas vezes" não vale para braceletes: eles trocam a base, a caixa não os conta.
+  const noticeAC = acParts.filter((p) => p.kind !== 'bracers' && !p.ignored).reduce((sum, p) => sum + p.bonus, 0)
   return (
     <section className="rec-section">
       <SectionTitle>Combat</SectionTitle>
       {edit && dexAC !== 0 && <ArmorClassNotice c={c} dexAC={dexAC} edit={edit} />}
-      {edit && itemsAC !== 0 && <ItemsACNotice c={c} itemsAC={itemsAC} edit={edit} />}
+      {edit && noticeAC !== 0 && <ItemsACNotice c={c} itemsAC={noticeAC} edit={edit} />}
       <div className="rec-combat">
         <div className="rec-shield">
           <span>ARMOR</span>
@@ -1212,7 +1219,7 @@ type AutoModifier = RaceCombatModifier & { tag?: string; title?: string }
 
 /** Os itens mágicos em uso com bônus de AC, como linhas de AC Modifiers. */
 const itemACModifiers = (c: PlayerCharacter): AutoModifier[] =>
-  itemACParts(c.page2MagicItems).map((p) => ({
+  itemACParts(c.page2MagicItems, c).map((p) => ({
     label: p.ignored ? `${p.name} (${p.ignored})` : p.name,
     value: p.ignored ? '—' : signed(-p.bonus),
     tag: 'item',
