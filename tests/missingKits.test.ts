@@ -24,8 +24,8 @@ const offered = (cls: string, settings: string[] | null = null) =>
 
 test('ids e nomes únicos (a ficha guarda o kit pelo nome); todo kit aparece no compêndio', () => {
   assert.equal(new Set(kits.map((k) => k.id)).size, kits.length)
-  // "Forester" (CFH) está repetido desde antes (pendência do backlog); nenhum nome novo se repete.
-  const names = kits.map((k) => k.name.toLowerCase()).filter((n) => n !== 'forester')
+  // O "Forester" repetido foi resolvido em 2026-11-28 (o dos Realms virou "Forester - Faerûn").
+  const names = kits.map((k) => k.name.toLowerCase())
   assert.equal(new Set(names).size, names.length)
   const lost = kits.filter((k) => !subclassOrder[k.classEligibility.classGroup as ClassGroup]?.includes(k.classEligibility.subclass))
   assert.deepEqual(lost.map((k) => `${k.name} (${k.classEligibility.classGroup}/${k.classEligibility.subclass})`), [])
@@ -40,7 +40,7 @@ test('escondidos: todo playable:false tem motivo conhecido; cenário em constru�
   assert.equal(kit('Hedge Wizard').hiddenReason, 'humanoid-not-playable')
   assert.equal(kit('Jazst').hiddenReason, 'class-not-in-app')
   assert.equal(kit('Gaucho').hiddenReason, 'setting-not-in-forge')
-  assert.equal(kit('Mystery Man').hiddenReason, 'undecided')
+  assert.equal(kit('Manikin').hiddenReason, 'undecided')
 })
 
 test('Forge e ficha: escondidos e cenários em construção não são oferecidos, nem com "todos os mundos"', () => {
@@ -119,4 +119,18 @@ test('curadoria estruturada dos kits novos', () => {
   assert.equal(kit('Vindicator').mechanics.startingCash, '5d4x10 gp')
   assert.equal(kit('Highborn').mechanics.startingCash, null) // 400 gp + 5d4x10: não é uma fórmula só
   for (const k of kits.slice(506)) assert.ok(!k.description.briefSummary.includes('*') && !k.description.briefSummary.startsWith(':'), k.name)
+})
+
+test('decisões de 2026-11-28: classe dos kits ambíguos da Dragon e o Demihumans of the Realms', () => {
+  const byName = (n: string) => kits.find((k) => k.name === n)!
+  for (const n of ['Mystery Man', 'Zande Witch Woman']) assert.ok(offered('Mage').includes(n), n)
+  assert.ok(offered('Thief').includes('Tribal Scout'))
+  assert.ok(offered('Cleric').includes('Boszorkany'))
+  for (const n of ['Alakvalt', 'Sarkany']) assert.ok(offered('Ranger').includes(n), n)
+  assert.ok(offered('Thief', ['Forgotten Realms']).includes('Rogues of the Moonsea'))
+  for (const n of ['Manikin', 'Dragon PC', 'Dragon Sage', 'Ward']) assert.equal(byName(n).playable, false, n)
+  assert.equal(byName('Forester').sourceBook, "The Complete Fighter's Handbook")
+  const realms = byName('Forester - Faerûn')
+  assert.deepEqual([realms.sourceBook, realms.setting], ['Demihumans of the Realms', 'Forgotten Realms'])
+  assert.equal(kits.filter((k) => k.sourceBook === 'Demihumans of the Realms').length, 35)
 })

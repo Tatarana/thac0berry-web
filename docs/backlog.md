@@ -37,8 +37,8 @@ Compêndio: página `/compendium/kits/demihuman`; resumos de kit sem os `*` na t
 Fighter/Mage). Os 12 do artigo "The Complete Half-Elf" vão para Demihuman/Half-Elf; os 6 anões e 2 avariel também.
 Classe lida da página, não do `classGroup` minerado. 19 kits de fora (Masque of the Red Death, dragões, 9 ambíguos;
 ver o README do `thac0berry-data`). `mechanics` quase vazio (requisitos e proficiências só no texto). Teste:
-`tests/elfKits.test.ts` (inclui "todo kit aparece no compêndio"). Pendências: decidir os 9 ambíguos; nome duplicado
-"Forester" (CFH).
+`tests/elfKits.test.ts` (inclui "todo kit aparece no compêndio"). ~~Pendências: decidir os 9 ambíguos; nome duplicado
+"Forester" (CFH).~~ **Feito (2026-11-28, v0.156.0)**, ver "Kits que faltavam".
 
 Pendências:
 - Ícone do tile "Demihuman Kits" do Compêndio (aparece ✦ até o usuário mandar a arte).
@@ -101,9 +101,14 @@ gnomos/halflings, Sages & Specialists, Necromancers...), 58 de cenário em const
   também para os escondidos).
 
 Pendências (decisão do usuário):
-- Os 11 kits `undecided` (Rogues of the Moonsea, Dragon PC/Sage/Ward, Taltos, Mystery Man, Tribal Scout, Zande Witch
-  Woman, Manikin) e a prateleira dos Skills & Powers (todas as classes; o grupo é só o arquétipo).
+- ~~Os 11 kits `undecided` e a prateleira dos Skills & Powers~~ **Decidido (2026-11-28, v0.156.0)**: Skills & Powers
+  fica como está (8 classes do PHB, prateleira por arquétipo). Jogáveis: Rogues of the Moonsea (aviso de NPC na nota),
+  Mystery Man e Zande Witch Woman (Mage), Tribal Scout (Thief), Boszorkany (Cleric), Alakvalt e Sarkany (Ranger).
+  Seguem escondidos: Manikin e Dragon PC/Sage/Ward (esperam dragão jogável). Tabela em
+  `thac0berry-data/docs/kits-faltantes-2026-11.md`.
 - Tirar do escondido, quando o usuário quiser: humanoides (precisa das raças jogáveis), Red Steel/Glory of Rome
   (precisam do cenário no Forge), Gladiator de Dark Sun (precisa da classe).
-- `Forester` duplicado (CFH) segue pendente; Courier (avariel) escondido por raça enquanto Skywarden e Talon seguem visíveis.
+- ~~`Forester` duplicado~~ **Feito (2026-11-28)**: o do Demihumans of the Realms virou "Forester - Faerûn"; os 35 kits
+  desse livro estavam marcados como Complete Handbooks e agora têm o livro certo e o cenário Forgotten Realms (com isso
+  só aparecem no Forge em Forgotten Realms e perdem o aviso "só classe única" dos Complete Handbooks). Courier (avariel) escondido por raça enquanto Skywarden e Talon seguem visíveis.
 - iPad: `python Scripts/sync_data.py`.
