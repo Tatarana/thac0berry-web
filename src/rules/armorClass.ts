@@ -6,15 +6,20 @@
 //   vários anéis não somam (vale o mais forte).
 // - Cloak of Protection: não funciona com armadura mágica nem com escudo (e
 //   também não com armadura comum que não seja de couro; isso a ficha não sabe).
+// - Bracers of Defense (2026-11-28): não somam bônus, trocam a CA base (10) pela
+//   deles, enquanto não há armadura; somam com escudo, anel e manto (confirmado
+//   pelo usuário no DMG). A CA dos braceletes vem do nome ("AC 4") ou da linha.
 // Só funções puras; a CA final fica em `finalArmorClass` (rules.ts).
 
 import type { PlayerCharacter, QuantifiedItem } from '../types/library.ts'
 
-export type ACItemKind = 'ring' | 'cloak' | 'shield' | 'armor' | 'other'
+export type ACItemKind = 'ring' | 'cloak' | 'bracers' | 'shield' | 'armor' | 'other'
 
 /** O tipo do item pelo nome (o que importa para as regras acima). */
 export function acItemKind(name: string): ACItemKind {
   const n = name.toLowerCase()
+  // "defense" e não "defenselessness" (os amaldiçoados ficam de fora).
+  if (/\bbracers of defen[cs]e\b/.test(n)) return 'bracers'
   if (/\bring of protection\b/.test(n)) return 'ring'
   if (/\bcloak of protection\b/.test(n)) return 'cloak'
   if (/\bshield\b/.test(n)) return 'shield'
@@ -24,9 +29,12 @@ export function acItemKind(name: string): ACItemKind {
 
 /** O bônus sugerido: o do item criado, ou o "+N" (ou "−N") do nome de armadura, escudo ou item de proteção. */
 export function suggestedACBonus(line: Pick<QuantifiedItem, 'name' | 'customItem'>): number | null {
+  const kind = acItemKind(line.name)
+  // Braceletes não dão bônus: o número deles é a CA (bracersAC).
+  if (kind === 'bracers') return null
   const custom = line.customItem?.data.acBonus
   if (custom != null) return custom
-  if (acItemKind(line.name) === 'other') return null
+  if (kind === 'other') return null
   const m = /(?:^|[\s,(])([+\-−])\s?(\d)\b/.exec(line.name)
   if (!m) return null
   return (m[1] === '+' ? 1 : -1) * Number(m[2])
@@ -56,9 +64,28 @@ export function fillCatalogACBonuses(
   return changed
 }
 
-/** O bônus que vale para a linha: o digitado, senão o sugerido. */
+/** O bônus que vale para a linha: o digitado, senão o sugerido. Braceletes não têm bônus (ver bracersAC). */
 export const lineACBonus = (line: Pick<QuantifiedItem, 'name' | 'customItem' | 'acBonus'>): number | null =>
-  line.acBonus ?? suggestedACBonus(line)
+  acItemKind(line.name) === 'bracers' ? null : (line.acBonus ?? suggestedACBonus(line))
+
+/** A CA que os braceletes dão pelo nome ("Bracers of Defense AC 4", "... (AC4)", "... 4"); null se o nome não diz. */
+export function bracersACFromName(name: string): number | null {
+  if (acItemKind(name) !== 'bracers') return null
+  const m = /\bAC\s*(\d{1,2})\b/i.exec(name) ?? /(\d{1,2})\s*\)?\s*$/.exec(name)
+  return m ? Number(m[1]) : null
+}
+
+/** A CA dos braceletes da linha: a digitada (na linha, o campo de AC guarda a CA deles), senão a do nome; null se não são braceletes. */
+export function bracersAC(line: Pick<QuantifiedItem, 'name' | 'acBonus'>): number | null {
+  if (acItemKind(line.name) !== 'bracers') return null
+  return line.acBonus ?? bracersACFromName(line.name)
+}
+
+/** Armadura e escudo da página 1/2, para saber a CA sem armadura (os braceletes a trocam). */
+export interface ACBase {
+  armorClass?: number | null
+  shieldRating?: string | null
+}
 
 export interface ItemACPart {
   id: string
@@ -67,17 +94,33 @@ export interface ItemACPart {
   bonus: number
   /** Por que o bônus não conta (null = conta). */
   ignored: string | null
+  /** Braceletes: a CA deles (o bônus é a diferença para a CA sem armadura). */
+  bracersAC?: number
 }
 
 /** Os itens em uso com bônus de AC, e quais contam (as regras de proteção acima). */
-export function itemACParts(items: QuantifiedItem[] | null | undefined): ItemACPart[] {
-  const parts: ItemACPart[] = (items ?? [])
-    .filter((line) => line.worn !== false)
-    .flatMap((line) => {
-      const bonus = lineACBonus(line)
-      return bonus ? [{ id: line.id, name: line.name, kind: acItemKind(line.name), bonus, ignored: null }] : []
-    })
+export function itemACParts(items: QuantifiedItem[] | null | undefined, base?: ACBase | null): ItemACPart[] {
+  const worn = (items ?? []).filter((line) => line.worn !== false)
+  const parts: ItemACPart[] = worn.flatMap((line) => {
+    const bonus = lineACBonus(line)
+    return bonus ? [{ id: line.id, name: line.name, kind: acItemKind(line.name), bonus, ignored: null }] : []
+  })
   const magicArmor = parts.some((p) => p.kind === 'armor' && p.bonus > 0)
+  // Braceletes: a CA sem o escudo (a caixa ARMOR sem o −1) acima de 9 = sem armadura.
+  const noShield = (base?.armorClass ?? 10) - (parsedRating(base?.shieldRating) ?? 0)
+  const bracers = worn.flatMap((line) => {
+    const ac = bracersAC(line)
+    return ac == null ? [] : [{ id: line.id, name: line.name, kind: 'bracers' as const, bonus: noShield - ac, ignored: null as string | null, bracersAC: ac }]
+  })
+  const best = Math.min(Infinity, ...bracers.map((b) => b.bracersAC))
+  let bracersUsed = false
+  for (const b of bracers) {
+    if (magicArmor || noShield < 10) b.ignored = 'don’t work with armor'
+    else if (bracersUsed || b.bracersAC > best) b.ignored = 'bracers don’t combine (the best counts)'
+    else if (b.bonus <= 0) b.ignored = 'no better than your Armor Class'
+    else bracersUsed = true
+  }
+  parts.push(...bracers)
   const magicShield = parts.some((p) => p.kind === 'shield' && p.bonus > 0)
   const bestRing = Math.max(-Infinity, ...parts.filter((p) => p.kind === 'ring').map((p) => p.bonus))
   let ringUsed = false
@@ -95,8 +138,8 @@ export function itemACParts(items: QuantifiedItem[] | null | undefined): ItemACP
 }
 
 /** Soma dos bônus que contam (a CA baixa nesse tanto). */
-export const itemACBonus = (items: QuantifiedItem[] | null | undefined): number =>
-  itemACParts(items).reduce((sum, p) => sum + (p.ignored ? 0 : p.bonus), 0)
+export const itemACBonus = (items: QuantifiedItem[] | null | undefined, base?: ACBase | null): number =>
+  itemACParts(items, base).reduce((sum, p) => sum + (p.ignored ? 0 : p.bonus), 0)
 
 // --- Armadura e escudo comuns (página 2, 2026-10-24) ------------------------------
 // Os campos Armor/Shield da página 2 guardam o número, no formato do iPad

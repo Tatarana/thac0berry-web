@@ -71,3 +71,41 @@ test('Shieldless e Rear AC: sem escudo (comum e mágico); pelas costas, também 
   // DEX ruim continua pelas costas.
   assert.equal(R.rearArmorClass({ ...c, details: { dexterityDefense: '+1' } }), R.shieldlessArmorClass({ ...c, details: { dexterityDefense: '+1' } }))
 })
+
+test('braceletes de defesa: tipo pelo nome, CA do nome ou da linha, sem bônus genérico', () => {
+  assert.equal(A.acItemKind('Bracers of Defense AC 4'), 'bracers')
+  assert.equal(A.acItemKind('Bracers of Defenselessness'), 'other')
+  assert.equal(A.bracersACFromName('Bracers of Defense AC 4'), 4)
+  assert.equal(A.bracersACFromName('Bracers of Defense (AC2)'), 2)
+  assert.equal(A.bracersACFromName('Bracers of Defense 6'), 6)
+  assert.equal(A.bracersACFromName('Bracers of Defense'), null)
+  assert.equal(A.bracersAC(line('Bracers of Defense AC 4', { acBonus: 3 })), 3)
+  assert.equal(A.lineACBonus(line('Bracers of Defense AC 4')), null)
+  assert.equal(A.suggestedACBonus(line('Bracers of Defense AC 4')), null)
+})
+
+test('braceletes trocam a CA base sem armadura; somam com escudo, anel e manto; não valem com armadura', () => {
+  const bracers = line('Bracers of Defense AC 4')
+  // Sem armadura e sem escudo: caixa 10, CA 4.
+  assert.equal(R.finalArmorClass({ armorClass: 10, page2MagicItems: [bracers] }), 4)
+  // Com escudo comum (caixa 9 = 10 − 1): 4 − 1 = 3.
+  assert.equal(R.finalArmorClass({ armorClass: 9, shieldRating: '-1', page2MagicItems: [bracers] }), 3)
+  // Com escudo mágico +1 e anel +1: 4 − 1 − 1 − 1 = 1.
+  assert.equal(
+    R.finalArmorClass({ armorClass: 9, shieldRating: '-1', page2MagicItems: [bracers, line('Shield +1'), line('Ring of Protection +1')] }),
+    1,
+  )
+  // Manto de proteção soma (sem escudo).
+  assert.equal(R.finalArmorClass({ armorClass: 10, page2MagicItems: [bracers, line('Cloak of Protection +1')] }), 3)
+  // Com armadura comum (caixa 5): não valem.
+  const armored = A.itemACParts([bracers], { armorClass: 5 })
+  assert.equal(armored[0].ignored, 'don’t work with armor')
+  assert.equal(R.finalArmorClass({ armorClass: 5, page2MagicItems: [bracers] }), 5)
+  // Com armadura mágica nos itens: não valem.
+  assert.equal(R.finalArmorClass({ armorClass: 10, page2MagicItems: [bracers, line('Leather Armor +1')] }), 9)
+  // Dois pares: vale o melhor.
+  assert.equal(R.finalArmorClass({ armorClass: 10, page2MagicItems: [bracers, line('Bracers of Defense AC 6')] }), 4)
+  // Guardados não contam; sem escudo, a CA volta ao 4 dos braceletes.
+  assert.equal(R.finalArmorClass({ armorClass: 10, page2MagicItems: [line('Bracers of Defense AC 4', { worn: false })] }), 10)
+  assert.equal(R.shieldlessArmorClass({ armorClass: 9, shieldRating: '-1', page2MagicItems: [bracers] }), 4)
+})

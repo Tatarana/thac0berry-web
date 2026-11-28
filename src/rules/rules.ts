@@ -898,11 +898,12 @@ export function finalArmorClass(c: {
   abilities?: AbilityScores | null
   details?: { dexterityDefense?: string | null } | null
   page2MagicItems?: QuantifiedItem[] | null
+  shieldRating?: string | null
 }): number {
-  return c.armorClass + dexDefenseAdjustment(c) - itemACBonus(c.page2MagicItems)
+  return c.armorClass + dexDefenseAdjustment(c) - itemACBonus(c.page2MagicItems, c)
 }
 
-type ACInput = Parameters<typeof finalArmorClass>[0] & { shieldRating?: string | null }
+type ACInput = Parameters<typeof finalArmorClass>[0]
 
 /**
  * CA sem o escudo (PHB: ataque pelo flanco do escudo, ou sem tempo de usá-lo):
@@ -911,7 +912,7 @@ type ACInput = Parameters<typeof finalArmorClass>[0] & { shieldRating?: string |
  */
 export function shieldlessArmorClass(c: ACInput): number {
   const shield = parsedRating(c.shieldRating) ?? 0
-  const magicShields = itemACParts(c.page2MagicItems)
+  const magicShields = itemACParts(c.page2MagicItems, c)
     .filter((p) => p.kind === 'shield' && !p.ignored)
     .reduce((sum, p) => sum + p.bonus, 0)
   return finalArmorClass(c) - shield + magicShields

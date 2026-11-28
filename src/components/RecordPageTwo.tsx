@@ -15,7 +15,7 @@ import {
   type CustomItemVisibility,
 } from '../lib/customItems'
 import { normalize } from '../lib/search'
-import { currentPiece, lineACBonus, parsedRating, setArmorPieces, suggestedACBonus } from '../rules/armorClass'
+import { acItemKind, bracersAC, bracersACFromName, currentPiece, lineACBonus, parsedRating, setArmorPieces, suggestedACBonus } from '../rules/armorClass'
 import { customSnapshot, emptyCustomItem, refreshCustomItems, sameID } from '../rules/customItems'
 import type { CustomMagicItemData } from '../types/library'
 import { CustomItemDetail } from './CustomItemDetail'
@@ -462,6 +462,7 @@ const signedAC = (n: number) => (n > 0 ? `+${n}` : `−${-n}`)
  * uso; o que está em uso entra na CA da página 1 (src/rules/armorClass.ts).
  */
 function ItemACCell({ item, set }: { item: QuantifiedItem; set?: (patch: Partial<QuantifiedItem>) => void }) {
+  if (acItemKind(item.name) === 'bracers') return <BracersACCell item={item} set={set} />
   const bonus = lineACBonus(item)
   const suggested = suggestedACBonus(item)
   const worn = item.worn !== false
@@ -496,6 +497,54 @@ function ItemACCell({ item, set }: { item: QuantifiedItem; set?: (patch: Partial
           }}
         />
         {bonus ? (
+          <label className="item-ac-worn" title="Counts in Armor Class while worn">
+            <input type="checkbox" checked={worn} onChange={(e) => set({ worn: e.target.checked ? null : false })} /> worn
+          </label>
+        ) : null}
+      </span>
+    </td>
+  )
+}
+
+/**
+ * Bracers of Defense (2026-11-28): o campo guarda a CA deles (não um bônus),
+ * vinda do nome ("AC 4") ou digitada; trocam a CA base enquanto não há armadura.
+ */
+function BracersACCell({ item, set }: { item: QuantifiedItem; set?: (patch: Partial<QuantifiedItem>) => void }) {
+  const ac = bracersAC(item)
+  const fromName = bracersACFromName(item.name)
+  const worn = item.worn !== false
+  const [draft, setDraft] = useState<string | null>(null)
+  const title = 'Bracers of defense: your base Armor Class while you wear no armor'
+  if (!set) {
+    return (
+      <td className="item-ac">
+        {ac != null ? (
+          <span className={worn ? 'rec-value' : 'rec-soft'} title={title}>
+            AC {ac}
+            {!worn && ' · stored'}
+          </span>
+        ) : null}
+      </td>
+    )
+  }
+  return (
+    <td className="item-ac">
+      <span className="item-ac-edit" title={title}>
+        <span className="rec-soft">AC</span>
+        <InkInput
+          className="ink-short"
+          value={draft ?? (item.acBonus == null ? '' : String(item.acBonus))}
+          placeholder={fromName != null ? String(fromName) : '—'}
+          label={`${item.name || 'Item'} Armor Class`}
+          onChange={(v) => {
+            setDraft(v)
+            const t = v.trim()
+            if (t === '') set({ acBonus: null })
+            else if (/^\d{1,2}$/.test(t)) set({ acBonus: parseInt(t, 10) })
+          }}
+        />
+        {ac != null ? (
           <label className="item-ac-worn" title="Counts in Armor Class while worn">
             <input type="checkbox" checked={worn} onChange={(e) => set({ worn: e.target.checked ? null : false })} /> worn
           </label>

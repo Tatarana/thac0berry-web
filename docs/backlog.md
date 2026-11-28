@@ -11,10 +11,15 @@ os itens dos outros livros (Encyclopedia Magica, revistas, cenários; mais de 5
 mil), por lotes. Item sem `power.uses` ainda entra na spell sheet se tiver o
 `power.spell` antigo.
 
-## Bônus de AC dos itens mágicos, segunda etapa
+## ~~Bônus de AC dos itens mágicos, segunda etapa~~ Feito (2026-11-28, web v0.154.0)
 
-Bracers of Defense (trocam a AC base em vez de dar bônus). O `acBonus` fixo do
-catálogo já é lido (v0.112.1).
+Bracers of Defense (`src/rules/armorClass.ts`): reconhecidos pelo nome ("Bracers of Defense",
+não os "of Defenselessness"); a CA deles vem do nome ("AC 4", "(AC2)", "6") ou é digitada na
+linha de Magic Items (ali o campo guarda a CA, não um bônus). Sem armadura trocam a CA base
+(caixa ARMOR sem o escudo ≥ 10) pela deles; somam com escudo (comum e mágico), anel e manto
+(confirmado pelo usuário no DMG); com armadura (caixa abaixo de 10 sem o escudo, ou armadura
+mágica nos itens) não valem e a ficha diz o motivo; dois pares: vale o melhor. Ficam fora do
+aviso "contariam duas vezes". Testes em `tests/armorClass.test.ts`.
 
 ## Regras e kits do Complete Book of Elves e livros "Complete" (2026-11-16, web v0.140.0)
 
