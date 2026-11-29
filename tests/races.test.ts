@@ -48,8 +48,9 @@ test('jogáveis novas por cenário', () => {
   assert.equal(count('Spelljammer'), 9)
 })
 
-test('as 17 de antes vêm primeiro e são as que têm arte própria', () => {
-  assert.deepEqual(K.allRaces.slice(0, 17), [...forgeArtRaces])
+test('as 17 de antes vêm primeiro e abrem a lista das que têm arte própria', () => {
+  assert.deepEqual(K.allRaces.slice(0, 17), forgeArtRaces.slice(0, 17))
+  assert.deepEqual(forgeArtRaces.slice(17), ['Nathri', 'Nethling', 'Half-Greyhawk Dragon'])
 })
 
 test('humanoides, cenários fora do Forge e duplicatas nunca são jogáveis nem casam com o texto da ficha', () => {
