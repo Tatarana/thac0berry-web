@@ -55,7 +55,8 @@ ver o README do `thac0berry-data`). `mechanics` quase vazio (requisitos e profic
 "Forester" (CFH).~~ **Feito (2026-11-28, v0.156.0)**, ver "Kits que faltavam".
 
 Pendências:
-- Ícone do tile "Demihuman Kits" do Compêndio (aparece ✦ até o usuário mandar a arte).
+- ~~Ícone do tile "Demihuman Kits" do Compêndio~~ **Feito (2026-11-29, v0.164.0)**: medalhão de bússola como os
+  outros kits (arco élfico, machado anão, escudos de elfo, anão e halfling/gnomo); original em `forge-art/icons`.
 - ~~**Raças em dados**~~ **Feito (2026-11-20, v0.147.0)**, ver "Raças em dados" abaixo.
 - iPad: rodar `python Scripts/sync_data.py` no `thac0berry-ipad` (o CI de lá acusa a divergência); o iPad
   ainda usa `bookOrder` fixo, então CWH/CBN/TOM/CBE não aparecem lá até isso mudar.
