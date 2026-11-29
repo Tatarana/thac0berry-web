@@ -17,7 +17,8 @@ Lotes (curadoria em `thac0berry-data/scripts/magic_item_uses.json`, lista e dúv
 - ~~Lote 2: anéis~~ **Feito (2026-11-28, v0.158.0)**: 139 anéis, 251 funções; 129 de fora; 4 passivos com `[]`.
 - ~~Lote 3: Miscellaneous, parte 1 (até "Crown of the Void")~~ **Feito (2026-11-28, v0.159.0)**: 388 itens, 583 funções;
   370 de fora.
-- Lotes 4–6: Miscellaneous, partes 2 a 4 (~760 itens cada, em ordem alfabética). Lote 7: poderes ativáveis de
+- ~~Lote 4: Miscellaneous, parte 2~~ **Feito (2026-11-29, v0.160.0)**: 434 itens, 744 funções; 324 de fora.
+- Lotes 5–6: Miscellaneous, partes 3 e 4 (~760 itens cada, em ordem alfabética). Lote 7: poderes ativáveis de
   armas e armaduras. Poções e pergaminhos ficam de fora (gastos inteiros).
 
 ## ~~Bônus de AC dos itens mágicos, segunda etapa~~ Feito (2026-11-28, web v0.154.0)
