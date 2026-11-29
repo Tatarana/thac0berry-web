@@ -21,8 +21,8 @@ const entries: HubEntry[] = [
   { title: 'Warrior Kits', subtitle: '217 kits · Fighter, Paladin, Ranger, Barbarian & Skills & Powers', to: '/compendium/kits/warrior', image: 'icon_warrior_kits', accent: 'var(--crimson)' },
   { title: 'Rogue Kits', subtitle: '150 kits · Thief, Bard & Ninja', to: '/compendium/kits/rogue', image: 'icon_rogue_kits', accent: 'var(--mint-glow)' },
   { title: 'Psionicist Kits', subtitle: '35 kits · The Will and the Way, Dragon Magazine & Thri-Kreen', to: '/compendium/kits/psionicist', image: 'icon_psionicist_kits', accent: 'var(--teal)' },
-  // Sem arte própria ainda (aparece ✦): o usuário produz o medalhão.
-  { title: 'Demihuman Kits', subtitle: '83 kits · Elf, Half-Elf, Dwarf, Gnome, Halfling & Avariel', to: '/compendium/kits/demihuman', accent: 'var(--mint-glow)' },
+  // Medalhão gerado em 2026-11-29 (original em forge-art/icons).
+  { title: 'Demihuman Kits', subtitle: '83 kits · Elf, Half-Elf, Dwarf, Gnome, Halfling & Avariel', to: '/compendium/kits/demihuman', image: 'icon_demihuman_kits', accent: 'var(--mint-glow)' },
   { title: 'Deities', subtitle: 'Gods and heroes · Forgotten Realms, Dragonlance, demihuman, Legends & Lore, Monster Mythology & more', to: '/compendium/deities', image: 'icon_deities', accent: 'var(--brass)' },
   { title: 'Rules Reference', subtitle: '1,226 rules · PHB, DMG, Complete Handbooks, Tome of Magic & settings', to: '/compendium/rules', image: 'icon_rules_reference', accent: 'var(--brass)' },
   { title: 'Proficiencies', subtitle: '372 proficiencies · general, class & racial', to: '/compendium/proficiencies', image: 'icon_proficiencies', accent: 'var(--teal)' },
