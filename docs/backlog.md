@@ -14,7 +14,8 @@ mil), por lotes. Item sem `power.uses` ainda entra na spell sheet se tiver o
 Lotes (curadoria em `thac0berry-data/scripts/magic_item_uses.json`, lista e dúvidas em
 `thac0berry-data/docs/usos-de-itens-magicos.md`; leitura dividida entre subagentes e revisada):
 - ~~Lote 1: Rods/Staves/Wands~~ **Feito (2026-11-28, v0.157.0)**: 260 itens, 839 funções; 54 de fora.
-- Lote 2: anéis (~270). Lotes 3–6: Miscellaneous (~160 candidatos cada). Lote 7: poderes ativáveis de
+- ~~Lote 2: anéis~~ **Feito (2026-11-28, v0.158.0)**: 139 anéis, 251 funções; 129 de fora; 4 passivos com `[]`.
+- Lotes 3–6: Miscellaneous (~160 candidatos cada). Lote 7: poderes ativáveis de
   armas e armaduras. Poções e pergaminhos ficam de fora (gastos inteiros).
 
 ## ~~Bônus de AC dos itens mágicos, segunda etapa~~ Feito (2026-11-28, web v0.154.0)
