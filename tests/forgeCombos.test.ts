@@ -30,9 +30,11 @@ test('só tem arte de classe quem tem combinação: bardo por kit e ilusionista 
   assert.equal(C.comboAllowed('Gnome', 'Mage'), false)
 })
 
-test('a lista tem 173 imagens, sem nome repetido, e bate com comboName', () => {
+test('a lista tem 195 imagens, sem nome repetido, e bate com comboName', () => {
   const list = C.forgeCombos()
-  assert.equal(list.length, 173)
+  assert.equal(list.length, 195)
+  // 22 de Nathri, Nethling e Half-Greyhawk Dragon (2026-11-29)
+  assert.equal(list.filter((c) => ['Nathri', 'Nethling', 'Half-Greyhawk Dragon'].includes(c.race)).length, 22)
   assert.equal(new Set(list.map((c) => c.name)).size, list.length)
   for (const c of list) assert.equal(C.comboName(c.race, c.characterClass, c.gender ?? 'male'), c.name)
 })
