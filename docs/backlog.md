@@ -19,7 +19,8 @@ Lotes (curadoria em `thac0berry-data/scripts/magic_item_uses.json`, lista e dúv
   370 de fora.
 - ~~Lote 4: Miscellaneous, parte 2~~ **Feito (2026-11-29, v0.160.0)**: 434 itens, 744 funções; 324 de fora.
 - ~~Lote 5: Miscellaneous, parte 3~~ **Feito (2026-11-29, v0.161.0)**: 427 itens, 737 funções; 331 de fora.
-- Lote 6: Miscellaneous, parte 4 (~760 itens, de "Psionic Dampener" ao fim). Lote 7: poderes ativáveis de
+- ~~Lote 6: Miscellaneous, parte 4~~ **Feito (2026-11-29, v0.162.0)**: 429 itens, 795 funções; 332 de fora.
+  Miscellaneous fechados: 1.678 itens com funções nos lotes 3–6. Lote 7: poderes ativáveis de
   armas e armaduras. Poções e pergaminhos ficam de fora (gastos inteiros).
 
 ## ~~Bônus de AC dos itens mágicos, segunda etapa~~ Feito (2026-11-28, web v0.154.0)
