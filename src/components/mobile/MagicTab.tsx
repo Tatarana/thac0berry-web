@@ -71,7 +71,7 @@ export function MagicTab({ character: c, sheets }: { character: PlayerCharacter;
     return found ? () => setOpenSpell(found.entry) : undefined
   }
 
-  const circles = preparedSpells(sheet)
+  const circles = preparedSpells(sheet, (id) => spells.get(id)?.entry.name)
   const slots = sheet?.slotBoard.slots ?? []
   const both = new Set(slots.map((s) => s.caster)).size > 1
   const itemSpells = (sheet?.magicItems ?? []).filter((i) => i.spells.length > 0)
@@ -120,7 +120,7 @@ export function MagicTab({ character: c, sheets }: { character: PlayerCharacter;
                   const spell = s.id ? spells.get(s.id)?.spell : undefined
                   const damage = spell?.damageDice ? damageText(spell.damageDice, level) : null
                   const detail = [spell && `casting ${shortCastingTime(spell.castingTime)}`, damage, s.spent > 0 && (s.spent === s.total ? 'cast' : `${s.spent} of ${s.total} cast`)].filter(Boolean).join(' · ')
-                  return <Row key={s.name} name={s.name} detail={detail || undefined} side={s.total > 1 ? `×${s.total}` : undefined} spent={s.spent === s.total} onOpen={open(s.id)} />
+                  return <Row key={s.id ?? s.name} name={s.name} detail={detail || undefined} side={s.total > 1 ? `×${s.total}` : undefined} spent={s.spent === s.total} onOpen={open(s.id)} />
                 })}
               </ul>
               {empty > 0 && <p className="qv-hint">{empty === 1 ? '1 empty slot' : `${empty} empty slots`}</p>}

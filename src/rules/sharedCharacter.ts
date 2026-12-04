@@ -45,20 +45,26 @@ export interface PreparedSpell {
   spent: number
 }
 
-/** As magias preparadas do dia, por círculo (divinas e arcanas à parte), repetidas contadas. */
-export function preparedSpells(sheet: SpellSheet | undefined): { caster: string; level: number; spells: PreparedSpell[] }[] {
+/**
+ * As magias preparadas do dia, por círculo (divinas e arcanas à parte), repetidas contadas.
+ * Magia do catálogo fica no slot só pelo id (o nome vem do índice, por `nameOf`); o nome
+ * gravado no slot é o da magia escrita à mão.
+ */
+export function preparedSpells(sheet: SpellSheet | undefined, nameOf: (id: string) => string | undefined = () => undefined): { caster: string; level: number; spells: PreparedSpell[] }[] {
   const groups = new Map<string, { caster: string; level: number; spells: Map<string, PreparedSpell> }>()
   const slots = [...(sheet?.slotBoard.slots ?? [])].sort((a, b) => a.orderKey - b.orderKey)
   for (const slot of slots) {
-    const name = slot.preparedSpellName?.trim()
-    if (!name) continue
+    const id = slot.preparedSpellID || null
+    const written = slot.preparedSpellName?.trim()
+    if (!id && !written) continue
+    const name = (id && nameOf(id)) || written || '…'
     const key = `${slot.caster}:${slot.level}`
     const group = groups.get(key) ?? { caster: String(slot.caster), level: slot.level, spells: new Map<string, PreparedSpell>() }
     groups.set(key, group)
-    const spell = group.spells.get(name) ?? { name, id: slot.preparedSpellID ?? null, total: 0, spent: 0 }
+    const spell = group.spells.get(id ?? name) ?? { name, id, total: 0, spent: 0 }
     spell.total++
     if (slot.isSpent) spell.spent++
-    group.spells.set(name, spell)
+    group.spells.set(id ?? name, spell)
   }
   return [...groups.values()].sort((a, b) => a.caster.localeCompare(b.caster) || a.level - b.level).map((g) => ({ ...g, spells: [...g.spells.values()] }))
 }
