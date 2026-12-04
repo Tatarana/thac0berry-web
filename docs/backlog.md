@@ -17,6 +17,14 @@ quando o usuário pedir.
    na aba Psionics (aprende e esquece pelas regras; esconder um livro não apaga poderes) e "List / Map" no compêndio,
    só consulta (Psionic Enhancements ficam só na lista).
 5. Modo visualização na web otimizado para celular, principalmente a ficha do personagem (hoje muito ruim).
+   Decisões (2026-12-04): foco em **consulta** (não é para jogar na mesa), só leitura; só a parte do jogador; no
+   celular a ficha abre na consulta, com a ficha em papel a um toque.
+   - ~~M1. Estrutura, Hero e Fight~~ **Feito (v0.177.0)**: `QuickView` até 640px (vitais fixos, abas embaixo, "quanto
+     preciso tirar" contra a AC escolhida). Na ficha compartilhada, a coluna que dizia THAC0 nas armas era o ajuste de
+     acerto: corrigida.
+   - M2. Magic (magias, grimório, psiônicos).
+   - M3. Bag, More e a ficha compartilhada no celular.
+   - M4. Ajustes nas outras telas (início, lista, compêndio, Forge).
 6. Mecânica para comportar o **Wild Talent** (psiônico de quem não é Psionicist) e, depois, o kit **Untutored One**.
    Decisões (2026-12-04): tabelas do CPsiH; metade da chance para conjuradores arcanos e divinos (menos druida) e
    não humanos; automático em campanha de Dark Sun.

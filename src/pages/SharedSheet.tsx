@@ -216,7 +216,8 @@ function Hero({ loaded }: { loaded: Loaded }) {
                 <tr>
                   <th>Weapon</th>
                   <th>#AT</th>
-                  <th>THAC0</th>
+                  <th>Hit adj</th>
+                  <th>Dmg adj</th>
                   <th>Damage S-M / L</th>
                   <th>Range</th>
                   <th>Speed</th>
@@ -231,6 +232,7 @@ function Hero({ loaded }: { loaded: Loaded }) {
                     </td>
                     <td>{nonzero(w.attacks)}</td>
                     <td>{nonzero(w.thac0)}</td>
+                    <td>{nonzero(w.dmgAdj)}</td>
                     <td>
                       {nonzero(w.damageSmall)} / {nonzero(w.damageLarge)}
                     </td>

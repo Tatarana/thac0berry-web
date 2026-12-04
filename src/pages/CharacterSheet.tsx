@@ -13,6 +13,7 @@ import { WizardSpellbook } from '../components/WizardSpellbook'
 import { ActiveEffectsWindow, AttackNegationFloat } from '../components/ActiveEffects'
 import { loadMagicIndex, type MagicItemIndexEntry } from '../data/magicItems'
 import { useFavoriteSpells } from '../lib/favoriteSpells'
+import { useNarrow } from '../lib/useNarrow'
 import { withCharacterItems } from '../lib/itemSpells'
 import { supabase } from '../lib/supabase'
 import { useCharacterDoc, type SaveState } from '../lib/useCharacterDoc'
@@ -20,6 +21,7 @@ import { Notebook } from '../components/Notebook'
 import { ModeSwitch } from '../components/ModeChooser'
 import { RegenerationFloat } from '../components/RegenerationFloat'
 import { PsionicsPanel } from '../components/PsionicsPanel'
+import { QuickView } from '../components/mobile/QuickView'
 import { PrintDialog } from '../components/PrintDialog'
 import { PrintSheet, type PrintChoice } from '../components/PrintSheet'
 import { SessionReport } from '../components/SessionReport'
@@ -164,6 +166,10 @@ export function CharacterSheet() {
   const back = useBackTo('/characters', 'Characters')
   const [params, setParams] = useSearchParams()
   const view = (['spells', 'spellbook', 'notebook', 'psionics'] as const).find((v) => v === params.get('view')) ?? 'record'
+  // No celular a ficha abre na consulta rápida; link que pede uma parte da ficha
+  // (folha de magias de uma sessão, uma página) vai direto ao papel.
+  const narrow = useNarrow()
+  const [paper, setPaper] = useState(() => ['view', 'page', 'sheet', 'day'].some((key) => params.has(key)))
   // Efeitos ativos: janela por cima da ficha, não uma aba (pedido do usuário).
   const [effectsOpen, setEffectsOpen] = useState(false)
   // Relatório da sessão do dia aberto (SessionReportView do iPad).
@@ -392,6 +398,16 @@ export function CharacterSheet() {
     return asked >= 1 && asked <= list.length ? asked : list.length
   }
 
+  const quick = narrow && !paper
+  if (quick && session && loaded && character) {
+    return (
+      <>
+        {dialog}
+        <QuickView character={character} portraitURL={portrait} back={back} onPaper={() => setPaper(true)} onShare={mine ? () => setShareOpen(true) : undefined} />
+        {shareOpen && mine && <ShareDialog characterID={mine.id} name={character.name} share={mine.share} onChange={(share) => setSharing({ ...mine, share })} onClose={() => setShareOpen(false)} />}
+      </>
+    )
+  }
 
   return (
     <div className="paper-page">
@@ -399,6 +415,18 @@ export function CharacterSheet() {
       <div className="paper-sheet">
         <div className="paper-top">
           <Link to={back.to} className="paper-link">‹ {back.label}</Link>
+          {narrow && (
+            <button
+              className="paper-link"
+              onClick={() => {
+                setParams({}, { replace: true })
+                setPaper(false)
+                window.scrollTo(0, 0)
+              }}
+            >
+              Quick view
+            </button>
+          )}
           <ModeSwitch />
           {loaded && (
             <SaveStatus
