@@ -14774,7 +14774,9 @@ button.sh-chip:hover {
 }
 
 .qv .qv-hero .rv-portrait {
-  width: min(210px, 60vw);
+  flex: none;
+  width: min(200px, 56vw);
+  height: min(200px, 56vw);
 }
 
 .qv-block {
