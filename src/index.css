@@ -13985,3 +13985,327 @@ button.sp-line {
   margin: 8px 0;
   padding-left: 18px;
 }
+
+/* The Forge, etapa "The Latent Mind" (Wild Talent): o herói numa aura que dorme, desperta, cala ou estala. */
+.wm-stage {
+  --wm-glow: 126, 92, 220;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 26px 16px 22px;
+  border-radius: 18px;
+  border: 1px solid rgba(201, 162, 39, 0.22);
+  background:
+    radial-gradient(ellipse 70% 50% at 50% 18%, rgba(var(--wm-glow), 0.34), transparent 70%),
+    linear-gradient(180deg, rgba(24, 17, 34, 0.92), rgba(19, 14, 10, 0.92));
+  text-align: center;
+}
+
+.wm-awake {
+  --wm-glow: 255, 178, 60;
+}
+
+.wm-silent {
+  --wm-glow: 120, 112, 104;
+}
+
+.wm-backlash {
+  --wm-glow: 214, 52, 40;
+}
+
+.wm-mind {
+  position: relative;
+  width: 230px;
+  height: 230px;
+  display: grid;
+  place-items: center;
+}
+
+.wm-mind i {
+  position: absolute;
+  inset: 22px;
+  border-radius: 50%;
+  border: 1px solid rgba(var(--wm-glow), 0.75);
+  animation: wm-pulse 3.6s ease-out infinite;
+}
+
+.wm-mind i:nth-child(2) {
+  animation-delay: 1.2s;
+}
+
+.wm-mind i:nth-child(3) {
+  animation-delay: 2.4s;
+}
+
+.wm-rolling .wm-mind i {
+  animation-duration: 1.1s;
+}
+
+.wm-silent .wm-mind i {
+  animation: none;
+  opacity: 0.2;
+}
+
+.wm-portrait {
+  position: relative;
+  width: 180px;
+  height: 180px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid rgb(var(--wm-glow));
+  box-shadow: 0 0 38px rgba(var(--wm-glow), 0.65);
+  animation: wm-breathe 5s ease-in-out infinite;
+}
+
+.wm-portrait img,
+.wm-portrait .forge-card-noart {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 22%;
+  display: block;
+}
+
+.wm-silent .wm-portrait {
+  filter: grayscale(0.75) brightness(0.8);
+  box-shadow: none;
+}
+
+@keyframes wm-pulse {
+  from {
+    transform: scale(0.82);
+    opacity: 0.9;
+  }
+
+  to {
+    transform: scale(1.32);
+    opacity: 0;
+  }
+}
+
+@keyframes wm-breathe {
+  50% {
+    transform: scale(1.035);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wm-mind i,
+  .wm-portrait {
+    animation: none;
+  }
+}
+
+.wm-headline {
+  margin: 0;
+  font-size: 1.25rem;
+  color: #efe4d3;
+  letter-spacing: 0.04em;
+}
+
+.wm-chance {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+}
+
+.wm-chance b {
+  font-size: 3.4rem;
+  color: #ffd27a;
+  text-shadow: 0 0 22px rgba(var(--wm-glow), 0.9);
+}
+
+.wm-chance span {
+  margin-top: 4px;
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #b8a690;
+}
+
+.wm-runes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.wm-rune {
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(var(--wm-glow), 0.55);
+  background: rgb(19 14 10 / 0.7);
+  font-size: 0.78rem;
+  color: #d8c9b4;
+}
+
+.wm-rune b {
+  color: #ffd27a;
+}
+
+.wm-detail {
+  margin: 0;
+  max-width: 46ch;
+  color: #d8c9b4;
+}
+
+.wm-cast {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.wm-table {
+  font-size: 0.74rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--brass);
+}
+
+.wm-reach {
+  min-width: 230px;
+  min-height: 44px;
+  border-radius: 999px;
+  border: 1px solid var(--brass);
+  background: linear-gradient(180deg, #ffb23c, #e0581e);
+  color: #1c0f08;
+  font: inherit;
+  font-weight: 700;
+  box-shadow: 0 0 20px rgba(255, 140, 40, 0.45);
+  cursor: pointer;
+}
+
+.wm-reach:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.wm-call {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wm-call input {
+  width: 74px;
+  padding: 6px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--brass-dim);
+  background: rgb(19 14 10 / 0.85);
+  color: #efe4d3;
+  font: inherit;
+  text-align: center;
+}
+
+.wm-choose {
+  width: 100%;
+  max-height: 340px;
+  overflow-y: auto;
+  text-align: left;
+}
+
+.wm-motes,
+.wm-revealed {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 8px;
+}
+
+.wm-revealed {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: 100%;
+}
+
+.wm-revealed .wm-gift {
+  flex: 0 1 200px;
+}
+
+.wm-mote {
+  display: flex;
+  border-radius: 12px;
+  border: 1px solid var(--brass-dim);
+  background: rgb(19 14 10 / 0.8);
+  overflow: hidden;
+}
+
+.wm-mote:hover {
+  border-color: var(--brass);
+  box-shadow: 0 0 14px rgba(var(--wm-glow), 0.5);
+}
+
+.wm-mote-main,
+.wm-gift {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font: inherit;
+  color: #efe4d3;
+  cursor: pointer;
+}
+
+.wm-mote-main {
+  flex: 1;
+  padding: 8px 10px;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.wm-mote-main span,
+.wm-gift span {
+  font-size: 0.72rem;
+  color: #b8a690;
+}
+
+.wm-mote-read {
+  width: 30px;
+  border: 0;
+  border-left: 1px solid var(--brass-dim);
+  background: none;
+  color: var(--brass);
+  font: inherit;
+  cursor: pointer;
+}
+
+.wm-gift {
+  align-items: center;
+  padding: 12px 10px;
+  border-radius: 14px;
+  border: 1px solid var(--brass);
+  background: radial-gradient(ellipse at 50% 0%, rgba(255, 178, 60, 0.28), rgb(19 14 10 / 0.85) 75%);
+  box-shadow: 0 0 16px rgba(255, 140, 40, 0.28);
+  animation: wm-arrive 0.5s ease-out;
+}
+
+@keyframes wm-arrive {
+  from {
+    transform: translateY(10px) scale(0.9);
+    opacity: 0;
+  }
+}
+
+.wm-forget {
+  border: 0;
+  background: none;
+  color: #b8a690;
+  font: inherit;
+  font-size: 0.8rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.wm-psp {
+  margin: 0;
+  color: #d8c9b4;
+}
+
+.wm-psp b {
+  font-size: 2.2rem;
+  color: #ffd27a;
+}

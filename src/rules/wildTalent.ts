@@ -9,7 +9,7 @@
 import type { PlayerCharacter, WildTalent } from '../types/library.ts'
 import { allClasses } from './multiclass.ts'
 import { editionPrerequisites, initialPSP, pspCostText, type EditionSource, type PsionicEdition } from './psionicEditions.ts'
-import { powerKey, powerPrerequisites } from './psionics.ts'
+import { powerKey, powerPrerequisites, psionicBook } from './psionics.ts'
 import { isHumanRace, matchRace } from './raceKit.ts'
 import { canonicalClass, hasSpellSheet } from './rules.ts'
 
@@ -282,4 +282,101 @@ export function followWildLevel(t: WildTalent, from: number, to: number): WildTa
   const delta = (Math.max(1, to) - Math.max(1, from)) * wildPSPPerLevel
   if (delta === 0 || !hasWildTalent(t)) return t
   return { ...t, psionicStrengthPoints: t.psionicStrengthPoints + delta, ...(t.pspCurrent == null ? {} : { pspCurrent: t.pspCurrent + delta }) }
+}
+
+// O teste passo a passo (ficha e Forge): guarda-se só o que saiu nos dados e o
+// que foi escolhido; o resto (tarefas, poderes, PSPs) se refaz daí. Assim, voltar
+// a uma etapa do Forge não rola de novo, e mudar o herói reavalia o mesmo dado.
+
+export type WildEvent = { roll: number } | { pick: string }
+
+export interface WildSession {
+  edition: PsionicEdition
+  surgeon: boolean
+  /** O d100 do teste (1–100); null = ainda não tentou. */
+  attempt: number | null
+  events: WildEvent[]
+}
+
+export const newWildSession = (edition: PsionicEdition = 'original'): WildSession => ({ edition, surgeon: false, attempt: null, events: [] })
+
+export interface WildProgress {
+  stage: 'chance' | 'failed' | 'powers'
+  /** O d100 depois da cirurgia psíquica; null sem teste (ou automático). */
+  adjusted: number | null
+  /** O preço de um 97+. */
+  risk: string | null
+  tasks: WildTask[]
+  log: { roll: number | null; text: string }[]
+  powers: string[]
+  /** Os que vieram só como pré-requisito. */
+  added: string[]
+  psp: number
+}
+
+export const rollText = (n: number) => (n === 100 ? '00' : String(n).padStart(2, '0'))
+
+export function wildProgress(session: WildSession, { chance, automatic, all, owned = [] }: { chance: number; automatic: boolean; all: WildPower[]; owned?: string[] }): WildProgress {
+  const none = { tasks: [], log: [], powers: [], added: [], psp: 0 }
+  let adjusted: number | null = null
+  if (!automatic) {
+    if (session.attempt === null) return { ...none, stage: 'chance', adjusted: null, risk: null }
+    const result = wildTest(session.attempt, chance, session.surgeon)
+    adjusted = result.adjusted
+    if (!result.success) return { ...none, stage: 'failed', adjusted, risk: result.risk }
+  }
+  let tasks: WildTask[] = [{ kind: 'roll', table: 12 }]
+  const gained: string[] = []
+  const log: WildProgress['log'] = []
+  for (const event of session.events) {
+    const [task, ...rest] = tasks
+    if ('roll' in event && task?.kind === 'roll') {
+      const result = wildRoll(task.table, event.roll)
+      tasks = [...result.tasks, ...rest]
+      if (result.power) {
+        const title = findWildPower(result.power, all)?.title ?? result.power
+        const repeated = [...owned, ...withPrerequisites(gained, all, owned).powers].some((x) => powerKey(x) === powerKey(title))
+        gained.push(result.power)
+        log.push({ roll: event.roll, text: `${result.power}${repeated ? ' (already known)' : ''}` })
+      } else {
+        log.push({ roll: event.roll, text: result.tasks.map((t) => (t.kind === 'roll' ? `roll on Table ${t.table}` : 'your choice')).join(', ') })
+      }
+    } else if ('pick' in event && task?.kind === 'choose') {
+      tasks = rest
+      gained.push(event.pick)
+      log.push({ roll: null, text: `chose ${event.pick}` })
+    }
+  }
+  const { powers, added } = withPrerequisites(gained, all, owned)
+  return { stage: 'powers', adjusted, risk: null, tasks, log, powers, added, psp: wildPSP(powers, all, session.edition) }
+}
+
+/** Os poderes do CPsiH que servem a uma escolha livre, sem os que já se tem. */
+export function wildChoices<T extends WildPower & { sources: { book: string }[] }>(task: WildTask, all: T[], known: string[]): T[] {
+  if (task.kind !== 'choose') return []
+  const have = new Set(known.map(powerKey))
+  return all
+    .filter(
+      (p) =>
+        psionicBook(p.sources) === 'CPH' &&
+        (task.tiers as string[]).includes(p.powerTier) &&
+        (!task.discipline || p.discipline === task.discipline) &&
+        !have.has(powerKey(p.title)),
+    )
+    .sort((a, b) => a.discipline.localeCompare(b.discipline) || a.title.localeCompare(b.title))
+}
+
+export const wildChoiceText = (task: WildChoice) => `Choose any ${task.discipline ? `${task.discipline.toLowerCase()} ` : ''}${task.tiers.map((t) => t.toLowerCase()).join(' or ')}`
+
+/** O que vai para o personagem quando o teste termina com poderes; null enquanto falta algo. */
+export function wildGrant(session: WildSession, progress: WildProgress): WildTalent | null {
+  if (progress.stage !== 'powers' || progress.tasks.length > 0 || progress.powers.length === 0) return null
+  return { powers: progress.powers, psionicStrengthPoints: progress.psp, pspCurrent: null, edition: session.edition }
+}
+
+/** "00" é 100; fora de 1–100 não vale. */
+export function parseRoll(text: string): number | null {
+  if (!/^\d{1,3}$/.test(text.trim())) return null
+  const n = text.trim() === '00' ? 100 : Number(text)
+  return n >= 1 && n <= 100 ? n : null
 }

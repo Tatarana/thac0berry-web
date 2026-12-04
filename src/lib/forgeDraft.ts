@@ -3,6 +3,7 @@ import { settingUnderConstruction } from '../rules/campaignFilter.ts'
 import type { MarketState } from '../rules/market'
 import type { BookState } from '../rules/spellbook'
 import type { Training } from '../rules/thievingPoints'
+import type { WildSession } from '../rules/wildTalent'
 import type { PlayerCharacter } from '../types/library'
 
 // O login com Google sai do site. Para o herói não se perder na ida, o rascunho do Forge
@@ -22,6 +23,8 @@ export interface ForgeSnapshot {
   thiefTraining: { cls: string; training: Training } | null
   alignmentAnswers: Lean[] | null
   sphereFor: string | null
+  /** O teste de wild talent; ausente em rascunhos antigos. */
+  wild?: WildSession
   /** O retrato próprio do jogador, em data URL. */
   portrait: string | null
 }

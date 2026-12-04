@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { initialPSP } from '../rules/psionicEditions'
-import { powerKey, psionicBook } from '../rules/psionics'
-import { findWildPower, wildChance, wildPSP, wildRoll, wildTableName, wildTest, withPrerequisites, type WildTask } from '../rules/wildTalent'
+import { newWildSession, parseRoll, rollText, wildChance, wildChoices, wildChoiceText, wildProgress, wildTableName, type WildEvent } from '../rules/wildTalent'
 import type { PlayerCharacter } from '../types/library'
 import { PaperModal } from './DetailBits'
 import type { PsionicPower } from './PowerDetail'
@@ -10,13 +9,6 @@ import type { Edit } from './RecordSheet'
 import { InkInput, InkPicker } from './SheetBits'
 
 const d100 = () => 1 + Math.floor(Math.random() * 100)
-/** "00" é 100; fora de 1–100 não vale. */
-const parseRoll = (text: string) => {
-  if (!/^\d{1,3}$/.test(text.trim())) return null
-  const n = text.trim() === '00' ? 100 : Number(text)
-  return n >= 1 && n <= 100 ? n : null
-}
-const shown = (n: number) => (n === 100 ? '00' : String(n).padStart(2, '0'))
 
 function Dice({ label, onRoll }: { label: string; onRoll: (roll: number) => void }) {
   const [text, setText] = useState('')
@@ -44,67 +36,34 @@ function Dice({ label, onRoll }: { label: string; onRoll: (roll: number) => void
 /** O teste de wild talent: a chance, os dados das Tabelas 12 e 13 e as escolhas; no fim grava na ficha. */
 export function WildTalentTest({ c, edit, powers, automatic, onClose }: { c: PlayerCharacter; edit: Edit; powers: PsionicPower[]; automatic: boolean; onClose: () => void }) {
   const { chance, parts } = wildChance(c)
-  const [stage, setStage] = useState<'chance' | 'failed' | 'powers'>('chance')
-  const [surgeon, setSurgeon] = useState(false)
-  const [outcome, setOutcome] = useState('')
-  const [tasks, setTasks] = useState<WildTask[]>([{ kind: 'roll', table: 12 }])
-  const [gained, setGained] = useState<string[]>([])
-  const [log, setLog] = useState<string[]>([])
-
+  const [session, setSession] = useState(() => newWildSession(c.wildTalent?.edition === 'revised' ? 'revised' : 'original'))
   const owned = c.wildTalent?.powers ?? []
-  const edition = c.wildTalent?.edition === 'revised' ? 'revised' : 'original'
-  const all = withPrerequisites(gained, powers, owned)
-  const total = wildPSP(all.powers, powers, edition)
-  const task = tasks[0]
+  const progress = wildProgress(session, { chance, automatic, all: powers, owned })
+  const [determining, setDetermining] = useState(false)
+  const stage = automatic && !determining ? 'chance' : progress.stage
+  const task = progress.tasks[0]
+  const push = (event: WildEvent) => setSession((s) => ({ ...s, events: [...s.events, event] }))
 
-  const test = (roll: number) => {
-    const result = wildTest(roll, chance, surgeon)
-    if (result.success) {
-      setOutcome(`Rolled ${shown(roll)}${surgeon ? ` − 2 = ${shown(result.adjusted)}` : ''}: you are a wild talent!`)
-      setStage('powers')
-    } else {
-      setOutcome(
-        result.risk
-          ? `Rolled ${shown(result.adjusted)}: the attempt goes terribly wrong. ${result.risk} Apply it on the sheet by hand.`
-          : `Rolled ${shown(result.adjusted)}, needed ${chance} or less: no wild talent.`,
-      )
-      setStage('failed')
-    }
-  }
+  const rolled = session.attempt === null ? '' : `Rolled ${rollText(session.attempt)}${session.surgeon ? ` − 2 = ${rollText(progress.adjusted ?? session.attempt)}` : ''}`
+  const outcome =
+    progress.stage === 'failed'
+      ? progress.risk
+        ? `${rolled}: the attempt goes terribly wrong. ${progress.risk} Apply it on the sheet by hand.`
+        : `${rolled}, needed ${chance} or less: no wild talent.`
+      : rolled && `${rolled}: you are a wild talent!`
 
-  const roll = (n: number) => {
-    if (task?.kind !== 'roll') return
-    const result = wildRoll(task.table, n)
-    const rest = tasks.slice(1)
-    setTasks([...result.tasks, ...rest])
-    if (result.power) setGained((g) => [...g, result.power!])
-    const repeated = result.power && [...owned, ...all.powers].some((x) => powerKey(x) === powerKey(findWildPower(result.power!, powers)?.title ?? result.power!))
-    setLog((l) => [...l, `${shown(n)} → ${result.power ? `${result.power}${repeated ? ' (already known)' : ''}` : result.tasks.map((t) => (t.kind === 'roll' ? `roll on Table ${t.table}` : 'your choice')).join(', ')}`])
-  }
-
-  const choices =
-    task?.kind === 'choose'
-      ? powers
-          .filter(
-            (p) =>
-              psionicBook(p.sources) === 'CPH' &&
-              (task.tiers as string[]).includes(p.powerTier) &&
-              (!task.discipline || p.discipline === task.discipline) &&
-              ![...owned, ...all.powers].some((x) => powerKey(x) === powerKey(p.title)),
-          )
-          .sort((a, b) => a.discipline.localeCompare(b.discipline) || a.title.localeCompare(b.title))
-      : []
+  const choices = task ? wildChoices(task, powers, [...owned, ...progress.powers]) : []
 
   const save = () => {
     edit((x) => {
       const t = x.wildTalent ?? { powers: [], psionicStrengthPoints: 0 }
       x.wildTalent = {
         ...t,
-        powers: [...t.powers.filter(Boolean), ...all.powers],
+        powers: [...t.powers.filter(Boolean), ...progress.powers],
         // Os poderes novos somam os PSPs deles ao que já havia (com os bônus de nível já ganhos).
-        psionicStrengthPoints: Math.max(0, t.psionicStrengthPoints) + total,
+        psionicStrengthPoints: Math.max(0, t.psionicStrengthPoints) + progress.psp,
         pspCurrent: null,
-        edition,
+        edition: session.edition,
       }
     })
     onClose()
@@ -116,7 +75,7 @@ export function WildTalentTest({ c, edit, powers, automatic, onClose }: { c: Pla
         (automatic ? (
           <>
             <p>In a Dark Sun campaign every player character who is not a psionicist is a wild talent: no chance roll.</p>
-            <button className="consequence-apply" onClick={() => setStage('powers')}>
+            <button className="consequence-apply" onClick={() => setDetermining(true)}>
               Determine powers
             </button>
           </>
@@ -135,9 +94,9 @@ export function WildTalentTest({ c, edit, powers, automatic, onClose }: { c: Pla
             </p>
             <p className="rec-soft">Roll that number or less. A 97 or higher has dire consequences.</p>
             <label className="psi-field">
-              <input type="checkbox" checked={surgeon} onChange={(e) => setSurgeon(e.target.checked)} /> Guided by a psychic surgeon (−2 on the roll)
+              <input type="checkbox" checked={session.surgeon} onChange={(e) => setSession({ ...session, surgeon: e.target.checked })} /> Guided by a psychic surgeon (−2 on the roll)
             </label>
-            <Dice label="Wild talent chance roll" onRoll={test} />
+            <Dice label="Wild talent chance roll" onRoll={(n) => setSession({ ...session, attempt: n })} />
           </>
         ))}
       {stage === 'failed' && (
@@ -154,32 +113,24 @@ export function WildTalentTest({ c, edit, powers, automatic, onClose }: { c: Pla
           {task?.kind === 'roll' && (
             <>
               <h4 className="psi-tier-title">{wildTableName(task.table)}</h4>
-              <Dice label={wildTableName(task.table)} onRoll={roll} />
+              <Dice label={wildTableName(task.table)} onRoll={(n) => push({ roll: n })} />
             </>
           )}
           {task?.kind === 'choose' && (
             <>
-              <h4 className="psi-tier-title">
-                Choose any {task.discipline ? `${task.discipline.toLowerCase()} ` : ''}
-                {task.tiers.map((t) => t.toLowerCase()).join(' or ')}
-              </h4>
+              <h4 className="psi-tier-title">{wildChoiceText(task)}</h4>
               <InkPicker
                 value=""
                 label="Choose a wild power"
-                options={[{ value: '', label: 'choose a power…' }, ...choices.map((p) => ({ value: p.title, label: p.title, hint: `${p.discipline} · ${initialPSP(p, edition)} PSP` }))]}
-                onChange={(v) => {
-                  if (!v) return
-                  setGained((g) => [...g, v])
-                  setLog((l) => [...l, `chose ${v}`])
-                  setTasks(tasks.slice(1))
-                }}
+                options={[{ value: '', label: 'choose a power…' }, ...choices.map((p) => ({ value: p.title, label: p.title, hint: `${p.discipline} · ${initialPSP(p, session.edition)} PSP` }))]}
+                onChange={(v) => v && push({ pick: v })}
               />
             </>
           )}
-          {log.length > 0 && (
+          {progress.log.length > 0 && (
             <ul className="wild-log">
-              {log.map((line, i) => (
-                <li key={i}>{line}</li>
+              {progress.log.map((line, i) => (
+                <li key={i}>{line.roll === null ? line.text : `${rollText(line.roll)} → ${line.text}`}</li>
               ))}
             </ul>
           )}
@@ -187,18 +138,18 @@ export function WildTalentTest({ c, edit, powers, automatic, onClose }: { c: Pla
             <>
               <h4 className="psi-tier-title">Wild powers</h4>
               <ul className="wild-log">
-                {all.powers.map((name) => (
+                {progress.powers.map((name) => (
                   <li key={name}>
                     {name}
-                    {all.added.includes(name) && <span className="rec-soft"> (prerequisite, free)</span>}
+                    {progress.added.includes(name) && <span className="rec-soft"> (prerequisite, free)</span>}
                   </li>
                 ))}
-                {all.powers.length === 0 && <li className="rec-soft">Nothing new: you already knew all of it.</li>}
+                {progress.powers.length === 0 && <li className="rec-soft">Nothing new: you already knew all of it.</li>}
               </ul>
               <p>
-                PSPs gained: <span className="rec-value">{total}</span> <span className="rec-soft">(each power once, plus four rounds of upkeep)</span>
+                PSPs gained: <span className="rec-value">{progress.psp}</span> <span className="rec-soft">(each power once, plus four rounds of upkeep)</span>
               </p>
-              <button className="consequence-apply" disabled={all.powers.length === 0} onClick={save}>
+              <button className="consequence-apply" disabled={progress.powers.length === 0} onClick={save}>
                 Add to the sheet
               </button>
             </>

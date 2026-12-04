@@ -23,7 +23,10 @@ quando o usuário pedir.
    - ~~A. Wild Talent na ficha~~ **Feito (v0.172.0)**: teste (chance explicada, dado do app ou digitado, riscos 97+),
      Tabelas 12 e 13 com pré-requisitos de graça, PSPs próprios (+4 por nível, no aviso verde), "Use" e detalhe
      (`src/rules/wildTalent.ts`, `WildTalentBlock`); campos `pspCurrent` e `edition` no schema.
-   - B. Etapa opcional de Wild Talent no Forge.
+   - ~~B. Etapa opcional de Wild Talent no Forge~~ **Feito (v0.173.0)**: etapa "The Latent Mind" para quem não é
+     Psionicist (`ForgeWildStep`), depois do equipamento e das perícias de ladrão: pode seguir sem tentar; o que saiu
+     nos dados fica guardado (voltar não rola de novo); o teste passo a passo agora é o mesmo da ficha
+     (`wildProgress`). Os +4 PSPs por nível valem dos níveis ganhos depois do teste.
    - C. Kit Untutored One: Psionicist com um wild talent aleatório (máx. 3 poderes, fora dos limites), PSPs somados
      aos dele, poder repetido vira "enhanced", modos de defesa ocupam vaga de devoção.
    - Depois, como opção: tabelas revisadas de wild talent do *Will and the Way* (o texto minerado precisa de limpeza).
