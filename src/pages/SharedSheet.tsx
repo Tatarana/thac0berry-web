@@ -1,9 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { Link, useParams } from 'react-router'
+import { Link, useParams, useSearchParams } from 'react-router'
 import { ForgeImage } from '../components/ForgeParts'
 import { PowerDetail, type PsionicPower } from '../components/PowerDetail'
 import { ProficiencyDetail } from '../components/ProficiencyDetail'
+import { SharedFullSheet } from '../components/SharedFullSheet'
 import { SpellDetail } from '../components/SpellDetail'
 import { loadData } from '../data/load'
 import type { Proficiency } from '../data/proficiencies'
@@ -23,10 +24,11 @@ import { preparedSpells, sharedCharacter, type SharedPayload } from '../rules/sh
 import { findWildPower, hasWildTalent } from '../rules/wildTalent'
 import type { PlayerCharacter } from '../types/library'
 
-// A ficha compartilhada por link (#/s/<código>), sem login (2026-12-04): a vista
-// "Hero", só leitura. O herói em destaque e, abaixo, o que ele sabe e carrega;
-// magias, poderes e proficiências abrem a descrição. A ficha oficial em páginas
-// é a entrega seguinte; o desenho para celular, a de mobile.
+// A ficha compartilhada por link (#/s/<código>), sem login (2026-12-04), só
+// leitura. Abre na vista "Hero": o herói em destaque e, abaixo, o que ele sabe e
+// carrega; magias, poderes e proficiências abrem a descrição. "Full sheet"
+// (?view=sheet) mostra a ficha oficial em páginas, com Imprimir / PDF. O desenho
+// para celular é a entrega de mobile.
 
 type Loaded = { character: PlayerCharacter; shared: SharedPayload & { portraitURL: string | null } }
 type State = { token: string; loaded: Loaded | null; error: string | null; done: boolean }
@@ -375,6 +377,8 @@ export function SharedSheet() {
   const { token = '' } = useParams()
   const [state, setState] = useState<State>({ token, loaded: null, error: null, done: false })
   const [attempt, setAttempt] = useState(0)
+  const [params, setParams] = useSearchParams()
+  const full = params.get('view') === 'sheet'
 
   useEffect(() => {
     let cancelled = false
@@ -430,7 +434,23 @@ export function SharedSheet() {
           </p>
         )}
         {current && !current.error && !current.loaded && <p className="sh-message">This link is no longer shared, or never was. Ask whoever sent it for a new one.</p>}
-        {current?.loaded && <Hero loaded={current.loaded} />}
+        {current?.loaded && (
+          <>
+            <div className="sh-views" role="group" aria-label="View">
+              <button type="button" className={full ? 'sh-view' : 'sh-view sh-view-on'} aria-pressed={!full} onClick={() => setParams({}, { replace: true })}>
+                Hero
+              </button>
+              <button type="button" className={full ? 'sh-view sh-view-on' : 'sh-view'} aria-pressed={full} onClick={() => setParams({ view: 'sheet' }, { replace: true })}>
+                Full sheet
+              </button>
+            </div>
+            {full ? (
+              <SharedFullSheet character={current.loaded.character} portraitURL={current.loaded.shared.portraitURL} showEquipment={current.loaded.shared.showEquipment} showStory={current.loaded.shared.showStory} />
+            ) : (
+              <Hero loaded={current.loaded} />
+            )}
+          </>
+        )}
         <footer className="sh-footer">
           {current?.loaded && <p>As of {new Date(current.loaded.shared.updatedAt).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })}</p>}
           <Link className="rv-open sh-cta" to="/characters/forge">

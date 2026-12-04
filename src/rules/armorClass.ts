@@ -98,19 +98,26 @@ export interface ItemACPart {
   bracersAC?: number
 }
 
+/**
+ * Linha que só existe para a conta da CA (ficha compartilhada com o equipamento
+ * oculto): não aparece nas listas, e o racional não diz o que é. Não é gravada.
+ */
+export const isConcealed = (line: object) => (line as { concealed?: boolean }).concealed === true
+const partName = (line: QuantifiedItem) => (isConcealed(line) ? 'Hidden item' : line.name)
+
 /** Os itens em uso com bônus de AC, e quais contam (as regras de proteção acima). */
 export function itemACParts(items: QuantifiedItem[] | null | undefined, base?: ACBase | null): ItemACPart[] {
   const worn = (items ?? []).filter((line) => line.worn !== false)
   const parts: ItemACPart[] = worn.flatMap((line) => {
     const bonus = lineACBonus(line)
-    return bonus ? [{ id: line.id, name: line.name, kind: acItemKind(line.name), bonus, ignored: null }] : []
+    return bonus ? [{ id: line.id, name: partName(line), kind: acItemKind(line.name), bonus, ignored: null }] : []
   })
   const magicArmor = parts.some((p) => p.kind === 'armor' && p.bonus > 0)
   // Braceletes: a CA sem o escudo (a caixa ARMOR sem o −1) acima de 9 = sem armadura.
   const noShield = (base?.armorClass ?? 10) - (parsedRating(base?.shieldRating) ?? 0)
   const bracers = worn.flatMap((line) => {
     const ac = bracersAC(line)
-    return ac == null ? [] : [{ id: line.id, name: line.name, kind: 'bracers' as const, bonus: noShield - ac, ignored: null as string | null, bracersAC: ac }]
+    return ac == null ? [] : [{ id: line.id, name: partName(line), kind: 'bracers' as const, bonus: noShield - ac, ignored: null as string | null, bracersAC: ac }]
   })
   const best = Math.min(Infinity, ...bracers.map((b) => b.bracersAC))
   let bracersUsed = false

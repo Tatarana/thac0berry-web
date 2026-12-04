@@ -15,7 +15,7 @@ import {
   type CustomItemVisibility,
 } from '../lib/customItems'
 import { normalize } from '../lib/search'
-import { acItemKind, bracersAC, bracersACFromName, currentPiece, lineACBonus, parsedRating, setArmorPieces, suggestedACBonus } from '../rules/armorClass'
+import { acItemKind, bracersAC, bracersACFromName, currentPiece, isConcealed, lineACBonus, parsedRating, setArmorPieces, suggestedACBonus } from '../rules/armorClass'
 import { customSnapshot, emptyCustomItem, refreshCustomItems, sameID } from '../rules/customItems'
 import type { CustomMagicItemData } from '../types/library'
 import { CustomItemDetail } from './CustomItemDetail'
@@ -555,7 +555,7 @@ function QuantityList({
   /** Campanha da ficha: os itens criados dela entram no seletor. */
   campaignID?: string | null
 }) {
-  const rows = items ?? []
+  const rows = (items ?? []).filter((line) => !isConcealed(line))
   const [picking, setPicking] = useState(false)
   // Itens mágicos: a descrição do compêndio (pelo id do seletor, ou pelo nome exato se foi digitado).
   const isMagic = field === 'page2MagicItems'

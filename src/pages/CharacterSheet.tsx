@@ -4,6 +4,7 @@ import { useAuth } from '../auth/context'
 import { RecordPageFour } from '../components/RecordPageFour'
 import { RecordPageThree } from '../components/RecordPageThree'
 import { RecordPageTwo } from '../components/RecordPageTwo'
+import { recordPages } from '../components/recordPages'
 import { RecordSheet } from '../components/RecordSheet'
 import { gypsyKnownSpellsOnly } from '../rules/ravenloft'
 import { PageBeads } from '../components/SheetBits'
@@ -70,15 +71,6 @@ function SaveStatus({ save, onRetry }: { save: SaveState; onRetry: () => void })
       return <span className="paper-soft">{save.at ? `Saved ${new Date(save.at).toLocaleString()}` : ''}</span>
   }
 }
-
-// Bolinhas numeradas, como no iPad (lá não há rótulo, só o número).
-const allPages = [
-  { id: '1', label: 'Record' },
-  { id: '2', label: 'Equipment, Movement and Experience' },
-  { id: '3', label: 'Character Description' },
-  { id: '4', label: 'Reference Tables' },
-]
-
 
 // Ícones das abas (PaperTabIcon do iPad: "person.text.rectangle" e um livro).
 function SheetIcon() {
@@ -339,7 +331,7 @@ export function CharacterSheet() {
       cancelled = true
     }
   }, [magicLinesKey])
-  const pages = allPages.slice(0, character ? recordSheetPages(character) : 3)
+  const pages = recordPages.slice(0, character ? recordSheetPages(character) : 3)
   const page = pages.some((p) => p.id === params.get('page')) ? params.get('page')! : '1'
 
   // Imprimir / PDF: a janela escolhe as partes; o PrintSheet monta em A4

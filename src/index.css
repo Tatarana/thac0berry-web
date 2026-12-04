@@ -14597,3 +14597,76 @@ button.sh-chip:hover {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.share-qr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0;
+}
+
+.qr-code {
+  width: min(200px, 60%);
+  border-radius: 6px;
+  box-shadow: 0 2px 8px rgb(47 39 28 / 0.3);
+}
+
+/* Ficha compartilhada: Hero / Full sheet. */
+.sh-views {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.sh-view {
+  padding: 7px 20px;
+  border: 1px solid rgb(230 190 110 / 0.4);
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.3);
+  color: #e8d8b4;
+  font: 700 0.75rem var(--font-printed);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.sh-view-on {
+  border-color: #f0c869;
+  background: rgb(240 200 105 / 0.2);
+  color: #ffe9b0;
+}
+
+.sh .sh-paper {
+  position: relative;
+  width: 100%;
+  box-sizing: border-box;
+  text-align: left;
+}
+
+.sh-parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sh-part {
+  padding: 5px 12px;
+  border: 1px solid rgb(47 39 28 / 0.35);
+  border-radius: 8px;
+  background: none;
+  color: var(--ink-soft);
+  font: 700 0.8rem var(--font-printed);
+  cursor: pointer;
+}
+
+.sh-part-on {
+  background: var(--sheet-deep);
+  color: var(--ink);
+}
+
+.sh-print {
+  margin-left: auto;
+  color: var(--ink);
+}

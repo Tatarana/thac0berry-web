@@ -4,6 +4,7 @@ import { shareCharacter, unshareCharacter, type CharacterShare } from '../lib/ch
 import { siteRootURL } from '../lib/supabase'
 import { shareLink } from '../rules/sharedCharacter'
 import { PaperModal } from './DetailBits'
+import { QrCode } from './QrCode'
 
 /**
  * Janela "Share" da ficha (2026-12-04): liga o link para quem não tem conta,
@@ -105,6 +106,10 @@ export function ShareDialog({
               open what they will see
             </a>
           </div>
+          <figure className="share-qr">
+            <QrCode text={link} label={`QR code of the link to ${name || 'this character'}`} />
+            <figcaption className="rec-soft">Point a phone camera here to open it.</figcaption>
+          </figure>
           {stopping ? (
             <p className="share-stop">
               Stop sharing? The link stops opening for everyone.{' '}

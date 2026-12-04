@@ -2,6 +2,7 @@
 
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { itemACParts } from '../src/rules/armorClass.ts'
 import { finalArmorClass } from '../src/rules/rules.ts'
 import * as S from '../src/rules/sharedCharacter.ts'
 import type { PlayerCharacter, SpellSheet } from '../src/types/library.ts'
@@ -34,4 +35,10 @@ test('equipamento oculto: a CA continua contando os itens de proteção', () => 
   const acItems = [{ id: 'a', name: 'Ring of Protection +2', quantity: 1 }]
   const c = S.sharedCharacter({ character: { armorClass: 10 }, spellSheet: null, portrait: null, acItems, showEquipment: false, showStory: true, schemaVersion: 1, updatedAt: '' }, blank)
   assert.equal(finalArmorClass(c), 8)
+})
+
+test('equipamento oculto: o racional da CA não diz qual é o item', () => {
+  const acItems = [{ id: 'a', name: 'Ring of Protection +2', quantity: 1 }]
+  const c = S.sharedCharacter({ character: { armorClass: 10 }, spellSheet: null, portrait: null, acItems, showEquipment: false, showStory: true, schemaVersion: 1, updatedAt: '' }, blank)
+  assert.deepEqual(itemACParts(c.page2MagicItems, c).map((p) => [p.name, p.kind, p.bonus]), [['Hidden item', 'ring', 2]])
 })
