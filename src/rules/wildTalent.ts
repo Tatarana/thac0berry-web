@@ -1,0 +1,285 @@
+// Wild Talent (CPsiH cap. 1, "Wild Talents"; 2026-12-04): o potencial psiônico
+// de quem não é Psionicist. Chance de ter (1% mais os modificadores), rolagem
+// nas Tabelas 12 (devoções) e 13 (ciências), pré-requisitos de graça e PSPs
+// próprios. Só funções puras. Decisões do usuário: tabelas do CPsiH (as
+// revisadas do Will and the Way ficaram no backlog); a metade da chance vale
+// para conjuradores arcanos e divinos, menos o druida, e para não humanos; em
+// campanha de Dark Sun o talento é automático.
+
+import type { PlayerCharacter, WildTalent } from '../types/library.ts'
+import { allClasses } from './multiclass.ts'
+import { editionPrerequisites, initialPSP, pspCostText, type EditionSource, type PsionicEdition } from './psionicEditions.ts'
+import { powerKey, powerPrerequisites } from './psionics.ts'
+import { isHumanRace, matchRace } from './raceKit.ts'
+import { canonicalClass, hasSpellSheet } from './rules.ts'
+
+export interface WildChance {
+  chance: number
+  parts: { label: string; value: string }[]
+}
+
+type Candidate = Pick<PlayerCharacter, 'abilities' | 'level' | 'characterClass' | 'race' | 'multiClasses' | 'formerClasses'>
+
+/** Chance de ser wild talent: 1% + atributos e nível; metade (para cima) para conjurador não druida ou não humano. */
+export function wildChance(c: Candidate): WildChance {
+  const parts: { label: string; value: string }[] = [{ label: 'Base chance', value: '1%' }]
+  let total = 1
+  const add = (label: string, value: number) => {
+    if (value <= 0) return
+    total += value
+    parts.push({ label, value: `+${value}%` })
+  }
+  for (const [label, score] of [['Wisdom', c.abilities.wisdom], ['Constitution', c.abilities.constitution], ['Intelligence', c.abilities.intelligence]] as const) {
+    add(`${label} ${score}`, score >= 18 ? 3 : score === 17 ? 2 : score === 16 ? 1 : 0)
+  }
+  add(`Level ${c.level}`, c.level >= 9 ? 2 : c.level >= 5 ? 1 : 0)
+  const caster = allClasses(c).find((k) => canonicalClass(k.characterClass) !== 'Druid' && hasSpellSheet(k.characterClass, k.level))
+  const race = matchRace(c.race)
+  const nonhuman = race !== null && !isHumanRace(race)
+  if (caster || nonhuman) {
+    total = Math.ceil(total / 2)
+    const why = [caster ? `spellcaster (${canonicalClass(caster.characterClass)})` : null, nonhuman ? 'nonhuman' : null].filter(Boolean).join(', ')
+    parts.push({ label: `Halved once: ${why}`, value: '× ½' })
+  }
+  return { chance: total, parts }
+}
+
+const risks: Record<number, string> = {
+  97: 'Save vs. death, or Wisdom is permanently reduced by 1d6 points.',
+  98: 'Save vs. death, or Intelligence is permanently reduced by 1d6 points.',
+  99: 'Save vs. death, or Constitution is permanently reduced by 1d6 points.',
+  100: 'Save vs. death with a -5 penalty, or Wisdom, Intelligence and Constitution all drop permanently to 3.',
+}
+
+/** O resultado do d100 do teste (00 = 100); a cirurgia psíquica tira 2. 97 ou mais: o preço, sem talento. */
+export function wildTest(roll: number, chance: number, surgeon: boolean): { adjusted: number; success: boolean; risk: string | null } {
+  const adjusted = Math.max(1, roll - (surgeon ? 2 : 0))
+  const risk = risks[adjusted] ?? null
+  return { adjusted, success: !risk && adjusted <= chance, risk }
+}
+
+export type WildTier = 'Science' | 'Devotion'
+export interface WildChoice {
+  discipline?: string
+  tiers: WildTier[]
+}
+/** [até este resultado, o que sai]: um poder, escolhas, rolar de novo ou ir à Tabela 13. */
+export type WildRow = [number, string | { choose?: WildChoice[]; again?: number; table13?: boolean }]
+
+export type WildTask = { kind: 'roll'; table: 12 | 13 } | ({ kind: 'choose' } & WildChoice)
+
+export const wildDevotions: WildRow[] = [
+  [1, 'All-Round Vision'],
+  [2, 'Combat Mind'],
+  [3, 'Danger Sense'],
+  [4, 'Feel Light'],
+  [5, 'Feel Sound'],
+  [6, 'Hear Light'],
+  [7, 'Know Direction'],
+  [8, 'Know Location'],
+  [9, 'Poison Sense'],
+  [10, 'Radial Navigation'],
+  [11, 'See Sound'],
+  [12, 'Spirit Sense'],
+  [13, { choose: [{ discipline: 'Clairsentience', tiers: ['Devotion'] }] }],
+  [14, { choose: [{ discipline: 'Clairsentience', tiers: ['Devotion'] }] }],
+  [15, 'Animate Object'],
+  [16, 'Animate Shadow'],
+  [17, 'Ballistic Attack'],
+  [18, 'Control Body'],
+  [19, 'Control Flames'],
+  [20, 'Control Light'],
+  [21, 'Control Sound'],
+  [22, { choose: [{ discipline: 'Psychokinesis', tiers: ['Devotion'] }] }],
+  [23, 'Absorb Disease'],
+  [24, 'Adrenaline Control'],
+  [25, 'Aging'],
+  [26, 'Biofeedback'],
+  [27, 'Body Control'],
+  [28, 'Body Equilibrium'],
+  [29, 'Body Weaponry'],
+  [30, 'Catfall'],
+  [31, 'Cause Decay'],
+  [32, 'Cell Adjustment'],
+  [33, 'Chameleon Power'],
+  [34, 'Chemical Simulation'],
+  [35, 'Displacement'],
+  [36, 'Double Pain'],
+  [37, 'Enhanced Strength'],
+  [38, 'Ectoplasmic Form'],
+  [39, 'Expansion'],
+  [40, 'Flesh Armor'],
+  [41, 'Graft Weapon'],
+  [42, 'Heightened Senses'],
+  [43, 'Immovability'],
+  [44, 'Lend Health'],
+  [45, 'Mind Over Body'],
+  [46, 'Reduction'],
+  [47, 'Share Strength'],
+  [48, 'Suspend Animation'],
+  [49, { choose: [{ discipline: 'Psychometabolism', tiers: ['Devotion'] }] }],
+  [50, 'Attraction'],
+  [51, 'Aversion'],
+  [52, 'Awe'],
+  [53, 'Conceal Thoughts'],
+  [54, 'Daydream'],
+  [55, 'Empathy'],
+  [56, 'ESP'],
+  [57, 'False Sensory Input'],
+  [58, 'Identity Penetration'],
+  [59, 'Incarnation Awareness'],
+  [60, 'Inflict Pain'],
+  [61, 'Invincible Foes'],
+  [62, 'Invisibility'],
+  [63, 'Life Detection'],
+  [64, 'Mind Bar'],
+  [65, 'Phobia Amplification'],
+  [66, 'Post-Hypnotic Suggestion'],
+  [67, 'Psychic Impersonation'],
+  [68, 'Psychic Messenger'],
+  [69, 'Repugnance'],
+  [70, 'Send Thoughts'],
+  [71, 'Sight Link'],
+  [72, 'Sound Link'],
+  [73, 'Synaptic Static'],
+  [74, 'Taste Link'],
+  [75, 'Telempathic Projection'],
+  [76, 'Truthear'],
+  [78, { choose: [{ discipline: 'Telepathy', tiers: ['Devotion'] }] }],
+  [79, 'Astral Projection'],
+  [80, 'Dimensional Door'],
+  [81, 'Dimension Walk'],
+  [82, 'Dream Travel'],
+  [83, 'Time Shift'],
+  [84, 'Time/Space Anchor'],
+  [85, { choose: [{ discipline: 'Psychoportation', tiers: ['Devotion'] }] }],
+  [87, { again: 2 }],
+  [89, { again: 3 }],
+  [90, { choose: [{ tiers: ['Devotion'] }, { tiers: ['Devotion'] }] }],
+  [99, { table13: true }],
+  [100, { choose: [{ tiers: ['Devotion'] }], table13: true }],
+]
+
+export const wildSciences: WildRow[] = [
+  [2, 'Aura Sight'],
+  [4, 'Clairaudience'],
+  [6, 'Clairvoyance'],
+  [8, 'Object Reading'],
+  [10, 'Precognition'],
+  [12, 'Sensitivity to Psychic impressions'],
+  [16, { choose: [{ discipline: 'Clairsentience', tiers: ['Science', 'Devotion'] }] }],
+  [18, 'Detonate'],
+  [20, 'Disintegrate'],
+  [22, 'Molecular Rearrangement'],
+  [24, 'Project Force'],
+  [26, 'Telekinesis'],
+  [30, { choose: [{ discipline: 'Psychokinesis', tiers: ['Science', 'Devotion'] }] }],
+  [32, 'Animal Affinity'],
+  [34, 'Complete Healing'],
+  [36, 'Death Field'],
+  [38, 'Energy Containment'],
+  [40, 'Life Draining'],
+  [42, 'Metamorphosis'],
+  [44, 'Shadow-form'],
+  [48, { choose: [{ discipline: 'Psychometabolism', tiers: ['Science', 'Devotion'] }] }],
+  [50, 'Domination'],
+  [52, 'Fate Link'],
+  [54, 'Mass Domination'],
+  [56, 'Mindwipe'],
+  [58, 'Probe'],
+  [60, 'Superior Invisibility'],
+  [62, 'Switch Personality'],
+  [64, 'Mindlink'],
+  [68, { choose: [{ discipline: 'Telepathy', tiers: ['Science', 'Devotion'] }] }],
+  [70, 'Banishment'],
+  [72, 'Probability Travel'],
+  [74, 'Summon Planar Creature'],
+  [76, 'Teleport'],
+  [78, 'Teleport Other'],
+  [82, { choose: [{ discipline: 'Psychoportation', tiers: ['Science', 'Devotion'] }] }],
+  [85, { again: 2 }],
+  [88, { again: 3 }],
+  [92, { choose: [{ tiers: ['Science', 'Devotion'] }] }],
+  [96, { choose: [{ tiers: ['Science'] }, { tiers: ['Devotion'] }, { tiers: ['Devotion'] }] }],
+  [99, { choose: [{ tiers: ['Science'] }, { tiers: ['Devotion'] }, { tiers: ['Devotion'] }, { tiers: ['Devotion'] }] }],
+  [100, { choose: [{ tiers: ['Science'] }, { tiers: ['Science'] }, { tiers: ['Devotion'] }, { tiers: ['Devotion'] }, { tiers: ['Devotion'] }, { tiers: ['Devotion'] }] }],
+]
+
+export const wildTableName = (table: 12 | 13) => (table === 12 ? 'Table 12: Wild Devotions' : 'Table 13: Wild Sciences')
+
+/** Um resultado na tabela: o poder ganho (se houver) e o que ainda falta fazer. */
+export function wildRoll(table: 12 | 13, roll: number): { power: string | null; tasks: WildTask[] } {
+  const rows = table === 12 ? wildDevotions : wildSciences
+  const [, result] = rows.find(([upTo]) => roll <= upTo) ?? rows[rows.length - 1]
+  if (typeof result === 'string') return { power: result, tasks: [] }
+  const tasks: WildTask[] = [
+    ...(result.choose ?? []).map((c): WildTask => ({ kind: 'choose', ...c })),
+    ...Array.from({ length: result.again ?? 0 }, (): WildTask => ({ kind: 'roll', table })),
+    ...(result.table13 ? [{ kind: 'roll', table: 13 } as WildTask] : []),
+  ]
+  return { power: null, tasks }
+}
+
+export type WildPower = EditionSource & { id: string; title: string; discipline: string; powerTier: string; parameters: { prerequisites: string[] } }
+
+/** O poder do compêndio por nome ("Shadow-form" = "Shadowform", sem o parêntese). */
+export function findWildPower<T extends { title: string }>(name: string, all: T[]): T | undefined {
+  const plain = (t: string) => powerKey(t).replace(/[^a-z]/g, '')
+  const key = plain(name)
+  return key ? all.find((p) => plain(p.title) === key) : undefined
+}
+
+/**
+ * Os poderes ganhos com os pré-requisitos (de graça, antes de quem precisa),
+ * sem repetir os que já se tem. `added` diz quais vieram só como pré-requisito.
+ */
+export function withPrerequisites(names: string[], all: WildPower[], owned: string[] = []): { powers: string[]; added: string[] } {
+  const seen = new Set(owned.map(powerKey))
+  const powers: string[] = []
+  const added: string[] = []
+  const take = (name: string, asked: boolean) => {
+    const found = findWildPower(name, all)
+    const title = found?.title ?? name
+    const key = powerKey(title)
+    if (seen.has(key)) return
+    seen.add(key)
+    for (const need of powerPrerequisites(editionPrerequisites(found?.parameters.prerequisites ?? [], 'original'))) {
+      if (need.kind === 'power') {
+        const q = findWildPower(need.key, all)
+        if (q) take(q.title, false)
+      }
+    }
+    powers.push(title)
+    if (!asked) added.push(title)
+  }
+  for (const name of names) take(name, true)
+  // Pedido que também era pré-requisito de outro não conta como "de graça".
+  return { powers, added: added.filter((a) => !names.some((n) => powerKey(findWildPower(n, all)?.title ?? n) === powerKey(a))) }
+}
+
+/** O custo de manter uma vez (o número depois do inicial), 0 se não se mantém. */
+function maintenancePSP(p: EditionSource, edition: PsionicEdition): number {
+  const text = edition === 'revised' ? (pspCostText(p, 'revised').split('/')[1] ?? '') : (p.pspCost.maintenance ?? '')
+  const match = /\d+/.exec(text)
+  return match ? Number(match[0]) : 0
+}
+
+/** PSPs que os poderes dão: usar cada um uma vez e, se mantém, mais quatro manutenções. */
+export function wildPSP(names: string[], all: WildPower[], edition: PsionicEdition): number {
+  return names.reduce((sum, name) => {
+    const p = findWildPower(name, all)
+    return p ? sum + initialPSP(p, edition) + 4 * maintenancePSP(p, edition) : sum
+  }, 0)
+}
+
+export const wildPSPPerLevel = 4
+
+/** O wild talent tem algo gravado. */
+export const hasWildTalent = (t: WildTalent | null | undefined): t is WildTalent => !!t && (t.powers.length > 0 || t.psionicStrengthPoints > 0)
+
+/** +4 PSPs a cada nível novo (ou −4 ao perder). Sem cortar em zero, como followPSPLevel. */
+export function followWildLevel(t: WildTalent, from: number, to: number): WildTalent {
+  const delta = (Math.max(1, to) - Math.max(1, from)) * wildPSPPerLevel
+  if (delta === 0 || !hasWildTalent(t)) return t
+  return { ...t, psionicStrengthPoints: t.psionicStrengthPoints + delta, ...(t.pspCurrent == null ? {} : { pspCurrent: t.pspCurrent + delta }) }
+}

@@ -379,3 +379,20 @@ export function InkPicker({
     </span>
   )
 }
+
+/** "×" de remover linha (RemoveRowButton do iPad). */
+export function RowRemove({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button className="remove-btn" aria-label={label} title={label} onClick={onClick}>
+      ×
+    </button>
+  )
+}
+
+export function AddLine({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button className="paper-link add-line" onClick={onClick}>
+      + {label}
+    </button>
+  )
+}
