@@ -26,7 +26,10 @@ quando o usuário pedir.
      por círculo (gastas riscadas, espaços vazios), magias de itens, esferas, grimório por nível, psiônicos e Wild
      Talent; tocar no nome abre a descrição. Corrigido em v0.178.1: magias memorizadas do catálogo (o slot guarda só
      o id) não apareciam aqui nem na ficha compartilhada.
-   - M3. Bag, More e a ficha compartilhada no celular.
+   - ~~M3. Bag, More e a ficha compartilhada no celular~~ **Feito (v0.179.0)**: aba Bag (moedas, itens mágicos com
+     descrição, posses, equipamento, carga), aba More (proficiências, idiomas e aliados, descrição, história,
+     experiência, caderno), "Paper sheet" no alto; o link compartilhado usa a mesma consulta (sem Bag se o
+     equipamento estiver oculto), com "Full sheet" no alto.
    - M4. Ajustes nas outras telas (início, lista, compêndio, Forge).
 6. Mecânica para comportar o **Wild Talent** (psiônico de quem não é Psionicist) e, depois, o kit **Untutored One**.
    Decisões (2026-12-04): tabelas do CPsiH; metade da chance para conjuradores arcanos e divinos (menos druida) e

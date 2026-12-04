@@ -1,8 +1,12 @@
 import { formatStrength } from '../rules/exceptionalStrength'
+import { xpNeededForNextLevel } from '../rules/rules'
 import type { AbilityKey } from '../rules/consequences'
 import type { PlayerCharacter, SavingThrows } from '../types/library'
 
 // Linhas fixas da ficha, usadas pela ficha em papel e pela consulta no celular.
+
+/** O XP do próximo nível como na página 2: calculado pelo nível; sem tabela, o escrito pelo jogador. */
+export const nextLevelText = (c: PlayerCharacter) => xpNeededForNextLevel(c.level, c.characterClass) ?? c.xpNeededNextLevel ?? ''
 
 /** [id do modificador em `saves.modifiers`, rótulo, campo]. O total é o valor menos o modificador. */
 export const saveRows: [string, string, keyof SavingThrows][] = [

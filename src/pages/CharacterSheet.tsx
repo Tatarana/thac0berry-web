@@ -398,12 +398,26 @@ export function CharacterSheet() {
     return asked >= 1 && asked <= list.length ? asked : list.length
   }
 
+  const openPaper = (next?: 'notebook') => {
+    if (next) setParams({ view: next }, { replace: true })
+    setPaper(true)
+    window.scrollTo(0, 0)
+  }
+
   const quick = narrow && !paper
   if (quick && session && loaded && character) {
     return (
       <>
         {dialog}
-        <QuickView character={character} sheets={sheets ?? []} portraitURL={portrait} back={back} onPaper={() => setPaper(true)} onShare={mine ? () => setShareOpen(true) : undefined} />
+        <QuickView
+          character={character}
+          sheets={sheets ?? []}
+          portraitURL={portrait}
+          back={back}
+          paper={{ label: 'Paper sheet', open: () => openPaper() }}
+          onNotebook={() => openPaper('notebook')}
+          onShare={mine ? () => setShareOpen(true) : undefined}
+        />
         {shareOpen && mine && <ShareDialog characterID={mine.id} name={character.name} share={mine.share} onChange={(share) => setSharing({ ...mine, share })} onClose={() => setShareOpen(false)} />}
       </>
     )

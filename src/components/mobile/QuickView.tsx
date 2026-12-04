@@ -10,14 +10,26 @@ import { backstabMultiplier, canonicalClass, finalArmorClass, rearArmorClass, sh
 import { scareChecks } from '../../rules/ravenloft'
 import type { PlayerCharacter, SpellSheet } from '../../types/library'
 import { ForgeImage } from '../ForgeParts'
-import { abilityRows, saveRows } from '../sheetRows'
+import { abilityRows, nextLevelText, saveRows } from '../sheetRows'
+import { BagTab } from './BagTab'
 import { MagicTab } from './MagicTab'
+import { MoreTab } from './MoreTab'
+import { Block, Pairs } from './parts'
 
 // A ficha no celular (2026-12-04): feita para consulta, não para a mesa. Só
-// leitura; o que se muda fica na ficha em papel ("Paper"). Vitais sempre no
-// topo e as abas embaixo, ao alcance do polegar.
+// leitura; o que se muda fica na ficha em papel, a um toque no alto. Vitais
+// sempre no topo e as abas embaixo, ao alcance do polegar. A ficha compartilhada
+// por link usa a mesma consulta.
 
-type Tab = 'hero' | 'fight' | 'magic'
+type Tab = 'hero' | 'fight' | 'magic' | 'bag' | 'more'
+
+const icons: Record<Tab, string> = {
+  hero: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4.5 3.6-7.5 8-7.5s8 3 8 7.5',
+  fight: 'M4 4l11 11M20 4L9 15M13 17l4-4M7 13l4 4M5 19l3-3M19 19l-3-3',
+  magic: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM18 16l.8 2.2L21 19l-2.2.8L18 22l-.8-2.2L15 19l2.2-.8z',
+  bag: 'M5 9h14l1 12H4zM9 9V7a3 3 0 016 0v2',
+  more: 'M5 6h14M5 12h14M5 18h14',
+}
 
 const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0')
 const filled = (v: string | null | undefined) => (v?.trim() ? v : '—')
@@ -25,28 +37,6 @@ const filled = (v: string | null | undefined) => (v?.trim() ? v : '—')
 /** Há o que mostrar na aba Magic? */
 const hasMagic = (c: PlayerCharacter, sheets: SpellSheet[]) =>
   sheets.length > 0 || (c.wizardSpellbook ?? []).length > 0 || Object.keys(c.sphereAccess ?? {}).length > 0 || hasClass(c, 'Psionicist') || hasWildTalent(c.wildTalent)
-
-function Block({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="qv-block">
-      <h2>{title}</h2>
-      {children}
-    </section>
-  )
-}
-
-function Pairs({ rows }: { rows: [string, ReactNode][] }) {
-  return (
-    <dl className="qv-pairs">
-      {rows.map(([k, v], i) => (
-        <div key={`${k}-${i}`}>
-          <dt>{k}</dt>
-          <dd>{v}</dd>
-        </div>
-      ))}
-    </dl>
-  )
-}
 
 function HeroTab({ c, portraits }: { c: PlayerCharacter; portraits: string[] }) {
   const [open, setOpen] = useState<string | null>(null)
@@ -142,7 +132,7 @@ function HeroTab({ c, portraits }: { c: PlayerCharacter; portraits: string[] }) 
           rows={[
             ['Movement', c.movement],
             ['Experience', c.experience.toLocaleString('en-US')],
-            ['Next level', filled(c.xpNeededNextLevel)],
+            ['Next level', filled(nextLevelText(c))],
             ['Languages', filled((c.languages ?? []).filter(Boolean).join(', '))],
           ]}
         />
@@ -251,18 +241,29 @@ export function QuickView({
   sheets,
   portraitURL,
   back,
-  onPaper,
+  kicker,
+  paper,
   onShare,
+  onNotebook,
+  bag = true,
+  footer,
 }: {
   character: PlayerCharacter
   /** As folhas de magia (dias), na ordem das bolinhas. */
   sheets: SpellSheet[]
   portraitURL: string | null
-  back: { to: string; label: string }
-  /** Abre a ficha em papel (tudo o que esta consulta ainda não mostra, e a edição). */
-  onPaper: () => void
+  /** De onde se veio; a ficha compartilhada não tem. */
+  back?: { to: string; label: string }
+  /** No lugar do "voltar", para quem recebeu o link. */
+  kicker?: string
+  /** A ficha em páginas (a de editar, ou a só de leitura do link). */
+  paper: { label: string; open: () => void }
   /** Só para o dono. */
   onShare?: () => void
+  onNotebook?: () => void
+  /** false quando o dono não mostra o equipamento no link. */
+  bag?: boolean
+  footer?: ReactNode
 }) {
   const [tab, setTab] = useState<Tab>('hero')
   const art = heroImages(matchRace(c.race), canonicalClass(c.characterClass), genderOf(c.sex))
@@ -272,16 +273,28 @@ export function QuickView({
     setTab(next)
     window.scrollTo(0, 0)
   }
+  const tabs: [Tab, string, boolean][] = [
+    ['hero', 'Hero', true],
+    ['fight', 'Fight', true],
+    ['magic', 'Magic', hasMagic(c, sheets)],
+    ['bag', 'Bag', bag],
+    ['more', 'More', true],
+  ]
   return (
     <main className="qv">
       <header className="qv-top">
         <div className="qv-bar">
-          <Link to={back.to}>‹ {back.label}</Link>
-          {onShare && (
-            <button type="button" onClick={onShare}>
-              Share
+          {back ? <Link to={back.to}>‹ {back.label}</Link> : <span className="qv-kicker">{kicker}</span>}
+          <span className="qv-actions">
+            <button type="button" onClick={paper.open}>
+              {paper.label}
             </button>
-          )}
+            {onShare && (
+              <button type="button" onClick={onShare}>
+                Share
+              </button>
+            )}
+          </span>
         </div>
         <h1>{c.name || 'A nameless hero'}</h1>
         <p className="qv-sub">
@@ -310,36 +323,22 @@ export function QuickView({
         {tab === 'hero' && <HeroTab c={c} portraits={portraits} />}
         {tab === 'fight' && <FightTab c={c} />}
         {tab === 'magic' && <MagicTab character={c} sheets={sheets} />}
+        {tab === 'bag' && <BagTab character={c} />}
+        {tab === 'more' && <MoreTab character={c} onNotebook={onNotebook} onPaper={paper} />}
+        {footer}
       </div>
 
       <nav className="qv-tabs" aria-label="Quick view">
-        <button type="button" className={tab === 'hero' ? 'qv-tab qv-tab-on' : 'qv-tab'} aria-current={tab === 'hero' ? 'page' : undefined} onClick={() => show('hero')}>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="8" r="4" />
-            <path d="M4 21c0-4.5 3.6-7.5 8-7.5s8 3 8 7.5" />
-          </svg>
-          Hero
-        </button>
-        <button type="button" className={tab === 'fight' ? 'qv-tab qv-tab-on' : 'qv-tab'} aria-current={tab === 'fight' ? 'page' : undefined} onClick={() => show('fight')}>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 4l11 11M20 4L9 15M13 17l4-4M7 13l4 4M5 19l3-3M19 19l-3-3" />
-          </svg>
-          Fight
-        </button>
-        {hasMagic(c, sheets) && (
-          <button type="button" className={tab === 'magic' ? 'qv-tab qv-tab-on' : 'qv-tab'} aria-current={tab === 'magic' ? 'page' : undefined} onClick={() => show('magic')}>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM18 16l.8 2.2L21 19l-2.2.8L18 22l-.8-2.2L15 19l2.2-.8z" />
-            </svg>
-            Magic
-          </button>
-        )}
-        <button type="button" className="qv-tab" onClick={onPaper}>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7" />
-          </svg>
-          Paper sheet
-        </button>
+        {tabs
+          .filter(([, , shown]) => shown)
+          .map(([id, label]) => (
+            <button key={id} type="button" className={tab === id ? 'qv-tab qv-tab-on' : 'qv-tab'} aria-current={tab === id ? 'page' : undefined} onClick={() => show(id)}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d={icons[id]} />
+              </svg>
+              {label}
+            </button>
+          ))}
       </nav>
     </main>
   )

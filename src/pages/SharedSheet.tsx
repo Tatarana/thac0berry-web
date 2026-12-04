@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { ForgeImage } from '../components/ForgeParts'
+import { QuickView } from '../components/mobile/QuickView'
 import { PowerDetail, type PsionicPower } from '../components/PowerDetail'
 import { ProficiencyDetail } from '../components/ProficiencyDetail'
 import { SharedFullSheet } from '../components/SharedFullSheet'
@@ -11,6 +12,7 @@ import type { Proficiency } from '../data/proficiencies'
 import { findSpellEntry, type SpellIndexEntry } from '../data/spells'
 import { fetchShared } from '../lib/characterShare'
 import { genderOf, heroImages } from '../lib/forgeImages'
+import { useNarrow } from '../lib/useNarrow'
 import { temporaryHitPoints } from '../rules/effects'
 import { blankCharacter } from '../lib/roster'
 import { formatStrength } from '../rules/exceptionalStrength'
@@ -27,8 +29,8 @@ import type { PlayerCharacter } from '../types/library'
 // A ficha compartilhada por link (#/s/<código>), sem login (2026-12-04), só
 // leitura. Abre na vista "Hero": o herói em destaque e, abaixo, o que ele sabe e
 // carrega; magias, poderes e proficiências abrem a descrição. "Full sheet"
-// (?view=sheet) mostra a ficha oficial em páginas, com Imprimir / PDF. O desenho
-// para celular é a entrega de mobile.
+// (?view=sheet) mostra a ficha oficial em páginas, com Imprimir / PDF. No
+// celular, a vista Hero é a consulta em abas (a mesma do dono, sem o que é dele).
 
 type Loaded = { character: PlayerCharacter; shared: SharedPayload & { portraitURL: string | null } }
 type State = { token: string; loaded: Loaded | null; error: string | null; done: boolean }
@@ -375,12 +377,24 @@ function Hero({ loaded }: { loaded: Loaded }) {
   )
 }
 
+function SharedFooter({ updatedAt }: { updatedAt?: string }) {
+  return (
+    <footer className="sh-footer">
+      {updatedAt && <p>As of {new Date(updatedAt).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })}</p>}
+      <Link className="rv-open sh-cta" to="/characters/forge">
+        Forge your own hero →
+      </Link>
+    </footer>
+  )
+}
+
 export function SharedSheet() {
   const { token = '' } = useParams()
   const [state, setState] = useState<State>({ token, loaded: null, error: null, done: false })
   const [attempt, setAttempt] = useState(0)
   const [params, setParams] = useSearchParams()
   const full = params.get('view') === 'sheet'
+  const narrow = useNarrow()
 
   useEffect(() => {
     let cancelled = false
@@ -413,6 +427,27 @@ export function SharedSheet() {
       document.title = title
     }
   }, [name])
+
+  if (narrow && !full && current?.loaded) {
+    const { character, shared } = current.loaded
+    return (
+      <QuickView
+        character={character}
+        sheets={character.spellSheets}
+        portraitURL={shared.portraitURL}
+        kicker="A hero shared with you"
+        paper={{
+          label: 'Full sheet',
+          open: () => {
+            setParams({ view: 'sheet' }, { replace: true })
+            window.scrollTo(0, 0)
+          },
+        }}
+        bag={shared.showEquipment}
+        footer={<SharedFooter updatedAt={shared.updatedAt} />}
+      />
+    )
+  }
 
   return (
     <div className="page page-wide">
@@ -453,12 +488,7 @@ export function SharedSheet() {
             )}
           </>
         )}
-        <footer className="sh-footer">
-          {current?.loaded && <p>As of {new Date(current.loaded.shared.updatedAt).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })}</p>}
-          <Link className="rv-open sh-cta" to="/characters/forge">
-            Forge your own hero →
-          </Link>
-        </footer>
+        <SharedFooter updatedAt={current?.loaded?.shared.updatedAt} />
       </main>
     </div>
   )
