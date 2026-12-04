@@ -38,6 +38,8 @@ import { canSpecializeWeapon, kitSpecialization, kitSpecializationWarning, multi
 import { loadData } from '../data/load'
 import { formattedRange, type Weapon } from '../data/gear'
 import type { Proficiency } from '../data/proficiencies'
+import { proficiencyInCompendium } from '../rules/proficiencyLookup'
+import { ProficiencyDetail } from './ProficiencyDetail'
 import { abilityEffect, temporaryHitPoints } from '../rules/effects'
 import { clearWounds, proficiencyFromCompendium, recordWound, resetHitPoints, toggleSpecialization, weaponFromCompendium, emptyWeapon } from '../rules/sheetEdits'
 import {
@@ -1595,6 +1597,18 @@ function Proficiencies({ c, edit }: { c: PlayerCharacter; edit?: Edit }) {
   }, [c.kit])
   const kitLines = c.kit ? kitProficiencyWarnings(c.kit, kit?.name === c.kit ? kit.mechanics.proficiencies : null, (c.proficiencies ?? []).map((p) => p.name ?? '')) : []
   const openChoices = c.kit && kit && c.kit === kit.name ? unresolvedKitBonusChoices(c, kit) : []
+  // O nome abre a descrição do compêndio; sem correspondência, fica texto.
+  const [compendium, setCompendium] = useState<Proficiency[]>([])
+  const [openProficiency, setOpenProficiency] = useState<Proficiency | null>(null)
+  useEffect(() => {
+    let cancelled = false
+    void loadProficiencies().then((list) => {
+      if (!cancelled) setCompendium(list)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [])
   const chooseBonus = (group: string[], name: string) =>
     void loadProficiencies().then((compendium) => kit && edit?.((x) => setKitBonusChoice(x, kit, group, name, compendium)))
   // Pela posição na lista gravada: no schema, o id da proficiência é opcional.
@@ -1623,41 +1637,50 @@ function Proficiencies({ c, edit }: { c: PlayerCharacter; edit?: Edit }) {
                   <td className="rec-soft" colSpan={3}>—</td>
                 </tr>
               )}
-              {items.map((p) => (
-                <tr key={p.id ?? p.index}>
-                  <td className="rec-value rec-left">
-                    {p.name}
-                    {/* Proficiência bônus: de onde veio (sai junto com o kit/raça/tribo). */}
-                    {p.grantedBy && (
-                      <span className="rec-auto-tag" title={`Bonus proficiency from the ${p.grantedBy.name} ${p.grantedBy.kind} (no slots)`}>
-                        {p.grantedBy.kind}
-                      </span>
-                    )}
-                  </td>
-                  <td className="rec-value">
-                    {edit ? (
-                      <InkNumber value={proficiencySlots(p.slots)} min={0} max={9} label={`${p.name} slots`} onChange={(v) => set(p.index, { slots: v })} />
-                    ) : (
-                      proficiencySlots(p.slots)
-                    )}
-                  </td>
-                  <td className="rec-value">
-                    {edit ? (
-                      <InkInput value={p.target} label={`${p.name} check`} onChange={(v) => set(p.index, { target: v === '' ? null : v })} />
-                    ) : (
-                      dash(p.target)
-                    )}
-                  </td>
-                  {edit && (
-                    <td className="remove-cell">
-                      <RowRemove
-                        label={`Remove ${p.name}`}
-                        onClick={() => edit((x) => void (x.proficiencies = (x.proficiencies ?? []).filter((_, i) => i !== p.index)))}
-                      />
+              {items.map((p) => {
+                const data = proficiencyInCompendium(p, compendium)
+                return (
+                  <tr key={p.id ?? p.index}>
+                    <td className="rec-value rec-left">
+                      {data ? (
+                        <button className="memorized-link" title="Read the proficiency description" onClick={() => setOpenProficiency(data)}>
+                          {p.name}
+                        </button>
+                      ) : (
+                        p.name
+                      )}
+                      {/* Proficiência bônus: de onde veio (sai junto com o kit/raça/tribo). */}
+                      {p.grantedBy && (
+                        <span className="rec-auto-tag" title={`Bonus proficiency from the ${p.grantedBy.name} ${p.grantedBy.kind} (no slots)`}>
+                          {p.grantedBy.kind}
+                        </span>
+                      )}
                     </td>
-                  )}
-                </tr>
-              ))}
+                    <td className="rec-value">
+                      {edit ? (
+                        <InkNumber value={proficiencySlots(p.slots)} min={0} max={9} label={`${p.name} slots`} onChange={(v) => set(p.index, { slots: v })} />
+                      ) : (
+                        proficiencySlots(p.slots)
+                      )}
+                    </td>
+                    <td className="rec-value">
+                      {edit ? (
+                        <InkInput value={p.target} label={`${p.name} check`} onChange={(v) => set(p.index, { target: v === '' ? null : v })} />
+                      ) : (
+                        dash(p.target)
+                      )}
+                    </td>
+                    {edit && (
+                      <td className="remove-cell">
+                        <RowRemove
+                          label={`Remove ${p.name}`}
+                          onClick={() => edit((x) => void (x.proficiencies = (x.proficiencies ?? []).filter((_, i) => i !== p.index)))}
+                        />
+                      </td>
+                    )}
+                  </tr>
+                )
+              })}
             </tbody>
           </table>
         ))}
@@ -1703,6 +1726,7 @@ function Proficiencies({ c, edit }: { c: PlayerCharacter; edit?: Edit }) {
           onClose={() => setPicking(false)}
         />
       )}
+      {openProficiency && createPortal(<ProficiencyDetail proficiency={openProficiency} onClose={() => setOpenProficiency(null)} />, document.body)}
     </section>
   )
 }
