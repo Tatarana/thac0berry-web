@@ -23,6 +23,8 @@ import { RegenerationFloat } from '../components/RegenerationFloat'
 import { PsionicsPanel } from '../components/PsionicsPanel'
 import { QuickView } from '../components/mobile/QuickView'
 import { PrintDialog } from '../components/PrintDialog'
+import { Companions } from '../components/Companions'
+import { showsCompanions } from '../rules/companions'
 import { PrintSheet, type PrintChoice } from '../components/PrintSheet'
 import { SessionReport } from '../components/SessionReport'
 import { ShareDialog } from '../components/ShareDialog'
@@ -116,6 +118,18 @@ function PsionicsIcon() {
   )
 }
 
+function CompanionIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor">
+      <ellipse cx="6" cy="10.5" rx="2.1" ry="2.7" />
+      <ellipse cx="9.7" cy="6" rx="2" ry="2.8" />
+      <ellipse cx="14.3" cy="6" rx="2" ry="2.8" />
+      <ellipse cx="18" cy="10.5" rx="2.1" ry="2.7" />
+      <path d="M12 11.5c3 0 6 3.600 6 6.200 0 1.800-1.400 2.800-3 2.800-1.200 0-1.900-.600-3-.600s-1.800.600-3 .600c-1.600 0-3-1-3-2.800 0-2.600 3-6.200 6-6.200z" />
+    </svg>
+  )
+}
+
 // Efeitos ativos ("sparkles" do iPad): acende quando há algum efeito.
 function EffectsIcon() {
   return (
@@ -165,7 +179,7 @@ export function CharacterSheet() {
   const { id } = useParams()
   const back = useBackTo('/characters', 'Characters')
   const [params, setParams] = useSearchParams()
-  const view = (['spells', 'spellbook', 'notebook', 'psionics'] as const).find((v) => v === params.get('view')) ?? 'record'
+  const view = (['spells', 'spellbook', 'notebook', 'psionics', 'companions'] as const).find((v) => v === params.get('view')) ?? 'record'
   // No celular a ficha abre na consulta rápida; link que pede uma parte da ficha
   // (folha de magias de uma sessão, uma página) vai direto ao papel.
   const narrow = useNarrow()
@@ -546,6 +560,18 @@ export function CharacterSheet() {
                   <PsionicsIcon />
                 </button>
               )}
+              {/* Druida, ranger e quem tem um: os companheiros animais. */}
+              {showsCompanions(character) && (
+                <button
+                  className={view === 'companions' ? 'paper-tab paper-tab-on' : 'paper-tab'}
+                  title="Animal Companions"
+                  aria-label="Animal Companions"
+                  aria-current={view === 'companions' ? 'page' : undefined}
+                  onClick={() => setParams({ view: 'companions' }, { replace: true })}
+                >
+                  <CompanionIcon />
+                </button>
+              )}
               {/* Mago e bardo: o grimório sempre à vista (pedido do usuário). */}
               {isArcaneCasterAny(character) && (
                 <button
@@ -603,6 +629,7 @@ export function CharacterSheet() {
             {view === 'spellbook' && isArcaneCasterAny(character) && <WizardSpellbook c={character} edit={edit} />}
             {view === 'notebook' && id && <Notebook characterID={id} userID={userID} />}
             {view === 'psionics' && hasClass(character, 'Psionicist') && <PsionicsPanel c={character} edit={edit} campaignID={campaignID} />}
+            {view === 'companions' && <Companions c={character} edit={edit} />}
             {effectsOpen && <ActiveEffectsWindow c={character} edit={edit} onClose={() => setEffectsOpen(false)} />}
             {/* Regeneração em curso: janela flutuante em qualquer página da ficha (ajuste 4). */}
             <RegenerationFloat c={character} edit={edit} />

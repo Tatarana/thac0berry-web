@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { genderOf, heroImages } from '../../lib/forgeImages'
+import { expectsCompanion } from '../../rules/companions'
 import { itemACParts } from '../../rules/armorClass'
 import { abilityEffect, componentSummary, temporaryHitPoints } from '../../rules/effects'
 import { classLabel, hasClass, isMultiClass, levelLabel, multiClassThiefArmorRule, rogueClass } from '../../rules/multiclass'
@@ -12,6 +13,7 @@ import type { PlayerCharacter, SpellSheet } from '../../types/library'
 import { ForgeImage } from '../ForgeParts'
 import { abilityRows, nextLevelText, saveRows } from '../sheetRows'
 import { BagTab } from './BagTab'
+import { CompanionsBlock } from './CompanionsBlock'
 import { MagicTab } from './MagicTab'
 import { MoreTab } from './MoreTab'
 import { Block, Pairs } from './parts'
@@ -38,7 +40,7 @@ const filled = (v: string | null | undefined) => (v?.trim() ? v : '—')
 const hasMagic = (c: PlayerCharacter, sheets: SpellSheet[]) =>
   sheets.length > 0 || (c.wizardSpellbook ?? []).length > 0 || Object.keys(c.sphereAccess ?? {}).length > 0 || hasClass(c, 'Psionicist') || hasWildTalent(c.wildTalent)
 
-function HeroTab({ c, portraits }: { c: PlayerCharacter; portraits: string[] }) {
+function HeroTab({ c, portraits, own }: { c: PlayerCharacter; portraits: string[]; own: boolean }) {
   const [open, setOpen] = useState<string | null>(null)
   const rows = abilityRows(c)
   const details = c.details as unknown as Record<string, string | null | undefined>
@@ -114,6 +116,9 @@ function HeroTab({ c, portraits }: { c: PlayerCharacter; portraits: string[] }) 
           </ul>
         </Block>
       )}
+
+      {/* O link ainda não leva os companheiros: sem eles, quem o recebe não vê o bloco. */}
+      {((c.companions ?? []).length > 0 || (own && expectsCompanion(c))) && <CompanionsBlock character={c} />}
 
       {rogue && (
         <Block title="Thieving skills">
@@ -320,7 +325,7 @@ export function QuickView({
       </header>
 
       <div className="qv-body">
-        {tab === 'hero' && <HeroTab c={c} portraits={portraits} />}
+        {tab === 'hero' && <HeroTab c={c} portraits={portraits} own={!!back} />}
         {tab === 'fight' && <FightTab c={c} />}
         {tab === 'magic' && <MagicTab character={c} sheets={sheets} />}
         {tab === 'bag' && <BagTab character={c} />}

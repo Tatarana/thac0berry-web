@@ -114,6 +114,36 @@ export interface CombatDetails {
   wounds?: string | null
 }
 
+export interface Companion {
+  id: string
+  name: string
+  species?: string | null
+  /** Id no compêndio de monstros; ausente/null = escrito à mão. */
+  monsterID?: string | null
+  /** Nome da variante do monstro, quando há mais de uma. */
+  variant?: string | null
+  /** Animal Friendship, Find Companion, seguidor do ranger ou outro. */
+  origin?: "friendship" | "find" | "follower" | "other" | null
+  hitPointsMax: number
+  hitPointsCurrent: number
+  armorClass?: number | null
+  /** Como no livro ("4+4"). */
+  hitDice?: string | null
+  /** Dados de vida que contam no limite do Animal Friendship. */
+  hitDiceValue?: number | null
+  thac0?: number | null
+  movement?: string | null
+  attacks?: string | null
+  damage?: string | null
+  specialAttacks?: string | null
+  specialDefenses?: string | null
+  size?: string | null
+  intelligence?: string | null
+  /** Truques e tarefas ensinados. */
+  tricks?: string[] | null
+  notes?: string | null
+}
+
 export interface CustomItemSnapshot {
   /** Id em custom_magic_item. */
   id: string
@@ -378,6 +408,8 @@ export interface PlayerCharacter {
   wizardSpellbook: WizardSpellbookEntry[]
   /** Especialização de escola (2026-09-30, Table 22) — `nil` é generalista (comportamento de sempre: nenhum bônus, nenhuma restrição). Fica opcional/`nil` de propósito pra fichas antigas (Mago criado antes desta versão) continuarem decodificando sem ficar preso a uma escola que nunca escolheu. */
   wizardSchool?: WizardSchool | null
+  /** Companheiros animais do personagem (Animal Friendship, Find Companion, seguidor do ranger...); ausente = nenhum — feito primeiro na web. */
+  companions?: Companion[] | null
   /** Outras classes de um multiclasse (semi-humanos), com o nível de cada uma; ausente = classe única. */
   multiClasses?: ClassLevel[] | null
   /** Retrato do motor de consequências: as outras classes no último estado revisado. */
