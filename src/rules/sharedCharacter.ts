@@ -29,7 +29,7 @@ export function sharedCharacter(shared: SharedPayload, blank: Omit<PlayerCharact
   return {
     ...blank,
     ...data,
-    page2MagicItems: shared.showEquipment ? (data.page2MagicItems ?? blank.page2MagicItems) : shared.acItems,
+    page2MagicItems: shared.showEquipment ? (data.page2MagicItems ?? blank.page2MagicItems) : shared.acItems?.map((line) => ({ ...line, concealed: true })),
     abilities: { ...blank.abilities, ...data.abilities },
     saves: { ...blank.saves, ...data.saves },
     treasure: { ...blank.treasure, ...data.treasure },
