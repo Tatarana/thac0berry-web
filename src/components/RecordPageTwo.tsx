@@ -27,7 +27,8 @@ import { loadMagicIndex, type MagicItemIndexEntry } from '../data/magicItems'
 import { leastFilledColumn } from '../rules/sheetEdits'
 import { CompendiumPicker } from './CompendiumPicker'
 import type { Edit } from './RecordSheet'
-import { Cell, InkInput, InkNumber, NumberCell, SectionTitle, SheetBlock, TallyBoard, TallyMarks } from './SheetBits'
+import { WildTalentBlock } from './WildTalentBlock'
+import { AddLine, Cell, InkInput, InkNumber, NumberCell, RowRemove, SectionTitle, SheetBlock, TallyBoard, TallyMarks } from './SheetBits'
 
 // Página 2 da ficha oficial (RecordSheetPageTwo do iPad): armadura,
 // equipamento em duas colunas, movimento, carga, experiência, mudanças por
@@ -40,23 +41,6 @@ import { Cell, InkInput, InkNumber, NumberCell, SectionTitle, SheetBlock, TallyB
 
 const newID = () => crypto.randomUUID().toUpperCase()
 const loadMundane = () => loadData<MundaneItem[]>('mundane_items.json')
-
-/** "×" de remover linha (RemoveRowButton do iPad). */
-function RowRemove({ label, onClick }: { label: string; onClick: () => void }) {
-  return (
-    <button className="remove-btn" aria-label={label} title={label} onClick={onClick}>
-      ×
-    </button>
-  )
-}
-
-function AddLine({ label, onClick }: { label: string; onClick: () => void }) {
-  return (
-    <button className="paper-link add-line" onClick={onClick}>
-      + {label}
-    </button>
-  )
-}
 
 const shieldRating = (piece: ArmorPiece) => piece.baseAC ?? -1
 
@@ -834,64 +818,18 @@ function Treasure({ c, edit }: { c: PlayerCharacter; edit?: Edit }) {
   )
 }
 
-function WildTalent({ c, edit }: { c: PlayerCharacter; edit?: Edit }) {
-  const talent = c.wildTalent
-  if (!talent || (talent.powers.length === 0 && talent.psionicStrengthPoints === 0)) return null
-  return (
-    <SheetBlock title="Wild Talent" trailing={String(talent.powers.length)}>
-      <p className="rec-soft rec-inline-edit">
-        PSPs:{' '}
-        {edit ? (
-          <InkNumber
-            className="ink-short"
-            value={talent.psionicStrengthPoints}
-            min={0}
-            max={999}
-            label="Psionic strength points"
-            onChange={(v) => edit((x) => void (x.wildTalent = { ...(x.wildTalent ?? { powers: [] }), psionicStrengthPoints: v }))}
-          />
-        ) : (
-          talent.psionicStrengthPoints
-        )}
-      </p>
-      <table className="sheet-rows">
-        <tbody>
-          {talent.powers.map((power, index) => (
-            <tr key={index}>
-              <td className="rec-value sheet-rows-name">
-                {edit ? (
-                  <InkInput
-                    value={power}
-                    label="Wild talent power"
-                    placeholder="power name…"
-                    onChange={(v) =>
-                      edit((x) => {
-                        if (x.wildTalent) x.wildTalent = { ...x.wildTalent, powers: x.wildTalent.powers.map((p, i) => (i === index ? v : p)) }
-                      })
-                    }
-                  />
-                ) : (
-                  power || <span className="rec-soft">…</span>
-                )}
-              </td>
-              {edit && (
-                <td className="remove-cell">
-                  <RowRemove
-                    label={`Remove ${power || 'this power'}`}
-                    onClick={() => edit((x) => void (x.wildTalent && (x.wildTalent = { ...x.wildTalent, powers: x.wildTalent.powers.filter((_, i) => i !== index) })))}
-                  />
-                </td>
-              )}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {edit && <AddLine label="power" onClick={() => edit((x) => void (x.wildTalent = { ...(x.wildTalent ?? { psionicStrengthPoints: 0, powers: [] }), powers: [...(x.wildTalent?.powers ?? []), ''] }))} />}
-    </SheetBlock>
-  )
-}
-
-export function RecordPageTwo({ character: c, edit, campaignID = null }: { character: PlayerCharacter; edit?: Edit; campaignID?: string | null }) {
+export function RecordPageTwo({
+  character: c,
+  edit,
+  campaignID = null,
+  campaignSettings = null,
+}: {
+  character: PlayerCharacter
+  edit?: Edit
+  campaignID?: string | null
+  /** Cenários da campanha (Dark Sun dá o wild talent sem rolar a chance). */
+  campaignSettings?: string[] | null
+}) {
   return (
     <div className="rec-sheet">
       <Armor c={c} edit={edit} />
@@ -913,7 +851,7 @@ export function RecordPageTwo({ character: c, edit, campaignID = null }: { chara
         <TextList title="Languages" items={c.languages} field="languages" edit={edit} />
         <TextList title="Allies & Henchmen" items={c.allies} field="allies" edit={edit} />
       </div>
-      <WildTalent c={c} edit={edit} />
+      <WildTalentBlock c={c} edit={edit} campaignSettings={campaignSettings} />
     </div>
   )
 }

@@ -586,6 +586,10 @@ export interface WildTalent {
   powers: string[]
   /** PSP do wild talent — bem menor que um Psionicist de verdade (CPsiH: "the minimum number of PSPs necessary to use the power once" + 4x o custo de manutenção se o poder puder ser mantido; +4 PSP a cada nível novo depois). */
   psionicStrengthPoints: number
+  /** PSPs atuais do wild talent; ausente/null = cheio — feito primeiro na web. */
+  pspCurrent?: number | null
+  /** Versão dos poderes: original (CPsiH / Deck) ou revised (Skills & Powers); ausente = original — feito primeiro na web. */
+  edition?: "original" | "revised" | null
 }
 
 export type WizardSchool = "Abjuration" | "Alteration" | "Conjuration/Summoning" | "Divination" | "Enchantment/Charm" | "Illusion/Phantasm" | "Invocation/Evocation" | "Necromancy"

@@ -28,12 +28,13 @@ import {
 import { clearExceptionalIfDisqualified, isExceptionalValue, qualifiesForExceptionalStrength } from './exceptionalStrength.ts'
 import { levelOf, raiseExperienceToLevel } from './multiclass.ts'
 import { followPSPLevel, pspMaximum, pspPerLevel } from './psionics.ts'
+import { followWildLevel, hasWildTalent, wildPSPPerLevel } from './wildTalent.ts'
 
 export type ConsequenceKind = 'autoApplicable' | 'alreadyAutomatic'
 
 export interface ConsequenceItem {
-  /** Regra rastreada, ou o máximo de PSPs do psionicista (não é uma regra de tabela do rules-data). */
-  id: RuleKey | 'psionicStrength'
+  /** Regra rastreada, ou os PSPs do psionicista ou do wild talent (não são regras de tabela do rules-data). */
+  id: RuleKey | 'psionicStrength' | 'wildStrength'
   label: string
   oldValue: RuleValue | null
   newValue: RuleValue | null
@@ -128,7 +129,7 @@ type Snapshot = Pick<
   | 'formerClasses'
   | 'lastAppliedFormerClasses'
 > &
-  Pick<Partial<PlayerCharacter>, 'psionics'>
+  Pick<Partial<PlayerCharacter>, 'psionics' | 'wildTalent'>
 
 export function currentRuleContext(c: Snapshot): RuleContext {
   return { level: c.level, characterClass: c.characterClass, abilities: c.abilities, multiClasses: c.multiClasses ?? null, formerClasses: c.formerClasses ?? null }
@@ -172,7 +173,24 @@ export function pendingConsequences(c: Snapshot): ConsequenceItem[] {
   const old = lastAppliedRuleContext(c)
   if (!old) return []
   const psp = psionicStrengthChange(c, old)
-  return [...diffConsequences(old, currentRuleContext(c)), ...(psp ? [psp] : [])]
+  const wild = wildStrengthChange(c, old)
+  return [...diffConsequences(old, currentRuleContext(c)), ...(psp ? [psp] : []), ...(wild ? [wild] : [])]
+}
+
+/** Os +4 PSPs por nível do wild talent (já somados por followWildLevel), para avisar. */
+function wildStrengthChange(c: Snapshot, old: RuleContext): ConsequenceItem | null {
+  const t = c.wildTalent
+  if (!hasWildTalent(t)) return null
+  const delta = (Math.max(1, c.level) - Math.max(1, old.level)) * wildPSPPerLevel
+  if (delta === 0) return null
+  return {
+    id: 'wildStrength',
+    label: 'Wild Talent PSPs (CPsiH, +4 per level)',
+    oldValue: `${Math.max(0, t.psionicStrengthPoints - delta)}`,
+    newValue: `${Math.max(0, t.psionicStrengthPoints)}`,
+    sourceRuleID: 'cpsih_ch01_wild_talents',
+    kind: 'alreadyAutomatic',
+  }
 }
 
 /**
@@ -298,7 +316,9 @@ export function setMultiClassLevel(c: PlayerCharacter, index: number, level: num
 /** Mudar o nível (onChange de `level` no cabeçalho do iPad). */
 export function setLevel(c: PlayerCharacter, level: number) {
   ensureConsequenceSnapshot(c)
+  const before = c.level
   keepingPSP(c, () => void (c.level = level))
+  if (c.wildTalent) c.wildTalent = followWildLevel(c.wildTalent, before, level)
   // XP abaixo do nível novo vira o XP base dele (pedido do usuário, 2026-10-25).
   raiseExperienceToLevel(c)
   refreshXPNeeded(c)

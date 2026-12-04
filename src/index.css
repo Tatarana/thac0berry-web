@@ -4346,8 +4346,9 @@ button.slot-dot:hover {
   width: 52px;
 }
 
+/* O custo original traz a manutenção por extenso ("3+ · 1+/round"). */
 .psi-power-table .psi-col-psp {
-  width: 72px;
+  width: 128px;
 }
 
 .psi-power-table .psi-col-range {
@@ -13975,3 +13976,12 @@ button.sp-line {
   gap: 18px;
 }
 
+/* Teste de wild talent. */
+.wild-chance {
+  font-size: 1.3rem;
+}
+
+.wild-log {
+  margin: 8px 0;
+  padding-left: 18px;
+}

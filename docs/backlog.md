@@ -18,6 +18,15 @@ quando o usuário pedir.
    só consulta (Psionic Enhancements ficam só na lista).
 5. Modo visualização na web otimizado para celular, principalmente a ficha do personagem (hoje muito ruim).
 6. Mecânica para comportar o **Wild Talent** (psiônico de quem não é Psionicist) e, depois, o kit **Untutored One**.
+   Decisões (2026-12-04): tabelas do CPsiH; metade da chance para conjuradores arcanos e divinos (menos druida) e
+   não humanos; automático em campanha de Dark Sun.
+   - ~~A. Wild Talent na ficha~~ **Feito (v0.172.0)**: teste (chance explicada, dado do app ou digitado, riscos 97+),
+     Tabelas 12 e 13 com pré-requisitos de graça, PSPs próprios (+4 por nível, no aviso verde), "Use" e detalhe
+     (`src/rules/wildTalent.ts`, `WildTalentBlock`); campos `pspCurrent` e `edition` no schema.
+   - B. Etapa opcional de Wild Talent no Forge.
+   - C. Kit Untutored One: Psionicist com um wild talent aleatório (máx. 3 poderes, fora dos limites), PSPs somados
+     aos dele, poder repetido vira "enhanced", modos de defesa ocupam vaga de devoção.
+   - Depois, como opção: tabelas revisadas de wild talent do *Will and the Way* (o texto minerado precisa de limpeza).
 
 ## Itens que lançam magias (power.uses), demais livros
 

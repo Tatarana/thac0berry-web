@@ -1,0 +1,170 @@
+import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { loadData } from '../data/load'
+import { editionNames, editionText, initialPSP, pspCostText, type PsionicEdition } from '../rules/psionicEditions'
+import { hasClass } from '../rules/multiclass'
+import { powerScoreFor, shortRange } from '../rules/psionics'
+import { findWildPower, hasWildTalent, wildPSP, wildPSPPerLevel } from '../rules/wildTalent'
+import type { PlayerCharacter, WildTalent } from '../types/library'
+import { EditionChips } from './EditionChips'
+import { PowerDetail, type PsionicPower } from './PowerDetail'
+import type { Edit } from './RecordSheet'
+import { AddLine, InkInput, InkNumber, InkPicker, RowRemove, SheetBlock } from './SheetBits'
+import { WildTalentTest } from './WildTalentTest'
+
+const empty: WildTalent = { powers: [], psionicStrengthPoints: 0 }
+
+/**
+ * Wild Talent na ficha (2026-12-04): o teste, os poderes, os PSPs próprios e o
+ * "Use a Power". Regras em src/rules/wildTalent.ts. O psionicista não testa.
+ */
+export function WildTalentBlock({ c, edit, campaignSettings = null }: { c: PlayerCharacter; edit?: Edit; campaignSettings?: string[] | null }) {
+  const [powers, setPowers] = useState<PsionicPower[] | null>(null)
+  const [testing, setTesting] = useState(false)
+  const [reading, setReading] = useState<PsionicPower | null>(null)
+  const [used, setUsed] = useState('')
+  const [cost, setCost] = useState(0)
+  const talent = c.wildTalent ?? empty
+  const has = hasWildTalent(c.wildTalent) || talent.powers.length > 0
+  const psionicist = hasClass(c, 'Psionicist')
+
+  useEffect(() => {
+    void loadData<PsionicPower[]>('psionic-powers.json').then(setPowers)
+  }, [])
+
+  // Sem talento, só quem edita e pode testar vê o bloco.
+  if (!has && (!edit || psionicist)) return null
+
+  const edition: PsionicEdition = talent.edition === 'revised' ? 'revised' : 'original'
+  const max = Math.max(0, talent.psionicStrengthPoints)
+  const current = Math.max(0, talent.pspCurrent ?? max)
+  const change = (mutate: (t: WildTalent) => WildTalent) => edit?.((x) => void (x.wildTalent = mutate(x.wildTalent ?? empty)))
+  const find = (name: string) => (powers ? findWildPower(name, powers) : undefined)
+  const fromPowers = powers ? wildPSP(talent.powers, powers, edition) : 0
+  const abilities = c.abilities as unknown as Record<string, number>
+
+  return (
+    <SheetBlock title="Wild Talent" trailing={has ? String(talent.powers.length) : 'CPsiH'}>
+      {!has && (
+        <p className="rec-soft">Any character may have a latent psionic power. Test only when the rules allow: at creation, on a new highest Wisdom, with a psychic surgeon, or when psionics enters the campaign.</p>
+      )}
+      {has && (
+        <>
+          {edit && <EditionChips value={edition} onChange={(v) => change((t) => ({ ...t, edition: v }))} />}
+          {!edit && <p className="rec-soft">{editionNames[edition]}</p>}
+          <div className="psi-psp">
+            <label className="psi-field">
+              <span className="rec-cell-label">Maximum PSPs</span>
+              {edit ? (
+                <InkNumber value={max} min={0} max={999} label="Wild talent maximum PSPs" onChange={(v) => change((t) => ({ ...t, psionicStrengthPoints: v }))} />
+              ) : (
+                <span className="rec-value">{max}</span>
+              )}
+              <span className="rec-soft">+{wildPSPPerLevel} per new level</span>
+              {edit && max === 0 && fromPowers > 0 && (
+                <button className="paper-link" onClick={() => change((t) => ({ ...t, psionicStrengthPoints: fromPowers, pspCurrent: null }))}>
+                  set {fromPowers} from the powers
+                </button>
+              )}
+            </label>
+            <div className="psi-field">
+              <span className="rec-cell-label">Current</span>
+              {edit ? (
+                <>
+                  <span className="counter">
+                    <button className="counter-btn" aria-label="One wild PSP less" disabled={current <= 0} onClick={() => change((t) => ({ ...t, pspCurrent: current - 1 }))}>
+                      −
+                    </button>
+                    <InkNumber value={current} min={0} max={999} label="Wild talent current PSPs" onChange={(v) => change((t) => ({ ...t, pspCurrent: v }))} />
+                    <button className="counter-btn" aria-label="One wild PSP more" onClick={() => change((t) => ({ ...t, pspCurrent: current + 1 }))}>
+                      +
+                    </button>
+                  </span>
+                  <button className="paper-link" onClick={() => change((t) => ({ ...t, pspCurrent: null }))}>
+                    rest to full
+                  </button>
+                </>
+              ) : (
+                <span className="rec-value">{current}</span>
+              )}
+            </div>
+          </div>
+          {edit && talent.powers.length > 0 && (
+            <div className="psi-use">
+              <InkPicker
+                value={used}
+                label="Wild power used"
+                options={[{ value: '', label: 'choose a power…' }, ...talent.powers.filter(Boolean).map((name) => ({ value: name, label: name }))]}
+                onChange={(v) => {
+                  setUsed(v)
+                  const p = find(v)
+                  setCost(p ? initialPSP(p, edition) : 0)
+                }}
+              />
+              <label className="psi-field">
+                <span className="rec-cell-label">PSP</span>
+                <InkNumber value={cost} min={0} max={999} label="Wild PSPs spent" onChange={setCost} />
+              </label>
+              <button className="consequence-apply" disabled={cost <= 0} onClick={() => change((t) => ({ ...t, pspCurrent: Math.max(0, current - cost) }))}>
+                Use
+              </button>
+            </div>
+          )}
+          <table className="psi-power-table">
+            <thead>
+              <tr>
+                <th className="psi-col-name">Power</th>
+                <th className="psi-col-score">{edition === 'original' ? 'Score' : 'MAC'}</th>
+                <th className="psi-col-psp" title="PSP cost: initial / maintenance">PSP</th>
+                <th className="psi-col-range">Range</th>
+                {edit && <th className="psi-col-actions" aria-label="Actions" />}
+              </tr>
+            </thead>
+            <tbody>
+              {talent.powers.map((name, index) => {
+                const p = find(name)
+                const score = p && edition === 'original' ? powerScoreFor(p.powerScore, abilities) : null
+                const range = p ? editionText(p.parameters.range, edition) : ''
+                return (
+                  <tr key={index}>
+                    <td className="psi-col-name rec-value">
+                      {p ? (
+                        <button className="memorized-link" title="Read the power description" onClick={() => setReading(p)}>
+                          {name}
+                        </button>
+                      ) : edit ? (
+                        <InkInput value={name} label="Wild talent power" placeholder="power name…" onChange={(v) => change((t) => ({ ...t, powers: t.powers.map((x, i) => (i === index ? v : x)) }))} />
+                      ) : (
+                        name || <span className="rec-soft">…</span>
+                      )}
+                    </td>
+                    <td className="psi-col-score">{edition === 'revised' ? (p?.tacticalCombat?.mac.replace(/\s*\(.*\)$/, '') ?? '—') : score ? score.value : '—'}</td>
+                    <td className="psi-col-psp">{p ? pspCostText(p, edition) : '—'}</td>
+                    <td className="psi-col-range" title={range || undefined}>
+                      {range ? shortRange(range) : '—'}
+                    </td>
+                    {edit && (
+                      <td className="psi-col-actions">
+                        <RowRemove label={`Remove ${name || 'this power'}`} onClick={() => change((t) => ({ ...t, powers: t.powers.filter((_, i) => i !== index) }))} />
+                      </td>
+                    )}
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </>
+      )}
+      {edit && !psionicist && (
+        <div className="psi-power-actions">
+          <button className="paper-link" disabled={!powers} onClick={() => setTesting(true)}>
+            ✦ test for wild talent
+          </button>
+          <AddLine label="power by hand" onClick={() => change((t) => ({ ...t, powers: [...t.powers, ''] }))} />
+        </div>
+      )}
+      {testing && edit && powers && <WildTalentTest c={c} edit={edit} powers={powers} automatic={!!campaignSettings?.includes('Dark Sun')} onClose={() => setTesting(false)} />}
+      {reading && createPortal(<PowerDetail power={reading} edition={edition} onClose={() => setReading(null)} />, document.body)}
+    </SheetBlock>
+  )
+}
