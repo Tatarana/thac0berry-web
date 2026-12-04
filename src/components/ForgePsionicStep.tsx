@@ -22,9 +22,11 @@ import {
   type PowerTierFilter,
   type PsionicBook,
 } from '../rules/psionics'
+import { editionOf, editionText, pspCostText, type PsionicsWithEdition } from '../rules/psionicEditions'
 import { matchRace } from '../rules/raceKit'
 import type { PlayerCharacter, Psionics } from '../types/library'
 import { ForgeEmbers, ForgeFooter, ForgeHelpButton, ForgeHelpNote, ForgeImage, ForgeSlotSockets } from './ForgeParts'
+import { EditionChips } from './EditionChips'
 import { PowerDetail, type PsionicPower } from './PowerDetail'
 
 // Etapa 8 do The Forge, só para psionicistas: a escolha de poderes como mapa
@@ -128,6 +130,7 @@ export function ForgePsionicStep({
   const level = levelOf(draft, 'Psionicist') ?? draft.level
   const prog = progression(level)
   const psi = draft.psionics ?? emptyPsionics()
+  const edition = editionOf(psi)
   const known = knownPowerKeys(psi)
   const counts = powerCounts(psi.powers ?? [])
   const psp = pspMaximum(level, draft.abilities)
@@ -137,9 +140,9 @@ export function ForgePsionicStep({
     () =>
       (compendium ?? []).flatMap((p) => {
         const book = psionicBook(p.sources)
-        return book && (p.powerTier === 'Science' || p.powerTier === 'Devotion') ? [{ data: p, book, choice: powerChoice(p) }] : []
+        return book && (p.powerTier === 'Science' || p.powerTier === 'Devotion') ? [{ data: p, book, choice: powerChoice(p, edition) }] : []
       }),
-    [compendium],
+    [compendium, edition],
   )
   const all = useMemo(() => entries.map((e) => e.choice), [entries])
   const shown = entries.filter((e) => books[e.book] && passesTierFilter(e.choice, tierFilter))
@@ -297,6 +300,7 @@ export function ForgePsionicStep({
                 </button>
               ))}
             </div>
+            <EditionChips className="mm-chip" value={edition} onChange={(v) => change((x) => void ((x as PsionicsWithEdition).edition = v))} />
             <div className="mm-chips" aria-label="Power type">
               {(Object.keys(tierNames) as PowerTierFilter[]).map((t) => (
                 <button
@@ -523,16 +527,16 @@ export function ForgePsionicStep({
               </div>
               <dl className="mm-facts">
                 <div>
-                  <dt>Power score</dt>
-                  <dd>{chosen.data.powerScore.raw || '—'}</dd>
+                  <dt>{edition === 'original' ? 'Power score' : 'MAC'}</dt>
+                  <dd>{(edition === 'original' ? chosen.data.powerScore.raw : chosen.data.tacticalCombat?.mac) || '—'}</dd>
                 </div>
                 <div>
                   <dt>PSP cost</dt>
-                  <dd>{[chosen.data.pspCost.initial, chosen.data.pspCost.maintenance].filter((s) => s && s !== 'na').join(' + ') || '—'}</dd>
+                  <dd>{pspCostText(chosen.data, edition) || '—'}</dd>
                 </div>
                 <div>
                   <dt>Range</dt>
-                  <dd>{chosen.data.parameters.range || '—'}</dd>
+                  <dd>{editionText(chosen.data.parameters.range, edition) || '—'}</dd>
                 </div>
                 <div>
                   <dt>Preparation</dt>
@@ -540,7 +544,7 @@ export function ForgePsionicStep({
                 </div>
                 <div>
                   <dt>Area of effect</dt>
-                  <dd>{chosen.data.parameters.areaOfEffect || '—'}</dd>
+                  <dd>{editionText(chosen.data.parameters.areaOfEffect, edition) || '—'}</dd>
                 </div>
               </dl>
               {chosen.choice.prerequisites.length > 0 && (
@@ -598,7 +602,7 @@ export function ForgePsionicStep({
         </aside>
       </div>
 
-      {reading && <PowerDetail power={reading} onClose={() => setReading(null)} />}
+      {reading && <PowerDetail power={reading} edition={edition} onClose={() => setReading(null)} />}
 
       <ForgeFooter {...nav} />
     </section>

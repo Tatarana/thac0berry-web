@@ -7,7 +7,9 @@ import { supabase } from '../lib/supabase'
 import { abilityEffect, abilityStats } from '../rules/effects'
 import { classLevels, dualClassRestriction, isDualClass, isMultiClass, levelOf } from '../rules/multiclass'
 import { canonicalClass } from '../rules/rules'
-import { defenseModes, disciplines, emptyPsionics, initialCost, powerCounts, powerScoreFor, progression, psionicXP, pspMax, pspMaximum, shortRange } from '../rules/psionics'
+import { defenseModes, disciplines, emptyPsionics, powerCounts, powerScoreFor, progression, psionicXP, pspMax, pspMaximum, shortRange } from '../rules/psionics'
+import { editionNames, editionOf, editionText, initialPSP, pspCostText, type PsionicEdition, type PsionicsWithEdition } from '../rules/psionicEditions'
+import { EditionChips } from './EditionChips'
 import { primeRequisites } from '../rules/sessionReport'
 import { isoNow } from '../rules/spellSheets'
 import type { PlayerCharacter, Psionics, PsionicPowerEntry, PsionicUse } from '../types/library'
@@ -41,9 +43,11 @@ function PowerPicker({
   owned,
   known,
   left,
+  edition,
   onChoose,
   onClose,
 }: {
+  edition: PsionicEdition
   powers: PowerData[]
   owned: string[]
   known: Set<string>
@@ -99,7 +103,7 @@ function PowerPicker({
                   <button className="slot-choice" onClick={() => onChoose(p)}>
                     <span className="slot-choice-fav" />
                     <span className="rec-value">{p.title}</span>
-                    <span className="rec-soft">{p.pspCost.summary}</span>
+                    <span className="rec-soft">{pspCostText(p, edition)}</span>
                   </button>
                   <button className="info-btn" aria-label={`About ${p.title}`} title="Read the power description" onClick={() => setDetail(p)}>
                     ⓘ
@@ -115,7 +119,7 @@ function PowerPicker({
       </div>
       {detail && (
         <>
-          <PowerDetail power={detail} onClose={() => setDetail(null)} />
+          <PowerDetail power={detail} edition={edition} onClose={() => setDetail(null)} />
           <div className="kit-detail-choose">
             <button
               className="consequence-apply"
@@ -252,6 +256,7 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
   }, [])
 
   const p = c.psionics ?? emptyPsionics()
+  const edition = editionOf(p)
   const owned = p.disciplines ?? []
   const known = p.powers ?? []
   // Multiclasse: tudo pelo nível de Psionicist (a principal pode ser outra classe).
@@ -301,8 +306,7 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
   const costOf = (name: string) => {
     const entry = known.find((k) => k.name === name)
     const data = powers?.find((d) => d.id === entry?.powerID)
-    // Telepatia costuma dizer "contact" no custo inicial; o número fica no resumo ("6+/3+").
-    return initialCost(data?.pspCost.initial) ?? initialCost(data?.pspCost.summary) ?? 0
+    return data ? initialPSP(data, edition) : 0
   }
 
   async function registerUse() {
@@ -332,6 +336,22 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
     <div className="psionics">
       <h2 className="paper-title">Psionics</h2>
       {error && <p className="paper-soft save-error">{error}</p>}
+
+      <SheetBlock title="Rules Version" trailing="costs, scores and descriptions">
+        {edit ? (
+          <EditionChips
+            value={edition}
+            onChange={(v) => {
+              change((x) => void ((x as PsionicsWithEdition).edition = v))
+              // O custo já escolhido no "Use a Power" era da outra versão.
+              setUsePower('')
+              setUsePSP(0)
+            }}
+          />
+        ) : (
+          <p className="rec-value">{editionNames[edition]}</p>
+        )}
+      </SheetBlock>
 
       <SheetBlock title="Psionic Strength Points" trailing="CPsiH Tables 5 & 6">
         <div className="psi-psp">
@@ -488,7 +508,11 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
                   <thead>
                     <tr>
                       <th className="psi-col-name">Power</th>
-                      <th className="psi-col-score" title="Power score: roll this or less on 1d20">Score</th>
+                      {edition === 'original' ? (
+                        <th className="psi-col-score" title="Power score: roll this or less on 1d20">Score</th>
+                      ) : (
+                        <th className="psi-col-score" title="Mental Armor Class (Skills & Powers)">MAC</th>
+                      )}
                       <th className="psi-col-psp" title="PSP cost: initial / maintenance">PSP</th>
                       <th className="psi-col-range">Range</th>
                       {edit && <th className="psi-col-actions" aria-label="Actions" />}
@@ -497,7 +521,8 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
                   <tbody>
                     {inSection.map((k) => {
                       const data = powers?.find((x) => x.id === k.powerID)
-                      const score = data ? powerScoreFor(data.powerScore, c.abilities as unknown as Record<string, number>) : null
+                      const score = data && edition === 'original' ? powerScoreFor(data.powerScore, c.abilities as unknown as Record<string, number>) : null
+                      const range = data ? editionText(data.parameters.range, edition) : ''
                       return (
                         <tr key={k.id}>
                           <td className="psi-col-name">
@@ -517,12 +542,12 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
                             {/* A seção já diz o tipo; só o que não é ciência nem devoção (ex.: Psionic Enhancement) aparece. */}
                             {k.tier && k.tier !== 'Science' && k.tier !== 'Devotion' && <span className="rec-soft"> {k.tier}</span>}
                           </td>
-                          <td className="psi-col-score" title={score ? `${score.label} (${data?.powerScore.raw})` : undefined}>
-                            {score ? score.value : '—'}
+                          <td className="psi-col-score" title={score ? `${score.label} (${data?.powerScore.raw})` : (data?.tacticalCombat?.mac ?? undefined)}>
+                            {edition === 'revised' ? (data?.tacticalCombat?.mac.replace(/\s*\(.*\)$/, '') ?? '—') : score ? score.value : '—'}
                           </td>
-                          <td className="psi-col-psp">{data?.pspCost.summary ?? '—'}</td>
-                          <td className="psi-col-range" title={data?.parameters.range}>
-                            {data ? shortRange(data.parameters.range) : '—'}
+                          <td className="psi-col-psp">{data ? pspCostText(data, edition) : '—'}</td>
+                          <td className="psi-col-range" title={range || undefined}>
+                            {data ? shortRange(range) : '—'}
                           </td>
                           {edit && (
                             <td className="psi-col-actions">
@@ -582,6 +607,7 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
 
       {picking && powers && (
         <PowerPicker
+          edition={edition}
           powers={powers}
           owned={owned}
           known={new Set(known.map((k) => k.powerID ?? ''))}
@@ -594,7 +620,7 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
         />
       )}
       {reportSession !== undefined && <PsionicReport c={c} sessionID={reportSession} onClose={() => setReportSession(undefined)} />}
-      {openPower && createPortal(<PowerDetail power={openPower} onClose={() => setOpenPower(null)} />, document.body)}
+      {openPower && createPortal(<PowerDetail power={openPower} edition={edition} onClose={() => setOpenPower(null)} />, document.body)}
     </div>
   )
 }

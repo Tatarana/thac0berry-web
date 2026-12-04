@@ -10,7 +10,8 @@ quando o usuário pedir.
    "use Table 5". Em v0.167.0 o aviso verde ("What Changes") também lista o máximo e os atuais que mudaram.
 2. ~~Descrição de proficiência a um clique na ficha~~ **Feito (v0.168.0)**: o nome na seção Proficiencies abre o
    `ProficiencyDetail` (por id ou nome, `proficiencyInCompendium`); sem correspondência na base, fica texto.
-3. Poderes psiônicos Original (CPsiH / Deck) x Revised (Skills & Powers): seletor por personagem na aba Psionics
+3. ~~Poderes psiônicos Original (CPsiH / Deck) x Revised (Skills & Powers)~~ **Feito (v0.170.0)**, falta só declarar
+   `psionics.edition` no schema (o gerador mora no repo do iPad). Escopo: seletor por personagem na aba Psionics
    (padrão Original, também nas fichas existentes), no compêndio e no Forge; campo opcional novo no schema do
    `thac0berry-data` (aprovado). A ficha hoje mistura Score original com custo PSP revisado.
 4. Mapa de poderes psiônicos (o do Forge) na ficha ("Power map") e no compêndio ("List / Map", só consulta).
