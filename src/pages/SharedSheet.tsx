@@ -3,16 +3,19 @@ import { createPortal } from 'react-dom'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { ForgeImage } from '../components/ForgeParts'
 import { QuickView } from '../components/mobile/QuickView'
+import { MonsterDetail } from '../components/MonsterDetail'
 import { PowerDetail, type PsionicPower } from '../components/PowerDetail'
 import { ProficiencyDetail } from '../components/ProficiencyDetail'
 import { SharedFullSheet } from '../components/SharedFullSheet'
 import { SpellDetail } from '../components/SpellDetail'
 import { loadData } from '../data/load'
 import type { Proficiency } from '../data/proficiencies'
+import { loadMonsterIndex, type MonsterIndexEntry } from '../data/monsters'
 import { findSpellEntry, type SpellIndexEntry } from '../data/spells'
 import { fetchShared } from '../lib/characterShare'
 import { genderOf, heroImages } from '../lib/forgeImages'
 import { useNarrow } from '../lib/useNarrow'
+import { friendshipLimit, friendshipUsed, originLabels } from '../rules/companions'
 import { temporaryHitPoints } from '../rules/effects'
 import { blankCharacter } from '../lib/roster'
 import { formatStrength } from '../rules/exceptionalStrength'
@@ -91,6 +94,9 @@ function Hero({ loaded }: { loaded: Loaded }) {
   const [proficiency, setProficiency] = useState<Proficiency | null>(null)
   const [power, setPower] = useState<PsionicPower | null>(null)
   const [spell, setSpell] = useState<SpellIndexEntry | null>(null)
+  const [creature, setCreature] = useState<MonsterIndexEntry | null>(null)
+  const companions = c.companions ?? []
+  const openCreature = async (id: string) => setCreature((await loadMonsterIndex()).find((m) => m.id === id) ?? null)
 
   const sheet = c.spellSheets[0]
   const psionicist = hasClass(c, 'Psionicist')
@@ -247,6 +253,54 @@ function Hero({ loaded }: { loaded: Loaded }) {
           </Panel>
         )}
 
+        {companions.length > 0 && (
+          <Panel title="Animal companions" note={companions.some((x) => x.origin === 'friendship') ? `Animal Friendship ${friendshipUsed(c)} of ${friendshipLimit(c)} HD` : undefined} wide>
+            <table className="sh-table">
+              <thead>
+                <tr>
+                  <th>Companion</th>
+                  <th>HP</th>
+                  <th>AC</th>
+                  <th>THAC0</th>
+                  <th>#AT</th>
+                  <th>Damage</th>
+                  <th>Movement</th>
+                </tr>
+              </thead>
+              <tbody>
+                {companions.map((x) => {
+                  const name = x.name || x.species || 'Unnamed companion'
+                  const about = [x.name && x.species, x.origin && originLabels[x.origin]].filter(Boolean).join(' · ')
+                  const tricks = (x.tricks ?? []).filter(Boolean).join(', ')
+                  return (
+                    <tr key={x.id}>
+                      <td>
+                        {x.monsterID ? (
+                          <button type="button" className="sh-creature" onClick={() => void openCreature(x.monsterID!)}>
+                            {name}
+                          </button>
+                        ) : (
+                          name
+                        )}
+                        {about && <small className="sh-sub">{about}</small>}
+                        {tricks && <small className="sh-sub">Tricks: {tricks}</small>}
+                      </td>
+                      <td>
+                        {x.hitPointsCurrent}/{x.hitPointsMax}
+                      </td>
+                      <td>{x.armorClass ?? '—'}</td>
+                      <td>{x.thac0 ?? '—'}</td>
+                      <td>{nonzero(x.attacks)}</td>
+                      <td>{nonzero(x.damage)}</td>
+                      <td>{nonzero(x.movement)}</td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </Panel>
+        )}
+
         {skills.length > 0 && (
           <Panel title="Proficiencies" note="tap to read">
             <div className="sh-chips">
@@ -373,6 +427,7 @@ function Hero({ loaded }: { loaded: Loaded }) {
       {proficiency && createPortal(<ProficiencyDetail proficiency={proficiency} onClose={() => setProficiency(null)} />, document.body)}
       {power && createPortal(<PowerDetail power={power} edition={edition} onClose={() => setPower(null)} />, document.body)}
       {spell && createPortal(<SpellDetail entry={spell} onClose={() => setSpell(null)} />, document.body)}
+      {creature && createPortal(<MonsterDetail entry={creature} onClose={() => setCreature(null)} />, document.body)}
     </>
   )
 }

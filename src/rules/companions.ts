@@ -21,6 +21,8 @@ type Who = Pick<PlayerCharacter, 'characterClass' | 'level' | 'multiClasses' | '
 
 /** Druida e ranger têm sempre o espaço do companheiro; as outras classes, quando têm um. */
 export const expectsCompanion = (c: Who) => hasClass(c, 'Druid') || hasClass(c, 'Ranger')
+/** Druida e ranger com companheiro: ele tem parte própria (aba, link e PDF); nas outras classes vai na página 2. */
+export const separateCompanions = (c: Who) => expectsCompanion(c) && (c.companions ?? []).length > 0
 export const showsCompanions = (c: Who) => expectsCompanion(c) || (c.companions ?? []).length > 0
 
 export const defaultOrigin = (c: Who): CompanionOrigin => (hasClass(c, 'Druid') ? 'friendship' : hasClass(c, 'Ranger') ? 'follower' : hasClass(c, 'Cleric') ? 'friendship' : 'other')
