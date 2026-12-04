@@ -33,6 +33,15 @@ quando o usuário pedir.
      No Forge a etapa "The Wild Gift" vem depois dos poderes e é obrigatória; na ficha, "roll the wild talent".
    - Depois, como opção: tabelas revisadas de wild talent do *Will and the Way* (o texto minerado precisa de limpeza).
 
+7. **Compartilhar a ficha por link, sem login** (aprovado em 2026-12-04; o desenho para celular fica na entrega do
+   item 5).
+   - ~~A. Link, janela Share e a vista "Hero"~~ **Feito (v0.175.0)**: o dono liga e desliga o link (`#/s/<código>`),
+     escolhe mostrar equipamento/dinheiro e história; o visitante vê o herói e abre as descrições; nunca saem caderno,
+     campanha nem nome do jogador. Backend: tabela `character_share` e a função `shared-character` (precisam estar
+     publicadas no Supabase).
+   - B. Vista "Full sheet" (páginas oficiais só leitura + PDF) e QR.
+   - C. Opcional: prévia no WhatsApp com rosto e nome (função pequena na AWS).
+
 ## Itens que lançam magias (power.uses), demais livros
 
 Feito (2026-10-24): `power.uses` nos itens do DMG (Rods/Staves/Wands, anéis e

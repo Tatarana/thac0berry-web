@@ -22,6 +22,8 @@ import { PsionicsPanel } from '../components/PsionicsPanel'
 import { PrintDialog } from '../components/PrintDialog'
 import { PrintSheet, type PrintChoice } from '../components/PrintSheet'
 import { SessionReport } from '../components/SessionReport'
+import { ShareDialog } from '../components/ShareDialog'
+import { loadShare, type CharacterShare } from '../lib/characterShare'
 import { DmChangesNote } from '../components/DmChangesNote'
 import { attachmentURL, portraitJPEG, uploadAttachment } from '../lib/attachments'
 import { useConfirm } from '../lib/useConfirm'
@@ -127,6 +129,18 @@ function EffectsIcon() {
       <path d="M10 3.5 11.6 8.4 16.5 10 11.6 11.6 10 16.5 8.4 11.6 3.5 10 8.4 8.4Z" fill="currentColor" />
       <path d="M17.5 13.5 18.3 15.7 20.5 16.5 18.3 17.3 17.5 19.5 16.7 17.3 14.5 16.5 16.7 15.7Z" fill="currentColor" />
       <path d="M18 3 18.5 4.5 20 5 18.5 5.5 18 7 17.5 5.5 16 5 17.5 4.5Z" fill="currentColor" />
+    </svg>
+  )
+}
+
+// Compartilhar por link: três pontos ligados.
+function ShareIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+      <path d="m8 11 8-4.5M8 13l8 4.5" stroke="currentColor" strokeWidth="1.7" />
+      <circle cx="6" cy="12" r="2.8" fill="none" stroke="currentColor" strokeWidth="1.8" />
+      <circle cx="18" cy="5.5" r="2.8" fill="none" stroke="currentColor" strokeWidth="1.8" />
+      <circle cx="18" cy="18.5" r="2.8" fill="none" stroke="currentColor" strokeWidth="1.8" />
     </svg>
   )
 }
@@ -330,6 +344,24 @@ export function CharacterSheet() {
 
   // Imprimir / PDF: a janela escolhe as partes; o PrintSheet monta em A4
   // (com a ficha, depois do retrato carregado).
+  // Compartilhar por link: só o dono vê o botão; com o link ligado, ele acende.
+  const [sharing, setSharing] = useState<{ id: string; owner: boolean; share: CharacterShare | null } | null>(null)
+  const [shareOpen, setShareOpen] = useState(false)
+  useEffect(() => {
+    if (!id || !userID) return
+    let cancelled = false
+    void loadShare(id, userID).then(
+      (found) => {
+        if (!cancelled) setSharing({ id, ...found })
+      },
+      () => {},
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [id, userID])
+  const mine = sharing && sharing.id === id && sharing.owner ? sharing : null
+
   const [printDialogOpen, setPrintDialogOpen] = useState(false)
   const [printChoice, setPrintChoice] = useState<PrintChoice | null>(null)
   const printRecord = printChoice?.record ?? false
@@ -502,7 +534,13 @@ export function CharacterSheet() {
               >
                 <PrintIcon />
               </button>
+              {mine && (
+                <button className={mine.share ? 'paper-tab paper-tab-glow' : 'paper-tab'} title={mine.share ? 'Shared by link' : 'Share'} aria-label="Share" aria-haspopup="dialog" onClick={() => setShareOpen(true)}>
+                  <ShareIcon />
+                </button>
+              )}
             </nav>
+            {shareOpen && mine && <ShareDialog characterID={mine.id} name={character.name} share={mine.share} onChange={(share) => setSharing({ ...mine, share })} onClose={() => setShareOpen(false)} />}
             {printDialogOpen && (
               <PrintDialog
                 sheets={sheets ?? []}

@@ -14320,3 +14320,280 @@ button.sp-line {
   white-space: nowrap;
   opacity: 0.8;
 }
+
+/* Ficha compartilhada por link (#/s/…): a vista "Hero", só leitura. */
+.share-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.share-link {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 12px;
+  margin: 6px 0 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(60, 40, 20, 0.35);
+  background: rgba(255, 255, 255, 0.5);
+  font: inherit;
+  color: inherit;
+}
+
+.share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.share-stop {
+  margin: 14px 0 0;
+}
+
+.sh {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 24px 18px 40px;
+  border-radius: 20px;
+  color: #efe4d3;
+  text-align: left;
+}
+
+.sh-kicker,
+.sh-message {
+  text-align: center;
+}
+
+.sh-message {
+  margin: 80px auto;
+  max-width: 44ch;
+}
+
+.sh-top {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  gap: 34px;
+  align-items: center;
+  max-width: 1080px;
+  margin: 18px auto 28px;
+}
+
+.sh .rv-portrait {
+  width: 260px;
+  height: 260px;
+}
+
+.sh-name {
+  margin-bottom: 0;
+  font-weight: 400;
+  text-align: center;
+}
+
+.sh .sh-dead {
+  border-color: #a33;
+  color: #ff9c8a;
+}
+
+.sh-numbers {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sh-saves {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.sh-saves div {
+  padding: 8px 6px;
+  border-radius: 12px;
+  border: 1px solid #5c4a30;
+  background: rgb(19 14 10 / 0.75);
+  text-align: center;
+}
+
+.sh-saves b {
+  display: block;
+  font-size: 1.35rem;
+  color: #ffd27a;
+}
+
+.sh-saves span {
+  font-size: 0.66rem;
+  color: #b8a690;
+}
+
+.sh-xp {
+  margin: 0;
+  text-align: right;
+  font-size: 0.8rem;
+  letter-spacing: 0.12em;
+  color: #b8a690;
+}
+
+.sh-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  max-width: 1080px;
+  margin: 0 auto;
+}
+
+.sh-panel {
+  min-width: 0;
+  padding: 14px 16px 16px;
+  border-radius: 16px;
+  border: 1px solid rgba(201, 162, 39, 0.25);
+  background: rgb(19 14 10 / 0.82);
+}
+
+.sh-panel-wide {
+  grid-column: 1 / -1;
+  overflow-x: auto;
+}
+
+.sh-panel h3 {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 12px;
+  font-size: 0.8rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #c9a227;
+}
+
+.sh-panel h3 span {
+  letter-spacing: 0.04em;
+  text-transform: none;
+  color: #b8a690;
+  font-weight: 400;
+}
+
+.sh-label {
+  margin: 12px 0 6px;
+  font-size: 0.74rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #b8a690;
+}
+
+.sh-text {
+  margin: 8px 0 0;
+  white-space: pre-wrap;
+  line-height: 1.55;
+}
+
+.sh-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sh-chip {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 7px 12px;
+  border-radius: 12px;
+  border: 1px solid #5c4a30;
+  background: rgb(40 28 18 / 0.7);
+  font: inherit;
+  text-align: left;
+  color: #efe4d3;
+}
+
+button.sh-chip {
+  cursor: pointer;
+  border-color: #8a712a;
+}
+
+button.sh-chip:hover {
+  border-color: #ffd27a;
+  box-shadow: 0 0 14px rgba(255, 140, 40, 0.45);
+}
+
+.sh-chip b {
+  font-weight: 600;
+}
+
+.sh-chip span {
+  font-size: 0.72rem;
+  color: #b8a690;
+}
+
+.sh-chip-spent {
+  opacity: 0.5;
+}
+
+.sh-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.sh-table th,
+.sh-table td {
+  padding: 7px 8px;
+  text-align: left;
+  border-bottom: 1px solid rgba(201, 162, 39, 0.16);
+}
+
+.sh-table th {
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #b8a690;
+}
+
+.sh-mark {
+  font-size: 0.72rem;
+  color: #ffd27a;
+}
+
+.sh-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.sh-facts dt {
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #b8a690;
+}
+
+.sh-facts dd {
+  margin: 2px 0 0;
+}
+
+.sh-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: 34px;
+  font-size: 0.8rem;
+  color: #b8a690;
+}
+
+.sh .sh-cta {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  animation: none;
+}
+
+/* Telas estreitas: só não quebrar; o desenho para celular é a entrega de mobile. */
+@media (max-width: 820px) {
+  .sh-top,
+  .sh-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -29,6 +29,7 @@ import { CombatTracker } from './pages/CombatTracker'
 import { PsionicCompendium } from './pages/PsionicCompendium'
 import { RulesCompendium } from './pages/RulesCompendium'
 import { Settings } from './pages/Settings'
+import { SharedSheet } from './pages/SharedSheet'
 
 // HashRouter: o GitHub Pages só serve arquivos estáticos; com rotas em "#/…"
 // qualquer recarga de página continua funcionando.
@@ -71,6 +72,8 @@ export default function App() {
           <Route path="/characters" element={<Characters />} />
           <Route path="/characters/forge" element={<CharacterForge />} />
           <Route path="/characters/:id" element={<CharacterSheet />} />
+          {/* A ficha compartilhada por link, sem login. */}
+          <Route path="/s/:token" element={<SharedSheet />} />
           <Route path="/import" element={<ImportBackup />} />
           <Route path="/campaigns" element={<Campaigns />} />
           <Route path="/campaigns/:id" element={<CampaignDetail />} />

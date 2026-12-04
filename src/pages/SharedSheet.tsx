@@ -1,0 +1,441 @@
+import { useEffect, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { Link, useParams } from 'react-router'
+import { ForgeImage } from '../components/ForgeParts'
+import { PowerDetail, type PsionicPower } from '../components/PowerDetail'
+import { ProficiencyDetail } from '../components/ProficiencyDetail'
+import { SpellDetail } from '../components/SpellDetail'
+import { loadData } from '../data/load'
+import type { Proficiency } from '../data/proficiencies'
+import { findSpellEntry, type SpellIndexEntry } from '../data/spells'
+import { fetchShared } from '../lib/characterShare'
+import { genderOf, heroImages } from '../lib/forgeImages'
+import { temporaryHitPoints } from '../rules/effects'
+import { blankCharacter } from '../lib/roster'
+import { formatStrength } from '../rules/exceptionalStrength'
+import { classLabel, hasClass, levelLabel, levelOf } from '../rules/multiclass'
+import { proficiencyInCompendium } from '../rules/proficiencyLookup'
+import { editionOf, pspCostText } from '../rules/psionicEditions'
+import { psionicMaximum, pspMax } from '../rules/psionics'
+import { matchRace } from '../rules/raceKit'
+import { canonicalClass, finalArmorClass } from '../rules/rules'
+import { preparedSpells, sharedCharacter, type SharedPayload } from '../rules/sharedCharacter'
+import { findWildPower, hasWildTalent } from '../rules/wildTalent'
+import type { PlayerCharacter } from '../types/library'
+
+// A ficha compartilhada por link (#/s/<código>), sem login (2026-12-04): a vista
+// "Hero", só leitura. O herói em destaque e, abaixo, o que ele sabe e carrega;
+// magias, poderes e proficiências abrem a descrição. A ficha oficial em páginas
+// é a entrega seguinte; o desenho para celular, a de mobile.
+
+type Loaded = { character: PlayerCharacter; shared: SharedPayload & { portraitURL: string | null } }
+type State = { token: string; loaded: Loaded | null; error: string | null; done: boolean }
+
+const abilityKeys = [
+  ['STR', 'strength'],
+  ['DEX', 'dexterity'],
+  ['CON', 'constitution'],
+  ['INT', 'intelligence'],
+  ['WIS', 'wisdom'],
+  ['CHA', 'charisma'],
+] as const
+
+// [rótulo, campo, id do modificador na ficha]: o total é o valor menos o modificador.
+const saveKeys = [
+  ['Paralyzation, Poison, Death', 'paralyzationPoisonDeath', 'ppd'],
+  ['Rod, Staff, Wand', 'rodStaffWand', 'rsw'],
+  ['Petrification, Polymorph', 'petrificationPolymorph', 'pp'],
+  ['Breath Weapon', 'breathWeapon', 'bw'],
+  ['Spell', 'spell', 'sp'],
+] as const
+
+function Panel({ title, note, wide = false, children }: { title: string; note?: string; wide?: boolean; children: ReactNode }) {
+  return (
+    <section className={wide ? 'sh-panel sh-panel-wide' : 'sh-panel'}>
+      <h3>
+        {title}
+        {note && <span>{note}</span>}
+      </h3>
+      {children}
+    </section>
+  )
+}
+
+/** Um nome que abre a descrição; sem correspondência na base, só o nome. */
+function Chip({ label, hint, onOpen, spent = false }: { label: string; hint?: string; onOpen?: () => void; spent?: boolean }) {
+  const inside = (
+    <>
+      <b>{label}</b>
+      {hint && <span>{hint}</span>}
+    </>
+  )
+  const cls = spent ? 'sh-chip sh-chip-spent' : 'sh-chip'
+  return onOpen ? (
+    <button type="button" className={cls} onClick={onOpen}>
+      {inside}
+    </button>
+  ) : (
+    <span className={cls}>{inside}</span>
+  )
+}
+
+function Hero({ loaded }: { loaded: Loaded }) {
+  const { character: c, shared } = loaded
+  const [proficiencies, setProficiencies] = useState<Proficiency[]>([])
+  const [powers, setPowers] = useState<PsionicPower[]>([])
+  const [spells, setSpells] = useState(() => new Map<string, SpellIndexEntry>())
+  const [proficiency, setProficiency] = useState<Proficiency | null>(null)
+  const [power, setPower] = useState<PsionicPower | null>(null)
+  const [spell, setSpell] = useState<SpellIndexEntry | null>(null)
+
+  const sheet = c.spellSheets[0]
+  const psionicist = hasClass(c, 'Psionicist')
+  const wild = hasWildTalent(c.wildTalent) ? c.wildTalent : null
+
+  useEffect(() => {
+    void loadData<Proficiency[]>('proficiencies.json').then(setProficiencies)
+    if (psionicist || wild) void loadData<PsionicPower[]>('psionic-powers.json').then(setPowers)
+  }, [psionicist, wild])
+
+  useEffect(() => {
+    const ids = [...(c.wizardSpellbook ?? []).map((s) => s.matchedSpellID), ...(sheet?.slotBoard.slots ?? []).map((s) => s.preparedSpellID)].filter((id): id is string => !!id)
+    void Promise.all([...new Set(ids)].map(async (id) => [id, await findSpellEntry(id)] as const)).then((found) =>
+      setSpells(new Map(found.filter((f): f is readonly [string, SpellIndexEntry] => !!f[1]))),
+    )
+  }, [c, sheet])
+
+  const openSpell = (id: string | null | undefined) => {
+    const entry = id ? spells.get(id) : undefined
+    return entry ? () => setSpell(entry) : undefined
+  }
+
+  const race = matchRace(c.race)
+  const art = heroImages(race, canonicalClass(c.characterClass), genderOf(c.sex))
+  const portrait = shared.portraitURL ? [shared.portraitURL, ...art] : art
+  const stamps = [c.race, classLabel(c), `Level ${levelLabel(c)}`, c.alignment, c.kit, c.deity].filter((t): t is string => !!t)
+  const weapons = (c.weapons ?? []).filter((w) => w.name)
+  const skills = (c.proficiencies ?? []).filter((p) => p.name)
+  const thieving = (c.thievingSkills ?? []).filter((s) => s.skill)
+  const prepared = preparedSpells(sheet)
+  const book = [...(c.wizardSpellbook ?? [])].sort((a, b) => (a.level ?? 0) - (b.level ?? 0) || a.name.localeCompare(b.name))
+  const spheres = Object.entries(c.sphereAccess ?? {})
+  const edition = editionOf(c.psionics)
+  const psiLevel = levelOf(c, 'Psionicist') ?? c.level
+  const pspTotal = psionicist ? pspMax(c.psionics, psionicMaximum(c, psiLevel)) : null
+  const known = c.psionics?.powers ?? []
+  const modes = c.psionics?.defenseModes ?? []
+  const powerOpen = (name: string, set: PsionicPower[] = powers) => {
+    const found = findWildPower(name, set)
+    return found ? () => setPower(found) : undefined
+  }
+  const powerHint = (name: string) => {
+    const found = findWildPower(name, powers)
+    return found ? `${found.discipline} · ${pspCostText(found, edition) || '—'} PSP` : undefined
+  }
+  const magicItems = (c.page2MagicItems ?? []).filter((i) => i.name)
+  const gear = [...(c.page2Equipment ?? []).map((e) => e.item), ...(c.equipment ?? []).map((e) => e.name)].filter(Boolean)
+  const coins = (['platinum', 'gold', 'electrum', 'silver', 'copper'] as const).filter((k) => c.treasure[k]).map((k) => `${c.treasure[k]} ${k[0]}p`)
+  const looks = [
+    ['Gender', c.sex],
+    ['Age', c.age],
+    ['Height', c.height],
+    ['Weight', c.weight],
+    ['Hair', c.hair],
+    ['Eyes', c.eyes],
+    ['Languages', (c.languages ?? []).filter(Boolean).join(', ')],
+    ['Homeland', c.placeOfOrigin ?? ''],
+    ['Allies', (c.allies ?? []).filter(Boolean).join(', ')],
+  ].filter((x) => x[1])
+  const stories = [
+    ['Background', c.backgroundHistory],
+    ['Personality', c.personality],
+  ].filter((x): x is [string, string] => !!x[1])
+  const tempHP = temporaryHitPoints(c)
+  const nonzero = (v: string | null | undefined) => (v?.trim() ? v : '—')
+
+  return (
+    <>
+      <div className="sh-top">
+        <div className="rv-hero">
+          <div className="rv-portrait">
+            <ForgeImage images={portrait} alt={`Portrait of ${c.name || 'this hero'}`} />
+          </div>
+          <h1 className="rv-banner sh-name">{c.name || 'A nameless hero'}</h1>
+          <div className="rv-who">
+            {stamps.map((t) => (
+              <span key={t}>{t}</span>
+            ))}
+            {c.status === 'dead' && <span className="sh-dead">Fallen{c.diedOn ? ` · ${new Date(c.diedOn).toLocaleDateString('en-US')}` : ''}</span>}
+          </div>
+        </div>
+        <div className="sh-numbers">
+          <div className="rv-stats">
+            {(
+              [
+                [`${c.hitPointsCurrent}/${c.hitPointsMax}`, tempHP > 0 ? `Hit points (+${tempHP} temp)` : 'Hit points'],
+                [finalArmorClass(c), 'Armor class'],
+                [c.thac0, 'THAC0'],
+                [c.movement, 'Movement'],
+              ] as const
+            ).map(([v, k]) => (
+              <div key={k} className="rv-stat">
+                <b>{v}</b>
+                <span>{k}</span>
+              </div>
+            ))}
+          </div>
+          <div className="rv-coins">
+            {abilityKeys.map(([label, key]) => (
+              <div key={key} className="rv-coin">
+                <b>{key === 'strength' ? formatStrength(c.abilities) : c.abilities[key]}</b>
+                <span>{label}</span>
+              </div>
+            ))}
+          </div>
+          <div className="sh-saves" aria-label="Saving throws">
+            {saveKeys.map(([label, key, id]) => (
+              <div key={key}>
+                <b>{c.saves[key] - (c.saves.modifiers?.[id] ?? 0)}</b>
+                <span>{label}</span>
+              </div>
+            ))}
+          </div>
+          <p className="sh-xp">{c.experience.toLocaleString('en-US')} XP</p>
+        </div>
+      </div>
+
+      <div className="sh-grid">
+        {weapons.length > 0 && (
+          <Panel title="Weapons" wide>
+            <table className="sh-table">
+              <thead>
+                <tr>
+                  <th>Weapon</th>
+                  <th>#AT</th>
+                  <th>THAC0</th>
+                  <th>Damage S-M / L</th>
+                  <th>Range</th>
+                  <th>Speed</th>
+                </tr>
+              </thead>
+              <tbody>
+                {weapons.map((w) => (
+                  <tr key={w.id}>
+                    <td>
+                      {w.name}
+                      {w.isSpecialized && <span className="sh-mark"> ★ specialized</span>}
+                    </td>
+                    <td>{nonzero(w.attacks)}</td>
+                    <td>{nonzero(w.thac0)}</td>
+                    <td>
+                      {nonzero(w.damageSmall)} / {nonzero(w.damageLarge)}
+                    </td>
+                    <td>{nonzero(w.range)}</td>
+                    <td>{nonzero(w.speed)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Panel>
+        )}
+
+        {skills.length > 0 && (
+          <Panel title="Proficiencies" note="tap to read">
+            <div className="sh-chips">
+              {skills.map((p, i) => {
+                const found = proficiencyInCompendium(p, proficiencies)
+                return <Chip key={p.id ?? i} label={p.name!} hint={p.target || undefined} onOpen={found ? () => setProficiency(found) : undefined} />
+              })}
+            </div>
+          </Panel>
+        )}
+
+        {thieving.length > 0 && (
+          <Panel title="Thieving skills">
+            <div className="sh-chips">
+              {thieving.map((s) => (
+                <Chip key={s.id} label={s.skill} hint={s.value} />
+              ))}
+            </div>
+          </Panel>
+        )}
+
+        {prepared.length > 0 && (
+          <Panel title="Prepared spells" note={sheet?.title || undefined}>
+            {prepared.map((g) => (
+              <div key={`${g.caster}-${g.level}`}>
+                <p className="sh-label">
+                  {g.caster} · level {g.level}
+                </p>
+                <div className="sh-chips">
+                  {g.spells.map((s) => (
+                    <Chip
+                      key={s.name}
+                      label={s.name}
+                      hint={[s.total > 1 ? `×${s.total}` : '', s.spent > 0 ? `${s.spent} cast` : ''].filter(Boolean).join(' · ') || undefined}
+                      spent={s.spent === s.total}
+                      onOpen={openSpell(s.id)}
+                    />
+                  ))}
+                </div>
+              </div>
+            ))}
+          </Panel>
+        )}
+
+        {(book.length > 0 || spheres.length > 0) && (
+          <Panel title={book.length > 0 ? 'Spellbook' : 'Spheres'}>
+            {spheres.length > 0 && (
+              <div className="sh-chips">
+                {spheres.map(([name, access]) => (
+                  <Chip key={name} label={name} hint={String(access)} />
+                ))}
+              </div>
+            )}
+            {book.length > 0 && (
+              <div className="sh-chips">
+                {book.map((s) => (
+                  <Chip key={s.id} label={s.name} hint={s.level ? `level ${s.level}` : undefined} onOpen={openSpell(s.matchedSpellID)} />
+                ))}
+              </div>
+            )}
+          </Panel>
+        )}
+
+        {(psionicist || wild) && (
+          <Panel title={psionicist ? 'Psionics' : 'Wild talent'} note={psionicist && pspTotal !== null ? `${Math.max(0, c.psionics?.pspCurrent ?? pspTotal)} of ${pspTotal} PSPs` : wild ? `${Math.max(0, wild.pspCurrent ?? wild.psionicStrengthPoints)} of ${wild.psionicStrengthPoints} PSPs` : undefined}>
+            {(c.psionics?.disciplines ?? []).length > 0 && <p className="sh-label">{c.psionics!.disciplines!.join(' · ')}</p>}
+            <div className="sh-chips">
+              {known.map((k) => (
+                <Chip key={k.id} label={k.name} hint={k.enhanced ? '✦ enhanced' : powerHint(k.name)} onOpen={powerOpen(k.name)} />
+              ))}
+              {modes.map((m) => (
+                <Chip key={m} label={m} hint="defense mode" onOpen={powerOpen(m)} />
+              ))}
+            </div>
+            {psionicist && wild && <p className="sh-label">Wild talent</p>}
+            {wild && (
+              <div className="sh-chips">
+                {wild.powers.filter(Boolean).map((name) => (
+                  <Chip key={name} label={name} hint={powerHint(name)} onOpen={powerOpen(name)} />
+                ))}
+              </div>
+            )}
+          </Panel>
+        )}
+
+        {shared.showEquipment && (magicItems.length > 0 || gear.length > 0 || coins.length > 0) && (
+          <Panel title="Carried" note={coins.join(' · ') || undefined}>
+            {magicItems.length > 0 && (
+              <>
+                <p className="sh-label">Magic items</p>
+                <div className="sh-chips">
+                  {magicItems.map((i) => (
+                    <Chip key={i.id} label={i.name} hint={i.quantity > 1 ? `×${i.quantity}` : undefined} />
+                  ))}
+                </div>
+              </>
+            )}
+            {gear.length > 0 && <p className="sh-text">{gear.join(', ')}</p>}
+          </Panel>
+        )}
+
+        {(looks.length > 0 || stories.length > 0) && (
+          <Panel title="Story" wide>
+            {looks.length > 0 && (
+              <dl className="sh-facts">
+                {looks.map(([k, v]) => (
+                  <div key={k}>
+                    <dt>{k}</dt>
+                    <dd>{v}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+            {stories.map(([k, v]) => (
+              <div key={k}>
+                <p className="sh-label">{k}</p>
+                <p className="sh-text">{v}</p>
+              </div>
+            ))}
+          </Panel>
+        )}
+      </div>
+
+      {proficiency && createPortal(<ProficiencyDetail proficiency={proficiency} onClose={() => setProficiency(null)} />, document.body)}
+      {power && createPortal(<PowerDetail power={power} edition={edition} onClose={() => setPower(null)} />, document.body)}
+      {spell && createPortal(<SpellDetail entry={spell} onClose={() => setSpell(null)} />, document.body)}
+    </>
+  )
+}
+
+export function SharedSheet() {
+  const { token = '' } = useParams()
+  const [state, setState] = useState<State>({ token, loaded: null, error: null, done: false })
+  const [attempt, setAttempt] = useState(0)
+
+  useEffect(() => {
+    let cancelled = false
+    void fetchShared(token).then(
+      (shared) => {
+        if (!cancelled) setState({ token, loaded: shared && { shared, character: sharedCharacter(shared, blankCharacter(null)) }, error: null, done: true })
+      },
+      (reason: unknown) => {
+        if (!cancelled) setState({ token, loaded: null, error: reason instanceof Error ? reason.message : String(reason), done: true })
+      },
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [token, attempt])
+
+  const current = state.token === token && state.done ? state : null
+  const name = current?.loaded?.character.name
+
+  // Ficha por link não é para buscador; o nome do herói vai na aba.
+  useEffect(() => {
+    const meta = document.createElement('meta')
+    meta.name = 'robots'
+    meta.content = 'noindex, nofollow'
+    document.head.appendChild(meta)
+    const title = document.title
+    if (name) document.title = `${name} · THAC0berry`
+    return () => {
+      meta.remove()
+      document.title = title
+    }
+  }, [name])
+
+  return (
+    <div className="page page-wide">
+      <main className="forge-hero sh">
+        <div className="rv-bg" aria-hidden="true" />
+        <p className="forge-kicker sh-kicker">THAC0berry · A hero shared with you</p>
+        {!current && <p className="sh-message">Summoning the hero…</p>}
+        {current?.error && (
+          <p className="sh-message">
+            Could not open this sheet: {current.error}{' '}
+            <button
+              type="button"
+              className="mm-chip"
+              onClick={() => {
+                setState({ token, loaded: null, error: null, done: false })
+                setAttempt((n) => n + 1)
+              }}
+            >
+              Try again
+            </button>
+          </p>
+        )}
+        {current && !current.error && !current.loaded && <p className="sh-message">This link is no longer shared, or never was. Ask whoever sent it for a new one.</p>}
+        {current?.loaded && <Hero loaded={current.loaded} />}
+        <footer className="sh-footer">
+          {current?.loaded && <p>As of {new Date(current.loaded.shared.updatedAt).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })}</p>}
+          <Link className="rv-open sh-cta" to="/characters/forge">
+            Forge your own hero →
+          </Link>
+        </footer>
+      </main>
+    </div>
+  )
+}
