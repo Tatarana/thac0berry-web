@@ -15,6 +15,7 @@ quando o usuário pedir.
    `thac0berry-data` (aprovado). A ficha hoje mistura Score original com custo PSP revisado.
 4. Mapa de poderes psiônicos (o do Forge) na ficha ("Power map") e no compêndio ("List / Map", só consulta).
 5. Modo visualização na web otimizado para celular, principalmente a ficha do personagem (hoje muito ruim).
+6. Mecânica para comportar o **Wild Talent** (psiônico de quem não é Psionicist) e, depois, o kit **Untutored One**.
 
 ## Itens que lançam magias (power.uses), demais livros
 
