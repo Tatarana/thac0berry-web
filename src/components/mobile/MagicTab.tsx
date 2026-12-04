@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { loadData } from '../../data/load'
 import { damageText, shortCastingTime, type SpellIndexEntry } from '../../data/spells'
@@ -12,37 +12,12 @@ import { findWildPower, hasWildTalent } from '../../rules/wildTalent'
 import type { PlayerCharacter, SpellSheet } from '../../types/library'
 import { PowerDetail, type PsionicPower } from '../PowerDetail'
 import { SpellDetail } from '../SpellDetail'
+import { Block, Row } from './parts'
 
 // A aba Magic da consulta no celular: o que está memorizado no dia, o grimório
 // ou as esferas e os psiônicos. Só leitura; tocar num nome abre a descrição.
 
 const dayLabel = (s: SpellSheet) => s.title || new Date(s.date).toLocaleDateString('en-US', { dateStyle: 'medium' })
-
-function Block({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
-  return (
-    <section className="qv-block">
-      <h2>
-        {title}
-        {note && <span>{note}</span>}
-      </h2>
-      {children}
-    </section>
-  )
-}
-
-/** Uma linha de nome: botão quando há descrição para abrir. */
-function Row({ name, detail, side, spent = false, onOpen }: { name: string; detail?: string; side?: ReactNode; spent?: boolean; onOpen?: () => void }) {
-  const inside = (
-    <>
-      <span>
-        <span className="qv-name">{name}</span>
-        {detail && <small>{detail}</small>}
-      </span>
-      {side !== undefined && <em>{side}</em>}
-    </>
-  )
-  return <li className={spent ? 'qv-spent' : undefined}>{onOpen ? <button type="button" onClick={onOpen}>{inside}</button> : <div>{inside}</div>}</li>
-}
 
 export function MagicTab({ character: c, sheets }: { character: PlayerCharacter; sheets: SpellSheet[] }) {
   // O dia aberto; sem escolha, o mais recente (o último da lista).

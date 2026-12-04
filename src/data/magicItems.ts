@@ -1,5 +1,6 @@
 // Itens mágicos (schemas/magic-item.schema.json no thac0berry-data;
 // Models/MagicItem.swift e Store/MagicItemDatabase.swift no iPad).
+import { normalize } from '../lib/search'
 import { loadData } from './load'
 
 export interface MagicItemIndexEntry {
@@ -12,6 +13,10 @@ export interface MagicItemIndexEntry {
   /** Bônus de AC fixo do livro (`defenseBonus.acBonus`), quando há. */
   acBonus?: number
 }
+
+/** A entrada do compêndio de uma linha de item: pelo id do seletor ou, digitada à mão, pelo nome exato. */
+export const matchMagicItem = (index: MagicItemIndexEntry[], line: { name: string; matchedItemID?: string | null }) =>
+  index.find((e) => e.id === line.matchedItemID) ?? (line.name.trim() !== '' ? index.find((e) => normalize(e.name) === normalize(line.name)) : undefined) ?? null
 
 export interface SpellRef {
   id: string

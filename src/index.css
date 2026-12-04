@@ -14837,6 +14837,10 @@ button.sh-chip:hover {
   margin: 0;
 }
 
+.qv-pairs div:only-child {
+  grid-column: 1 / -1;
+}
+
 .qv-pairs dt {
   font-size: 0.65rem;
   letter-spacing: 0.08em;
@@ -15075,6 +15079,91 @@ button.sh-chip:hover {
   border-color: #f0c869;
   background: rgb(240 200 105 / 0.2);
   color: #ffe9b0;
+}
+
+.qv-actions {
+  display: flex;
+  gap: 16px;
+}
+
+.qv-kicker {
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #a08a64;
+}
+
+.qv-purse {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  text-align: center;
+}
+
+.qv-purse div {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 8px 2px;
+  border: 1px solid rgb(230 190 110 / 0.22);
+  border-radius: 10px;
+}
+
+.qv-purse dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-weight: 700;
+  color: #ffd987;
+}
+
+.qv-purse dt {
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  color: #a08a64;
+}
+
+.qv-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+  color: #ffe9b0;
+}
+
+.qv-table th,
+.qv-table td {
+  padding: 6px 4px;
+  border-bottom: 1px solid rgb(230 190 110 / 0.14);
+  text-align: center;
+}
+
+.qv-table th {
+  font-weight: 400;
+  text-transform: capitalize;
+  color: #a08a64;
+}
+
+.qv-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: #ead9b4;
+}
+
+.qv-more {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.qv-more button {
+  min-height: 48px;
+  border: 1px solid rgb(230 190 110 / 0.35);
+  border-radius: 12px;
+  background: rgb(0 0 0 / 0.26);
+  color: #ffe9b0;
+  font: 700 0.9rem var(--font-printed);
+  cursor: pointer;
 }
 
 .qv-level summary {

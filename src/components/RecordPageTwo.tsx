@@ -14,7 +14,6 @@ import {
   type CustomItemRow,
   type CustomItemVisibility,
 } from '../lib/customItems'
-import { normalize } from '../lib/search'
 import { acItemKind, bracersAC, bracersACFromName, currentPiece, isConcealed, lineACBonus, parsedRating, setArmorPieces, suggestedACBonus } from '../rules/armorClass'
 import { customSnapshot, emptyCustomItem, refreshCustomItems, sameID } from '../rules/customItems'
 import type { CustomMagicItemData } from '../types/library'
@@ -23,7 +22,7 @@ import { CustomItemEditor } from './CustomItemEditor'
 import { MagicItemDetail } from './MagicItemDetail'
 import { loadData } from '../data/load'
 import type { ArmorPiece, MundaneItem } from '../data/gear'
-import { loadMagicIndex, type MagicItemIndexEntry } from '../data/magicItems'
+import { loadMagicIndex, matchMagicItem, type MagicItemIndexEntry } from '../data/magicItems'
 import { leastFilledColumn } from '../rules/sheetEdits'
 import { CompendiumPicker } from './CompendiumPicker'
 import type { Edit } from './RecordSheet'
@@ -571,8 +570,6 @@ function QuantityList({
       cancelled = true
     }
   }, [isMagic, rows.length, index])
-  const entryOf = (item: QuantifiedItem) =>
-    index?.find((e) => e.id === item.matchedItemID) ?? (item.name.trim() !== '' ? index?.find((e) => normalize(e.name) === normalize(item.name)) : undefined) ?? null
 
   // Itens criados (2026-10-24): a linha guarda uma cópia; quem pode editar a
   // ficha a atualiza ao abrir, se o item mudou (decisão do usuário).
@@ -643,7 +640,7 @@ function QuantityList({
           {rows.map((item) => {
             const used = item.usedCount ?? 0
             const exhausted = item.quantity > 0 && used >= item.quantity
-            const entry = isMagic && !item.customItem ? entryOf(item) : null
+            const entry = isMagic && !item.customItem ? matchMagicItem(index ?? [], item) : null
             // Abre a descrição: a do item criado (a cópia da ficha, ou a do banco se já chegou) ou a do livro.
             const open = item.customItem ? () => setCustomDetail(item) : entry ? () => setDetail(entry) : null
             return (
