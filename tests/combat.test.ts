@@ -391,7 +391,8 @@ test('dados reais: CA, THAC0 e PV saem sozinhos para a grande maioria', () => {
     }
   }
   assert.ok(ok.ac / total > 0.95, `CA: ${ok.ac} de ${total}`)
-  assert.ok(ok.thac0 / total > 0.93, `THAC0: ${ok.thac0} de ${total}`)
+  // A tabela de Small Mammal no livro não tem coluna de THAC0 (24 variantes ficam em branco).
+  assert.ok(ok.thac0 / total > 0.92, `THAC0: ${ok.thac0} de ${total}`)
   assert.ok(ok.hp / total > 0.92, `PV: ${ok.hp} de ${total}`)
 })
 

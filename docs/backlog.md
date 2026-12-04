@@ -194,5 +194,8 @@ Pendências (decisão do usuário):
       compêndio de monstros (ou à mão), PV rolados, truques, limite de DV do Animal Friendship (avisa, não bloqueia).
       Campo `companions`, web primeiro (o iPad não o conhece: salvar a ficha no iPad o apaga).
     - A2. Companheiros na ficha compartilhada (migração no Supabase, com ok) e no PDF.
-10. Compêndio de monstros sem alguns animais comuns do Monstrous Manual (urso, leão, cavalo, raposa...): conferir a
-    extração no thac0berry-data (mudança de dados pede aprovação).
+10. ~~Compêndio de monstros sem alguns animais comuns (urso, leão, cavalo, raposa...)~~ Feito (v0.180.1, 2026-12-04):
+    os valores estavam numa tabela da página e o extrator as descartava; entraram 12 páginas (Bear, Great Cat, Horse,
+    Camel, Elephant e os grupos de mamíferos). A escolha de companheiro também busca pelos apelidos.
+    **Pendente:** outras ~110 páginas no mesmo formato (Dinosaur, Bird, Snake, Lizard, Spider, Beetle, Genie, Sprite,
+    Slaad, Modron...) seguem fora; entram se o usuário pedir.

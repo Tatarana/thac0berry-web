@@ -93,6 +93,8 @@ export const blankCompanion = (id: string, species: string, origin: CompanionOri
   hitPointsCurrent: 1,
 })
 
+const number = (text: string | undefined) => (text === undefined ? null : Number(text))
+
 /** Os números do compêndio copiados para a ficha, com os PV rolados. */
 export function companionFromMonster(id: string, monster: Monster, variant: MonsterVariant | undefined, origin: CompanionOrigin, random: Random = Math.random): Companion {
   const combat = variant?.combat ?? {}
@@ -105,7 +107,8 @@ export function companionFromMonster(id: string, monster: Monster, variant: Mons
     variant: several ? (variant?.name ?? null) : null,
     hitPointsMax: hp,
     hitPointsCurrent: hp,
-    armorClass: combat.armorClass?.value ?? null,
+    // "5/6" (leão: frente e flancos/traseira): entra a de frente; o jogador pode mudar.
+    armorClass: combat.armorClass?.value ?? number(/^(-?\d+)\s*\//.exec(combat.armorClass?.text ?? '')?.[1]),
     hitDice,
     hitDiceValue: hitDiceValue(hitDice),
     thac0: combat.thac0?.value ?? null,
