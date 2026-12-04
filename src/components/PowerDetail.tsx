@@ -1,3 +1,4 @@
+import { editionEffect, editionNames, editionPrerequisites, editionText, pspCostText, type PsionicEdition } from '../rules/psionicEditions'
 import { Field, PaperModal, TextBlock } from './DetailBits'
 import { ContentBlocks } from './RuleDetail'
 
@@ -21,25 +22,28 @@ export interface PsionicPower {
   sources: { book: string; page?: number | null }[]
 }
 
-export function PowerDetail({ power, onClose }: { power: PsionicPower; onClose: () => void }) {
-  const rolls = power.description.sections.powerScoreRollResults
+export function PowerDetail({ power, edition = 'original', onClose }: { power: PsionicPower; edition?: PsionicEdition; onClose: () => void }) {
+  const full = power.description.sections.effect
+  const effect = full && editionEffect(full, edition)
+  // Os resultados do power score são do CPsiH: na versão revisada só aparecem quando o poder não tem texto revisado.
+  const rolls = edition === 'original' || effect === full ? power.description.sections.powerScoreRollResults : null
+  const { range, areaOfEffect, prerequisites } = power.parameters
   return (
-    <PaperModal readable title={power.title} subtitle={`${power.discipline} · ${power.powerTier}`} onClose={onClose}>
+    <PaperModal readable title={power.title} subtitle={`${power.discipline} · ${power.powerTier} · ${editionNames[edition]}`} onClose={onClose}>
       <div className="detail-grid">
-        <Field label="Power Score" value={power.powerScore.raw} />
-        <Field label="PSP Cost (initial/maint.)" value={power.pspCost.summary} />
-        <Field label="MAC" value={power.tacticalCombat?.mac} />
-        <Field label="Range" value={power.parameters.range} />
+        {edition === 'original' ? <Field label="Power Score" value={power.powerScore.raw} /> : <Field label="MAC" value={power.tacticalCombat?.mac ?? '—'} />}
+        <Field label="PSP Cost (initial/maint.)" value={pspCostText(power, edition)} />
+        <Field label="Range" value={editionText(range, edition)} />
         <Field label="Preparation Time" value={power.parameters.preparationTime} />
-        <Field label="Area of Effect" value={power.parameters.areaOfEffect} />
-        <Field label="Prerequisites" value={power.parameters.prerequisites.join(', ')} />
+        <Field label="Area of Effect" value={editionText(areaOfEffect, edition)} />
+        <Field label="Prerequisites" value={editionPrerequisites(prerequisites, edition).join(', ')} />
         <Field label="Source" value={power.sources.map((source) => source.book).join(', ')} />
       </div>
       {/* O efeito traz títulos por livro e tabelas em markdown: mesmo leitor das regras. */}
-      {power.description.sections.effect && (
+      {effect && (
         <div className="detail-field">
           <span className="paper-label">Effect</span>
-          <ContentBlocks content={power.description.sections.effect} />
+          <ContentBlocks content={effect} />
         </div>
       )}
       {rolls && (

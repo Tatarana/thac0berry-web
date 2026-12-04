@@ -13,6 +13,7 @@
 //   do mestre).
 
 import type { PsionicPowerEntry, PsionicUse, Psionics } from '../types/library.ts'
+import { editionPrerequisites, type PsionicEdition } from './psionicEditions.ts'
 
 export const disciplines = ['Clairsentience', 'Psychokinesis', 'Psychometabolism', 'Psychoportation', 'Telepathy', 'Metapsionics'] as const
 
@@ -249,14 +250,17 @@ export interface PowerChoice {
   prerequisites: PowerPrerequisite[]
 }
 
-export function powerChoice(p: { id: string; title: string; discipline: string; powerTier: string; parameters: { prerequisites: string[] } }): PowerChoice {
+export function powerChoice(
+  p: { id: string; title: string; discipline: string; powerTier: string; parameters: { prerequisites: string[] } },
+  edition: PsionicEdition = 'original',
+): PowerChoice {
   return {
     id: p.id,
     title: p.title,
     key: powerKey(p.title),
     discipline: isDefenseMode(p.title) ? 'Defense' : p.discipline,
     science: p.powerTier === 'Science',
-    prerequisites: powerPrerequisites(p.parameters.prerequisites),
+    prerequisites: powerPrerequisites(editionPrerequisites(p.parameters.prerequisites, edition)),
   }
 }
 

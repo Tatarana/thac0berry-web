@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { GroupSection } from '../components/GroupSection'
+import { EditionChips } from '../components/EditionChips'
 import { PowerDetail, type PsionicPower } from '../components/PowerDetail'
 import { loadData } from '../data/load'
+import { pspCostText } from '../rules/psionicEditions'
 import { normalize } from '../lib/search'
 import { useGroupToggle } from '../lib/useGroupToggle'
+import { readEdition, rememberEdition } from '../lib/psionicEditionPreference'
 
 // Poderes psiônicos (schemas/psionic-power.schema.json; PsionicPowerCompendiumView
 // do iPad): filtro por categoria, busca por nome ou disciplina, grupos por
@@ -22,6 +25,7 @@ export function PsionicCompendium() {
   const [tier, setTier] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<PsionicPower | null>(null)
+  const [edition, setEdition] = useState(readEdition)
 
   useEffect(() => {
     loadData<PsionicPower[]>('psionic-powers.json')
@@ -66,6 +70,13 @@ export function PsionicCompendium() {
               ? `Could not load: ${error}`
               : 'Loading powers…'}
         </p>
+        <EditionChips
+          value={edition}
+          onChange={(v) => {
+            setEdition(v)
+            rememberEdition(v)
+          }}
+        />
         <input
           className="paper-search"
           type="search"
@@ -97,7 +108,7 @@ export function PsionicCompendium() {
                   <span className="kit-row-top">
                     <span className="spell-name">{power.title}</span>
                     <span className="spell-meta">
-                      {power.powerTier} · {power.pspCost.summary} PSP
+                      {power.powerTier} · {pspCostText(power, edition)} PSP
                     </span>
                   </span>
                   <span className="kit-summary">{power.description.briefSummary}</span>
@@ -107,7 +118,7 @@ export function PsionicCompendium() {
           </GroupSection>
         ))}
       </div>
-      {selected && <PowerDetail power={selected} onClose={() => setSelected(null)} />}
+      {selected && <PowerDetail power={selected} edition={edition} onClose={() => setSelected(null)} />}
     </div>
   )
 }
