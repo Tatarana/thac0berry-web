@@ -18,6 +18,15 @@ test('o que veio do link completa um personagem em branco', () => {
   assert.deepEqual(c.spellSheets[0].slotBoard.slots, [])
 })
 
+test('magias preparadas: as do catálogo guardam só o id; o nome vem do índice', () => {
+  const slot = (preparedSpellID: string, orderKey: number, isSpent = false) => ({ id: '', level: 1, caster: 'divine', preparedSpellID, preparedSpellName: null, isSpent, orderKey })
+  const sheet = { slotBoard: { slots: [slot('B', 1), slot('A', 2, true), slot('A', 3)] } } as unknown as SpellSheet
+  const groups = S.preparedSpells(sheet, (id) => ({ A: 'Bless', B: 'Command' })[id])
+  assert.deepEqual(groups[0].spells.map((s) => `${s.name} ${s.total}/${s.spent}`), ['Command 1/0', 'Bless 2/1'])
+  // índice ainda carregando: a linha existe, sem nome
+  assert.deepEqual(S.preparedSpells(sheet)[0].spells.map((s) => `${s.name} ${s.total}`), ['… 1', '… 2'])
+})
+
 test('magias preparadas: por círculo, repetidas contadas, as gastas à parte', () => {
   const slot = (preparedSpellName: string, level: number, isSpent = false, orderKey = 0) => ({ id: '', level, caster: 'arcane', preparedSpellName, isSpent, orderKey })
   const sheet = { slotBoard: { slots: [slot('Sleep', 1, true, 1), slot('Sleep', 1, false, 2), slot('Web', 2), slot('', 1)] } } as unknown as SpellSheet

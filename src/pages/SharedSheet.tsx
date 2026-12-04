@@ -118,7 +118,7 @@ function Hero({ loaded }: { loaded: Loaded }) {
   const weapons = (c.weapons ?? []).filter((w) => w.name)
   const skills = (c.proficiencies ?? []).filter((p) => p.name)
   const thieving = (c.thievingSkills ?? []).filter((s) => s.skill)
-  const prepared = preparedSpells(sheet)
+  const prepared = preparedSpells(sheet, (id) => spells.get(id)?.name)
   const book = [...(c.wizardSpellbook ?? [])].sort((a, b) => (a.level ?? 0) - (b.level ?? 0) || a.name.localeCompare(b.name))
   const spheres = Object.entries(c.sphereAccess ?? {})
   const edition = editionOf(c.psionics)
@@ -276,7 +276,7 @@ function Hero({ loaded }: { loaded: Loaded }) {
                 <div className="sh-chips">
                   {g.spells.map((s) => (
                     <Chip
-                      key={s.name}
+                      key={s.id ?? s.name}
                       label={s.name}
                       hint={[s.total > 1 ? `×${s.total}` : '', s.spent > 0 ? `${s.spent} cast` : ''].filter(Boolean).join(' · ') || undefined}
                       spent={s.spent === s.total}

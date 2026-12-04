@@ -24,7 +24,8 @@ quando o usuário pedir.
      acerto: corrigida.
    - ~~M2. Magic (magias, grimório, psiônicos)~~ **Feito (v0.178.0)**: aba Magic com o dia escolhido, memorizadas
      por círculo (gastas riscadas, espaços vazios), magias de itens, esferas, grimório por nível, psiônicos e Wild
-     Talent; tocar no nome abre a descrição.
+     Talent; tocar no nome abre a descrição. Corrigido em v0.178.1: magias memorizadas do catálogo (o slot guarda só
+     o id) não apareciam aqui nem na ficha compartilhada.
    - M3. Bag, More e a ficha compartilhada no celular.
    - M4. Ajustes nas outras telas (início, lista, compêndio, Forge).
 6. Mecânica para comportar o **Wild Talent** (psiônico de quem não é Psionicist) e, depois, o kit **Untutored One**.
