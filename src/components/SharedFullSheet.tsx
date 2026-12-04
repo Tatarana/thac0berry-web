@@ -2,6 +2,8 @@ import { useState } from 'react'
 import type { ServerSheet } from '../lib/useSpellSheets'
 import { allClasses, hasClass, isArcaneCasterAny, recordSheetPages } from '../rules/multiclass'
 import { gypsyKnownSpellsOnly } from '../rules/ravenloft'
+import { separateCompanions } from '../rules/companions'
+import { Companions } from './Companions'
 import type { PlayerCharacter } from '../types/library'
 import { PrintDialog } from './PrintDialog'
 import { PrintSheet, type PrintChoice } from './PrintSheet'
@@ -15,7 +17,7 @@ import { PageBeads } from './SheetBits'
 import { SpellSheetPage } from './SpellSheetPage'
 import { WizardSpellbook } from './WizardSpellbook'
 
-type Part = 'record' | 'spells' | 'psionics' | 'spellbook'
+type Part = 'record' | 'companions' | 'spells' | 'psionics' | 'spellbook'
 
 /**
  * A ficha oficial em páginas, para quem abriu o link: as mesmas telas do dono,
@@ -41,6 +43,7 @@ export function SharedFullSheet({
   const pages = recordPages.slice(0, recordSheetPages(c))
   const bookLabel = gypsyKnownSpellsOnly(c) ? 'Known Spells' : 'Spellbook'
   const parts: [Part, string][] = [['record', 'Character sheet']]
+  if (separateCompanions(c)) parts.push(['companions', 'Companions'])
   if (sheet) parts.push(['spells', 'Spell sheet'])
   if (hasClass(c, 'Psionicist')) parts.push(['psionics', 'Psionics'])
   if (isArcaneCasterAny(c)) parts.push(['spellbook', bookLabel])
@@ -69,6 +72,7 @@ export function SharedFullSheet({
           {page === 4 && <RecordPageFour character={c} />}
         </>
       )}
+      {part === 'companions' && <Companions c={c} />}
       {part === 'spells' && sheet && <SpellSheetPage sheet={sheet} characterName={c.name} classes={allClasses(c)} character={c} />}
       {part === 'psionics' && <PsionicsPanel c={c} campaignID={null} />}
       {part === 'spellbook' && <WizardSpellbook c={c} />}
@@ -77,6 +81,7 @@ export function SharedFullSheet({
         <PrintDialog
           sheets={sheet ? [sheet] : []}
           openSheetID={sheet?.id ?? null}
+          hasCompanions={separateCompanions(c)}
           hasPsionics={hasClass(c, 'Psionicist')}
           hasSpellbook={isArcaneCasterAny(c)}
           spellbookLabel={bookLabel}

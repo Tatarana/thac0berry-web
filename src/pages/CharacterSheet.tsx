@@ -24,7 +24,7 @@ import { PsionicsPanel } from '../components/PsionicsPanel'
 import { QuickView } from '../components/mobile/QuickView'
 import { PrintDialog } from '../components/PrintDialog'
 import { Companions } from '../components/Companions'
-import { showsCompanions } from '../rules/companions'
+import { separateCompanions, showsCompanions } from '../rules/companions'
 import { PrintSheet, type PrintChoice } from '../components/PrintSheet'
 import { SessionReport } from '../components/SessionReport'
 import { ShareDialog } from '../components/ShareDialog'
@@ -605,6 +605,7 @@ export function CharacterSheet() {
               <PrintDialog
                 sheets={sheets ?? []}
                 openSheetID={view === 'spells' && sheets && sheets.length > 0 ? sheets[openSheetDay(sheets) - 1].id : null}
+                hasCompanions={separateCompanions(character)}
                 hasPsionics={hasClass(character, 'Psionicist')}
                 hasSpellbook={isArcaneCasterAny(character)}
                 spellbookLabel={gypsyKnownSpellsOnly(character) ? 'Known Spells' : 'My Spellbook'}

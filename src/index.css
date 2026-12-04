@@ -6641,6 +6641,11 @@ button.slot-dot:hover {
   display: none;
 }
 
+/* Um companheiro não se parte entre duas folhas. */
+.print-root .companions .sheet-block {
+  break-inside: avoid;
+}
+
 /* ---- The Forge (character builder, B1) ---- */
 /* Galerias de raça/classe/kit: cartão escuro (Ember) virando botão. */
 
@@ -14555,6 +14560,22 @@ button.sh-chip:hover {
   color: #ffd27a;
 }
 
+.sh-sub {
+  display: block;
+  font-size: 0.74rem;
+  color: #b8a690;
+}
+
+.sh-creature {
+  padding: 0;
+  border: 0;
+  border-bottom: 1px dotted #ffd27a;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
 .sh-facts {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
@@ -14583,7 +14604,7 @@ button.sh-chip:hover {
   color: #b8a690;
 }
 
-.sh .sh-cta {
+.sh-footer .sh-cta {
   display: inline-flex;
   align-items: center;
   text-decoration: none;

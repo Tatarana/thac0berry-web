@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import type { ServerSheet } from '../lib/useSpellSheets'
 import { allClasses } from '../rules/multiclass'
+import { Companions } from './Companions'
 import { PsionicsPanel } from './PsionicsPanel'
 import { RecordPageFour } from './RecordPageFour'
 import { RecordPageThree } from './RecordPageThree'
@@ -19,6 +20,8 @@ import type { PlayerCharacter } from '../types/library'
 /** O que imprimir (PrintDialog). */
 export interface PrintChoice {
   record: boolean
+  /** Parte própria dos companheiros (druida e ranger). */
+  companions: boolean
   /** Folhas de magia (dias) escolhidas, na ordem das bolinhas. */
   sheets: ServerSheet[]
   psionics: boolean
@@ -153,6 +156,12 @@ export function PrintSheet({
             </section>
           )}
         </>
+      )}
+      {choice.companions && (
+        <section className="print-page print-flow">
+          <p className="rec-soft">{character.name}</p>
+          <Companions c={character} />
+        </section>
       )}
       {choice.sheets.map((sheet) => (
         <section key={sheet.id} className="print-page print-flow">

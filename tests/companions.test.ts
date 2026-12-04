@@ -53,3 +53,10 @@ test('CA com dois valores no livro ("5/6"): entra a de frente', () => {
   const lion = { id: 'great_cat', name: 'Great Cat', variants: [{ name: 'Common Lion', source: null, ecology: {}, combat: { armorClass: { text: '5/6', value: null } } }] } as unknown as Monster
   assert.equal(R.companionFromMonster('1', lion, lion.variants[0], 'friendship').armorClass, 5)
 })
+
+test('parte própria (aba, link, PDF): druida e ranger com companheiro; os outros têm na página 2', () => {
+  const one = { companions: [{ id: 'a' }] }
+  assert.equal(R.separateCompanions(hero('Druid', 1, one)), true)
+  assert.equal(R.separateCompanions(hero('Ranger', 1)), false)
+  assert.equal(R.separateCompanions(hero('Fighter', 1, one)), false)
+})

@@ -193,7 +193,9 @@ Pendências (decisão do usuário):
     - ~~A1. Ficha em papel e consulta no celular~~ **Feito (v0.180.0)**: aba Animal Companions (pata), animal do
       compêndio de monstros (ou à mão), PV rolados, truques, limite de DV do Animal Friendship (avisa, não bloqueia).
       Campo `companions`, web primeiro (o iPad não o conhece: salvar a ficha no iPad o apaga).
-    - A2. Companheiros na ficha compartilhada (migração no Supabase, com ok) e no PDF.
+    - ~~A2. Companheiros na ficha compartilhada e no PDF~~ **Feito (v0.181.0)**: quadro no link (computador e celular),
+      parte própria na ficha completa do link e opção "Animal Companions" no Imprimir / PDF (druida e ranger; nas outras
+      classes vão na página 2). Migração `20261204222829` aplicada em produção.
 10. ~~Compêndio de monstros sem alguns animais comuns (urso, leão, cavalo, raposa...)~~ Feito (v0.180.1, 2026-12-04):
     os valores estavam numa tabela da página e o extrator as descartava; entraram 12 páginas (Bear, Great Cat, Horse,
     Camel, Elephant e os grupos de mamíferos). A escolha de companheiro também busca pelos apelidos.

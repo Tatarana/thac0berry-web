@@ -7,10 +7,11 @@ const dayLabel = (s: ServerSheet) => s.title || new Date(s.date).toLocaleDateStr
 
 // Janela de impressão: o que vai para o papel. A ficha vem marcada; das folhas
 // de magia, o dia aberto (ou o mais recente); psiônicos e grimório só quando o
-// personagem tem.
+// personagem tem. Os companheiros do druida e do ranger também vêm marcados.
 export function PrintDialog({
   sheets,
   openSheetID,
+  hasCompanions,
   hasPsionics,
   hasSpellbook,
   spellbookLabel,
@@ -19,6 +20,7 @@ export function PrintDialog({
 }: {
   sheets: ServerSheet[]
   openSheetID: string | null
+  hasCompanions: boolean
   hasPsionics: boolean
   hasSpellbook: boolean
   spellbookLabel: string
@@ -30,6 +32,7 @@ export function PrintDialog({
     const first = openSheetID ?? sheets[sheets.length - 1]?.id
     return new Set(first ? [first] : [])
   })
+  const [companions, setCompanions] = useState(true)
   const [psionics, setPsionics] = useState(false)
   const [spellbook, setSpellbook] = useState(false)
 
@@ -41,7 +44,8 @@ export function PrintDialog({
       return next
     })
   const chosenSheets = sheets.filter((s) => days.has(s.id))
-  const nothing = !record && chosenSheets.length === 0 && !psionics && !spellbook
+  const withCompanions = hasCompanions && companions
+  const nothing = !record && !withCompanions && chosenSheets.length === 0 && !psionics && !spellbook
 
   return (
     <PaperModal title="Print / PDF" subtitle="A4, one part per sheet" onClose={onClose}>
@@ -51,6 +55,13 @@ export function PrintDialog({
             <input type="checkbox" checked={record} onChange={(e) => setRecord(e.target.checked)} /> Character sheet
           </label>
         </li>
+        {hasCompanions && (
+          <li>
+            <label>
+              <input type="checkbox" checked={companions} onChange={(e) => setCompanions(e.target.checked)} /> Animal Companions
+            </label>
+          </li>
+        )}
         {sheets.length > 0 && (
           <li>
             <span className="paper-label">Spell Sheets</span>
@@ -80,7 +91,7 @@ export function PrintDialog({
           </li>
         )}
       </ul>
-      <button className="consequence-apply" disabled={nothing} onClick={() => onPrint({ record, sheets: chosenSheets, psionics, spellbook })}>
+      <button className="consequence-apply" disabled={nothing} onClick={() => onPrint({ record, companions: withCompanions, sheets: chosenSheets, psionics, spellbook })}>
         Print
       </button>
     </PaperModal>
