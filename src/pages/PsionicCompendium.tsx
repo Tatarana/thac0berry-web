@@ -3,8 +3,9 @@ import { Link } from 'react-router'
 import { GroupSection } from '../components/GroupSection'
 import { EditionChips } from '../components/EditionChips'
 import { PowerDetail, type PsionicPower } from '../components/PowerDetail'
+import { PsionicMap } from '../components/PsionicMap'
 import { loadData } from '../data/load'
-import { pspCostText } from '../rules/psionicEditions'
+import { pspCostText, type PsionicEdition } from '../rules/psionicEditions'
 import { normalize } from '../lib/search'
 import { useGroupToggle } from '../lib/useGroupToggle'
 import { readEdition, rememberEdition } from '../lib/psionicEditionPreference'
@@ -19,6 +20,18 @@ const tierRank = (tier: string) => {
   return index === -1 ? tierOrder.length : index
 }
 
+function ViewChips({ view, onChange, className = 'chip' }: { view: 'list' | 'map'; onChange: (view: 'list' | 'map') => void; className?: 'chip' | 'mm-chip' }) {
+  return (
+    <div className={className === 'chip' ? 'chip-row' : 'mm-chips'} role="group" aria-label="View">
+      {(['list', 'map'] as const).map((v) => (
+        <button key={v} type="button" className={view === v ? `${className} ${className}-on` : className} aria-pressed={view === v} onClick={() => onChange(v)}>
+          {v === 'list' ? 'List' : 'Map'}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 export function PsionicCompendium() {
   const [powers, setPowers] = useState<PsionicPower[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -26,6 +39,11 @@ export function PsionicCompendium() {
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<PsionicPower | null>(null)
   const [edition, setEdition] = useState(readEdition)
+  const [view, setView] = useState<'list' | 'map'>('list')
+  const chooseEdition = (v: PsionicEdition) => {
+    setEdition(v)
+    rememberEdition(v)
+  }
 
   useEffect(() => {
     loadData<PsionicPower[]>('psionic-powers.json')
@@ -56,6 +74,21 @@ export function PsionicCompendium() {
 
   const { isExpanded, toggle } = useGroupToggle(query.trim() !== '' || tier !== null)
 
+  if (view === 'map')
+    return (
+      <div className="mm-page">
+        <section className="forge-step forge-hero">
+          <div className="mm-window-top">
+            <Link to="/compendium" className="mm-chip">‹ Compendium</Link>
+            <ViewChips view={view} onChange={setView} className="mm-chip" />
+          </div>
+          <h1 className="forge-title mm-title">Psionic Powers</h1>
+          <p className="forge-sub">The Complete Psionics Handbook, The Will and the Way and Dragon Magazine, as a map. Psionic Enhancements are in the list only.</p>
+          <PsionicMap character={null} edition={edition} onEdition={chooseEdition} />
+        </section>
+      </div>
+    )
+
   return (
     <div className="paper-page">
       <div className="paper-sheet">
@@ -70,13 +103,8 @@ export function PsionicCompendium() {
               ? `Could not load: ${error}`
               : 'Loading powers…'}
         </p>
-        <EditionChips
-          value={edition}
-          onChange={(v) => {
-            setEdition(v)
-            rememberEdition(v)
-          }}
-        />
+        <ViewChips view={view} onChange={setView} />
+        <EditionChips value={edition} onChange={chooseEdition} />
         <input
           className="paper-search"
           type="search"

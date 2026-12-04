@@ -444,6 +444,8 @@ export interface Psionics {
   defenseModes?: string[]
   /** Registro de usos (PSPs gastos), para o XP sugerido do relatório da sessão. */
   uses?: PsionicUse[]
+  /** Versão dos poderes: original (CPsiH / Deck of Psionic Powers) ou revised (Skills & Powers); ausente = original. */
+  edition?: "original" | "revised" | null
 }
 
 export interface QuantifiedItem {

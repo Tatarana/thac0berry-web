@@ -17,7 +17,7 @@ const power = (title: string) => powers.find((p) => p.title === title)!
 test('versão ausente = original', () => {
   assert.equal(E.editionOf(null), 'original')
   assert.equal(E.editionOf({}), 'original')
-  assert.equal(E.editionOf({ edition: 'revised' } as E.PsionicsWithEdition), 'revised')
+  assert.equal(E.editionOf({ edition: 'revised' }), 'revised')
 })
 
 test('custos: os do Deck (original) e os revisados', () => {

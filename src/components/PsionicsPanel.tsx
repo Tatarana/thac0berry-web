@@ -8,8 +8,9 @@ import { abilityEffect, abilityStats } from '../rules/effects'
 import { classLevels, dualClassRestriction, isDualClass, isMultiClass, levelOf } from '../rules/multiclass'
 import { canonicalClass } from '../rules/rules'
 import { defenseModes, disciplines, emptyPsionics, powerCounts, powerScoreFor, progression, psionicXP, pspMax, pspMaximum, shortRange } from '../rules/psionics'
-import { editionNames, editionOf, editionText, initialPSP, pspCostText, type PsionicEdition, type PsionicsWithEdition } from '../rules/psionicEditions'
+import { editionNames, editionOf, editionText, initialPSP, pspCostText, type PsionicEdition } from '../rules/psionicEditions'
 import { EditionChips } from './EditionChips'
+import { PsionicMapWindow } from './PsionicMapWindow'
 import { primeRequisites } from '../rules/sessionReport'
 import { isoNow } from '../rules/spellSheets'
 import type { PlayerCharacter, Psionics, PsionicPowerEntry, PsionicUse } from '../types/library'
@@ -246,6 +247,7 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
   const useBlock = useRef<HTMLDivElement>(null)
   // Descrição de um poder da lista (o nome é link, como a magia memorizada na Spell Sheet).
   const [openPower, setOpenPower] = useState<PowerData | null>(null)
+  const [mapOpen, setMapOpen] = useState(false)
   const [usePower, setUsePower] = useState('')
   const [usePSP, setUsePSP] = useState(0)
   const [busy, setBusy] = useState(false)
@@ -342,7 +344,7 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
           <EditionChips
             value={edition}
             onChange={(v) => {
-              change((x) => void ((x as PsionicsWithEdition).edition = v))
+              change((x) => void (x.edition = v))
               // O custo já escolhido no "Use a Power" era da outra versão.
               setUsePower('')
               setUsePSP(0)
@@ -580,11 +582,16 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
         <p className={`rec-soft${over(counts.sciences, limits.sciences)}${over(counts.devotions, limits.devotions)}`}>
           {counts.sciences > limits.sciences || counts.devotions > limits.devotions ? 'More powers than Table 4 allows at this level. ' : ''}
         </p>
-        {edit && (
-          <button className="paper-link" disabled={!powers} onClick={() => setPicking(true)}>
-            + add power
+        <div className="psi-power-actions">
+          {edit && (
+            <button className="paper-link" disabled={!powers} onClick={() => setPicking(true)}>
+              + add power
+            </button>
+          )}
+          <button className="paper-link" onClick={() => setMapOpen(true)}>
+            ✦ power map
           </button>
-        )}
+        </div>
       </SheetBlock>
 
       <SheetBlock title="Defense Modes" trailing={`${(p.defenseModes ?? []).length} of ${limits.defenseModes} (do not count as powers)`}>
@@ -620,6 +627,7 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
         />
       )}
       {reportSession !== undefined && <PsionicReport c={c} sessionID={reportSession} onClose={() => setReportSession(undefined)} />}
+      {mapOpen && <PsionicMapWindow c={c} edit={edit} onClose={() => setMapOpen(false)} />}
       {openPower && createPortal(<PowerDetail power={openPower} edition={edition} onClose={() => setOpenPower(null)} />, document.body)}
     </div>
   )
