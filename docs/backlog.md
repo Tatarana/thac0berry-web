@@ -42,7 +42,7 @@ quando o usuário pedir.
    - ~~B. Vista "Full sheet" (páginas oficiais só leitura + PDF) e QR~~ **Feito (v0.176.0)**: `SharedFullSheet`
      (ficha, dia de magias mais recente, psiônicos, grimório e Imprimir / PDF) e `QrCode` na janela Share
      (`qrcode-generator`, aprovado); com o equipamento oculto, os itens que entram na CA aparecem como "Hidden item".
-   - C. Opcional: prévia no WhatsApp com rosto e nome (função pequena na AWS).
+   - C. Opcional, **adiado** (2026-12-04): prévia no WhatsApp com rosto e nome (função pequena na AWS).
 8. Investigar **Fate Link**: a ficha aceitou como Clairsentience, a base diz Telepathy (e também o marca na categoria
    Clairsentience). Mudança em `thac0berry-data` só com aprovação.
 
