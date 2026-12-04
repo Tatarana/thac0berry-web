@@ -8,7 +8,8 @@ quando o usuário pedir.
 1. ~~Wounds no PDF e PSPs ao subir de nível~~ **Feito (v0.166.0)**: Wounds vira faixa na largura toda (impressão e
    telas < 760px); ao mudar de nível, PSPs atuais e máximo à mão seguem a Tabela 5 (`followPSPLevel`), e há o link
    "use Table 5". Em v0.167.0 o aviso verde ("What Changes") também lista o máximo e os atuais que mudaram.
-2. Descrição de proficiência a um clique na ficha (o nome abre o detalhe do compêndio).
+2. ~~Descrição de proficiência a um clique na ficha~~ **Feito (v0.168.0)**: o nome na seção Proficiencies abre o
+   `ProficiencyDetail` (por id ou nome, `proficiencyInCompendium`); sem correspondência na base, fica texto.
 3. Poderes psiônicos Original (CPsiH / Deck) x Revised (Skills & Powers): seletor por personagem na aba Psionics
    (padrão Original, também nas fichas existentes), no compêndio e no Forge; campo opcional novo no schema do
    `thac0berry-data` (aprovado). A ficha hoje mistura Score original com custo PSP revisado.
