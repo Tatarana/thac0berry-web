@@ -27,12 +27,13 @@ import {
 } from './rules.ts'
 import { clearExceptionalIfDisqualified, isExceptionalValue, qualifiesForExceptionalStrength } from './exceptionalStrength.ts'
 import { levelOf, raiseExperienceToLevel } from './multiclass.ts'
-import { followPSPLevel } from './psionics.ts'
+import { followPSPLevel, pspMaximum, pspPerLevel } from './psionics.ts'
 
 export type ConsequenceKind = 'autoApplicable' | 'alreadyAutomatic'
 
 export interface ConsequenceItem {
-  id: RuleKey
+  /** Regra rastreada, ou o máximo de PSPs do psionicista (não é uma regra de tabela do rules-data). */
+  id: RuleKey | 'psionicStrength'
   label: string
   oldValue: RuleValue | null
   newValue: RuleValue | null
@@ -126,7 +127,8 @@ type Snapshot = Pick<
   | 'lastAppliedMultiClasses'
   | 'formerClasses'
   | 'lastAppliedFormerClasses'
->
+> &
+  Pick<Partial<PlayerCharacter>, 'psionics'>
 
 export function currentRuleContext(c: Snapshot): RuleContext {
   return { level: c.level, characterClass: c.characterClass, abilities: c.abilities, multiClasses: c.multiClasses ?? null, formerClasses: c.formerClasses ?? null }
@@ -168,7 +170,36 @@ export function hasPendingConsequences(c: Snapshot): boolean {
 
 export function pendingConsequences(c: Snapshot): ConsequenceItem[] {
   const old = lastAppliedRuleContext(c)
-  return old ? diffConsequences(old, currentRuleContext(c)) : []
+  if (!old) return []
+  const psp = psionicStrengthChange(c, old)
+  return [...diffConsequences(old, currentRuleContext(c)), ...(psp ? [psp] : [])]
+}
+
+/**
+ * Os PSPs que mudaram desde o retrato (Tabela 5): já mudam sozinhos (o máximo
+ * calculado pelo nível, o escrito à mão por followPSPLevel), aqui só se avisa.
+ */
+function psionicStrengthChange(c: Snapshot, old: RuleContext): ConsequenceItem | null {
+  const before = levelOf(old as Parameters<typeof levelOf>[0], 'Psionicist')
+  const after = levelOf(c, 'Psionicist')
+  if (before === null || after === null) return null
+  const p = c.psionics
+  const gain = pspPerLevel(c.abilities.wisdom)
+  const delta = gain === null ? 0 : (Math.max(1, after) - Math.max(1, before)) * gain
+  const typed = p?.pspMaxOverride ?? null
+  const newMax = typed ?? pspMaximum(after, c.abilities)
+  const oldMax = typed === null ? pspMaximum(before, old.abilities) : typed - delta
+  if (newMax === null || oldMax === null || newMax === oldMax) return null
+  const stored = p?.pspCurrent ?? null
+  const show = (max: number, current: number | null) => (current === null ? `${Math.max(0, max)}` : `${Math.max(0, max)} max · ${Math.max(0, current)} current`)
+  return {
+    id: 'psionicStrength',
+    label: 'Psionic Strength Points (CPsiH Table 5)',
+    oldValue: show(oldMax, stored === null ? null : stored - delta),
+    newValue: show(newMax, stored),
+    sourceRuleID: 'cpsih_ch01_advancement',
+    kind: 'alreadyAutomatic',
+  }
 }
 
 /** markConsequencesReviewed: o estado atual vira o novo retrato. */
