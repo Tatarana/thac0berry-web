@@ -84,3 +84,37 @@ test('+4 PSPs por nível, avisados no sinal de consequências', () => {
   const item = C.pendingConsequences(c).find((i) => i.id === 'wildStrength')!
   assert.deepEqual([item.oldValue, item.newValue], ['23', '31'])
 })
+
+test('passo a passo: o teste, os dados guardados e o que vai para o personagem', () => {
+  const base = W.newWildSession()
+  const ask = { chance: 10, automatic: false, all: powers }
+  assert.equal(W.wildProgress(base, ask).stage, 'chance')
+  assert.equal(W.wildProgress({ ...base, attempt: 11 }, ask).stage, 'failed')
+  // A cirurgia psíquica salva o 12; o 97 cobra o preço.
+  assert.equal(W.wildProgress({ ...base, attempt: 12, surgeon: true }, ask).stage, 'powers')
+  assert.match(W.wildProgress({ ...base, attempt: 97 }, ask).risk!, /Wisdom/)
+  const awake = { ...base, attempt: 5 }
+  assert.deepEqual(W.wildProgress(awake, ask).tasks, [{ kind: 'roll', table: 12 }])
+  assert.equal(W.wildGrant(awake, W.wildProgress(awake, ask)), null)
+  const done = { ...awake, events: [{ roll: 3 }] }
+  const grant = W.wildGrant(done, W.wildProgress(done, ask))!
+  assert.deepEqual(grant.powers, ['Danger Sense'])
+  assert.equal(grant.psionicStrengthPoints, W.wildPSP(grant.powers, powers, 'original'))
+  // Mudou o herói e a chance caiu: o mesmo dado passa a falhar, sem rolar de novo.
+  assert.equal(W.wildGrant(done, W.wildProgress(done, { ...ask, chance: 4 })), null)
+})
+
+test('passo a passo: escolha livre, repetido e Dark Sun sem teste', () => {
+  const session = { ...W.newWildSession(), events: [{ roll: 90 }, { pick: 'Danger Sense' }, { pick: 'Know Direction' }] }
+  const ask = { chance: 1, automatic: true, all: powers }
+  const first = W.wildProgress({ ...session, events: [{ roll: 90 }] }, ask)
+  assert.equal(first.tasks.length, 2)
+  const choices = W.wildChoices(first.tasks[0], powers as (W.WildPower & { sources: { book: string }[] })[], ['Danger Sense'])
+  assert.ok(choices.length > 20 && choices.every((p) => p.powerTier === 'Devotion' && p.title !== 'Danger Sense'))
+  const progress = W.wildProgress(session, ask)
+  assert.equal(progress.tasks.length, 0)
+  assert.deepEqual(progress.powers, ['Danger Sense', 'Know Direction'])
+  assert.equal(W.wildProgress({ ...session, events: [{ roll: 87 }, { roll: 3 }, { roll: 3 }] }, ask).log[2].text, 'Danger Sense (already known)')
+  assert.equal(W.parseRoll('00'), 100)
+  assert.equal(W.parseRoll('101'), null)
+})

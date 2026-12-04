@@ -17,10 +17,12 @@ import { ForgeSpellStep } from '../components/ForgeSpellStep'
 import { ForgeStartStep } from '../components/ForgeStartStep'
 import { ForgeThievingStep } from '../components/ForgeThievingStep'
 import { ForgeWeaponStep } from '../components/ForgeWeaponStep'
+import { ForgeWildStep } from '../components/ForgeWildStep'
 import { ForgeSettingsReminder } from '../components/ForgeParts'
 import { PageHeader } from '../components/PageHeader'
 import { readingStyle, useReadingIndex } from '../lib/readingScale'
 import { useReadingShortcuts } from '../lib/useReadableWindow'
+import { readEdition } from '../lib/psionicEditionPreference'
 import { artAttachment, portraitJPEG, uploadAttachment } from '../lib/attachments'
 import { blobToDataURL, clearForgeDraft, dataURLToFile, keepForgeDraft, readForgeDraft } from '../lib/forgeDraft'
 import { genderOf, heroImages } from '../lib/forgeImages'
@@ -36,6 +38,7 @@ import { matchRace } from '../rules/raceKit'
 import { canonicalClass } from '../rules/rules'
 import { spellCasting, type BookState } from '../rules/spellbook'
 import type { Training } from '../rules/thievingPoints'
+import { newWildSession, type WildSession } from '../rules/wildTalent'
 import type { PlayerCharacter } from '../types/library'
 
 // The Forge (docs/criacao-de-personagem.md): construtor guiado em etapas —
@@ -128,8 +131,11 @@ export function CharacterForge() {
   const [alignmentAnswers, setAlignmentAnswers] = useState<Lean[] | null>(resumed ? resumed.alignmentAnswers : [])
   const [sphereFor, setSphereFor] = useState<string | null>(resumed?.sphereFor ?? null)
 
+  // O teste opcional de wild talent (o que saiu nos dados): voltar à etapa não rola de novo.
+  const [wild, setWild] = useState<WildSession>(() => resumed?.wild ?? newWildSession(readEdition()))
+
   // Etapas extras depois das proficiências: poderes psiônicos (psionicista,
-  // também multiclasse) e magias (mago, bardo, clérigo, druida).
+  // também multiclasse) ou o teste de wild talent (todos os outros) e magias (mago, bardo, clérigo, druida).
   const psionic = hasClass(draft, 'Psionicist')
   const casting = spellCasting(draft)
   const caster = !!(casting.arcane || casting.divine)
@@ -137,7 +143,7 @@ export function CharacterForge() {
   const rogue = !!rogueClass(draft)
   const extras = [
     ...(rogue ? (['Thieving Skills'] as const) : []),
-    ...(psionic ? (['Psionic Powers'] as const) : []),
+    psionic ? ('Psionic Powers' as const) : ('Wild Talent' as const),
     ...(caster ? (['Spells'] as const) : []),
     'Description' as const,
   ]
@@ -179,6 +185,7 @@ export function CharacterForge() {
         thiefTraining,
         alignmentAnswers,
         sphereFor,
+        wild,
         portrait: jpeg ? await blobToDataURL(new Blob([jpeg as Uint8Array<ArrayBuffer>], { type: 'image/jpeg' })) : null,
       })
       if (!kept) throw new Error('this browser would not keep your hero during sign-in')
@@ -200,6 +207,7 @@ export function CharacterForge() {
       const final = structuredClone(draft)
       // Escolheu poderes ou magias e depois trocou de classe: não leva junto.
       if (!psionic) final.psionics = null
+      else final.wildTalent = null
       if (!casting.arcane) {
         final.wizardSpellbook = []
         final.wizardSchool = null
@@ -340,6 +348,19 @@ export function CharacterForge() {
           onFinish={nextAfter(step)}
           creating={creating}
           finishLabel={labelAfter(step)}
+        />
+      )}
+      {extra === 'Wild Talent' && (
+        <ForgeWildStep
+          draft={draft}
+          mutate={mutate}
+          settings={settings}
+          session={wild}
+          onSession={setWild}
+          stepNumber={step}
+          nextLabel={labelAfter(step) ?? 'Create character'}
+          onBack={() => setStep(step - 1)}
+          onNext={nextAfter(step)}
         />
       )}
       {extra === 'Spells' && (
