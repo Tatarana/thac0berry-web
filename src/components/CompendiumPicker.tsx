@@ -6,11 +6,12 @@ import { PaperModal } from './DetailBits'
 // Escolher um item do compêndio para uma linha da ficha (WeaponPickerSheet,
 // ProficiencyPickerSheet, MundaneItemPickerSheet e MagicItemPickerSheet do
 // iPad): busca por trecho do nome; escolher preenche a linha com os dados do
-// livro; o que não está no compêndio entra com o nome digitado.
+// livro; o que não está no compêndio entra com o nome digitado. Itens com
+// apelidos (monstros) também são achados por eles: "lion" traz Great Cat.
 
 const LIMIT = 150
 
-export function CompendiumPicker<T extends { id: string; name: string }>({
+export function CompendiumPicker<T extends { id: string; name: string; aliases?: string[] }>({
   title,
   load,
   hint,
@@ -40,7 +41,7 @@ export function CompendiumPicker<T extends { id: string; name: string }>({
   const typed = query.trim()
   const filtered = useMemo(() => {
     const target = normalize(typed)
-    return (items ?? []).filter((i) => target === '' || normalize(i.name).includes(target))
+    return (items ?? []).filter((i) => target === '' || [i.name, ...(i.aliases ?? [])].some((n) => normalize(n).includes(target)))
   }, [items, typed])
 
   return createPortal(

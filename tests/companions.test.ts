@@ -48,3 +48,8 @@ test('do compêndio: números copiados, variante no nome, "Nil" fora', () => {
   assert.equal(x.species, 'Bear — Black')
   assert.deepEqual([x.hitPointsMax, x.hitPointsCurrent, x.armorClass, x.thac0, x.hitDiceValue, x.specialDefenses, x.monsterID], [6, 6, 7, 17, 3, null, 'bear'])
 })
+
+test('CA com dois valores no livro ("5/6"): entra a de frente', () => {
+  const lion = { id: 'great_cat', name: 'Great Cat', variants: [{ name: 'Common Lion', source: null, ecology: {}, combat: { armorClass: { text: '5/6', value: null } } }] } as unknown as Monster
+  assert.equal(R.companionFromMonster('1', lion, lion.variants[0], 'friendship').armorClass, 5)
+})
