@@ -403,7 +403,7 @@ export function CharacterSheet() {
     return (
       <>
         {dialog}
-        <QuickView character={character} portraitURL={portrait} back={back} onPaper={() => setPaper(true)} onShare={mine ? () => setShareOpen(true) : undefined} />
+        <QuickView character={character} sheets={sheets ?? []} portraitURL={portrait} back={back} onPaper={() => setPaper(true)} onShare={mine ? () => setShareOpen(true) : undefined} />
         {shareOpen && mine && <ShareDialog characterID={mine.id} name={character.name} share={mine.share} onChange={(share) => setSharing({ ...mine, share })} onClose={() => setShareOpen(false)} />}
       </>
     )

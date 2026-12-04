@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { loadMagicIndex, type MagicItemIndexEntry } from '../data/magicItems'
-import { damageText, findSpellEntry, loadSpell, shortCastingTime, type Spell, type SpellIndexEntry } from '../data/spells'
+import { damageText, shortCastingTime, type SpellIndexEntry } from '../data/spells'
 import type { FavoriteSpells } from '../lib/favoriteSpells'
+import { useSheetSpells, type ResolvedSpell } from '../lib/useSheetSpells'
 import { normalize } from '../lib/search'
 import type { ServerSheet } from '../lib/useSpellSheets'
 import { casterLevel, classLabel, formerLabel, levelLabel } from '../rules/multiclass'
@@ -35,35 +36,6 @@ export type SheetEdit = (mutate: (s: ServerSheet) => void) => void
 function Counter({ count, exhausted, min = 0, label, onChange }: { count: number; exhausted: boolean; min?: number; label: string; onChange?: (n: number) => void }) {
   if (!onChange) return <TallyMarks count={count} exhausted={exhausted} />
   return <TallyBoard count={count} exhausted={exhausted} label={label} onChange={(n) => onChange(Math.max(min, n))} />
-}
-
-interface Resolved {
-  entry: SpellIndexEntry
-  spell: Spell | undefined
-}
-
-/** Carrega (do compêndio) as magias que a folha cita pelo id. */
-function useSpells(ids: string[]) {
-  const [spells, setSpells] = useState<Map<string, Resolved>>(new Map())
-  const key = ids.join('|')
-  useEffect(() => {
-    let cancelled = false
-    void Promise.all(
-      key
-        .split('|')
-        .filter(Boolean)
-        .map(async (id) => {
-          const entry = await findSpellEntry(id)
-          return entry ? ([id, { entry, spell: await loadSpell(entry) }] as const) : null
-        }),
-    ).then((pairs) => {
-      if (!cancelled) setSpells(new Map(pairs.filter((p): p is NonNullable<typeof p> => p !== null)))
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [key])
-  return spells
 }
 
 const casterOrder = ['arcane', 'divine'] as const
@@ -178,7 +150,7 @@ function CircleBlock({
   /** Slots de bônus de Sabedoria neste círculo (sacerdote); 0 para arcano. */
   bonus: number
   slots: SpellSlot[]
-  spells: Map<string, Resolved>
+  spells: Map<string, ResolvedSpell>
   casterLevel: number
   onOpen: (entry: SpellIndexEntry) => void
   /** Editando: abre o seletor de magia do slot. */
@@ -310,7 +282,7 @@ export function SpellSheetPage({
     for (const item of sheet.magicItems) for (const use of item.spells) if (use.matchedSpellID) set.add(use.matchedSpellID)
     return [...set].sort()
   }, [sheet])
-  const spells = useSpells(ids)
+  const spells = useSheetSpells(ids)
   // Itens mágicos: a descrição do compêndio (pelo id do seletor, ou pelo nome
   // exato se foi digitado), como em Magic Items na página 2 da ficha.
   const [magicIndex, setMagicIndex] = useState<MagicItemIndexEntry[] | null>(null)

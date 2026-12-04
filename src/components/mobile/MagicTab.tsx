@@ -1,0 +1,214 @@
+import { useEffect, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { loadData } from '../../data/load'
+import { damageText, shortCastingTime, type SpellIndexEntry } from '../../data/spells'
+import { useSheetSpells } from '../../lib/useSheetSpells'
+import { casterLevel, hasClass, levelOf } from '../../rules/multiclass'
+import { editionOf, pspCostText } from '../../rules/psionicEditions'
+import { powerScoreFor, psionicMaximum, pspMax, shortRange } from '../../rules/psionics'
+import { gypsyKnownSpellsOnly } from '../../rules/ravenloft'
+import { preparedSpells } from '../../rules/sharedCharacter'
+import { findWildPower, hasWildTalent } from '../../rules/wildTalent'
+import type { PlayerCharacter, SpellSheet } from '../../types/library'
+import { PowerDetail, type PsionicPower } from '../PowerDetail'
+import { SpellDetail } from '../SpellDetail'
+
+// A aba Magic da consulta no celular: o que está memorizado no dia, o grimório
+// ou as esferas e os psiônicos. Só leitura; tocar num nome abre a descrição.
+
+const dayLabel = (s: SpellSheet) => s.title || new Date(s.date).toLocaleDateString('en-US', { dateStyle: 'medium' })
+
+function Block({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
+  return (
+    <section className="qv-block">
+      <h2>
+        {title}
+        {note && <span>{note}</span>}
+      </h2>
+      {children}
+    </section>
+  )
+}
+
+/** Uma linha de nome: botão quando há descrição para abrir. */
+function Row({ name, detail, side, spent = false, onOpen }: { name: string; detail?: string; side?: ReactNode; spent?: boolean; onOpen?: () => void }) {
+  const inside = (
+    <>
+      <span>
+        <span className="qv-name">{name}</span>
+        {detail && <small>{detail}</small>}
+      </span>
+      {side !== undefined && <em>{side}</em>}
+    </>
+  )
+  return <li className={spent ? 'qv-spent' : undefined}>{onOpen ? <button type="button" onClick={onOpen}>{inside}</button> : <div>{inside}</div>}</li>
+}
+
+export function MagicTab({ character: c, sheets }: { character: PlayerCharacter; sheets: SpellSheet[] }) {
+  // O dia aberto; sem escolha, o mais recente (o último da lista).
+  const [dayID, setDayID] = useState<string | null>(null)
+  const sheet = sheets.find((s) => s.id === dayID) ?? sheets[sheets.length - 1]
+  const [openSpell, setOpenSpell] = useState<SpellIndexEntry | null>(null)
+  const [openPower, setOpenPower] = useState<PsionicPower | null>(null)
+  const [powers, setPowers] = useState<PsionicPower[]>([])
+  const psionicist = hasClass(c, 'Psionicist')
+  const wild = hasWildTalent(c.wildTalent) ? c.wildTalent : null
+
+  useEffect(() => {
+    if (psionicist || wild) void loadData<PsionicPower[]>('psionic-powers.json').then(setPowers)
+  }, [psionicist, wild])
+
+  const book = [...(c.wizardSpellbook ?? [])].sort((a, b) => (a.level ?? -1) - (b.level ?? -1) || a.name.localeCompare(b.name))
+  const ids = [
+    ...(sheet?.slotBoard.slots ?? []).map((s) => s.preparedSpellID),
+    ...(sheet?.entries ?? []).map((e) => e.matchedSpellID),
+    ...(sheet?.magicItems ?? []).flatMap((i) => i.spells.map((s) => s.matchedSpellID)),
+    ...book.map((s) => s.matchedSpellID),
+  ].filter((id): id is string => !!id)
+  const spells = useSheetSpells([...new Set(ids)].sort())
+  const open = (id: string | null | undefined) => {
+    const found = id ? spells.get(id) : undefined
+    return found ? () => setOpenSpell(found.entry) : undefined
+  }
+
+  const circles = preparedSpells(sheet)
+  const slots = sheet?.slotBoard.slots ?? []
+  const both = new Set(slots.map((s) => s.caster)).size > 1
+  const itemSpells = (sheet?.magicItems ?? []).filter((i) => i.spells.length > 0)
+  const logged = sheet?.entries ?? []
+  const spheres = Object.entries(c.sphereAccess ?? {})
+  const levels = [...new Set(book.map((s) => s.level ?? 0))]
+
+  const edition = editionOf(c.psionics)
+  const abilities = c.abilities as unknown as Record<string, number>
+  const total = psionicist ? pspMax(c.psionics, psionicMaximum(c, levelOf(c, 'Psionicist') ?? c.level)) : null
+  const known = c.psionics?.powers ?? []
+  const modes = c.psionics?.defenseModes ?? []
+  const powerRow = (key: string, name: string, extra?: string) => {
+    const found = findWildPower(name, powers)
+    const score = found && edition === 'original' ? powerScoreFor(found.powerScore, abilities) : null
+    const detail = [extra, found && `PSP ${pspCostText(found, edition) || '—'}`, found && `range ${shortRange(found.parameters.range)}`].filter(Boolean).join(' · ')
+    return <Row key={key} name={name} detail={detail || undefined} side={score ? `score ${score.value}` : undefined} onOpen={found ? () => setOpenPower(found) : undefined} />
+  }
+
+  return (
+    <>
+      {sheets.length > 1 && (
+        <div className="qv-days" role="group" aria-label="Game day">
+          {[...sheets].reverse().map((s) => (
+            <button key={s.id} type="button" className={s.id === sheet?.id ? 'qv-day qv-day-on' : 'qv-day'} aria-pressed={s.id === sheet?.id} onClick={() => setDayID(s.id)}>
+              {dayLabel(s)}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {sheet &&
+        circles.map((circle) => {
+          const inCircle = slots.filter((s) => s.level === circle.level && String(s.caster) === circle.caster)
+          const ready = circle.spells.reduce((sum, s) => sum + s.total - s.spent, 0)
+          const empty = inCircle.length - circle.spells.reduce((sum, s) => sum + s.total, 0)
+          const level = casterLevel(c, circle.caster === 'arcane' ? 'arcane' : 'divine')
+          return (
+            <Block
+              key={`${circle.caster}-${circle.level}`}
+              title={`${both ? (circle.caster === 'arcane' ? 'Wizard ' : 'Priest ') : ''}Level ${circle.level}`}
+              note={`${ready} of ${inCircle.length} ready`}
+            >
+              <ul className="qv-rows">
+                {circle.spells.map((s) => {
+                  const spell = s.id ? spells.get(s.id)?.spell : undefined
+                  const damage = spell?.damageDice ? damageText(spell.damageDice, level) : null
+                  const detail = [spell && `casting ${shortCastingTime(spell.castingTime)}`, damage, s.spent > 0 && (s.spent === s.total ? 'cast' : `${s.spent} of ${s.total} cast`)].filter(Boolean).join(' · ')
+                  return <Row key={s.name} name={s.name} detail={detail || undefined} side={s.total > 1 ? `×${s.total}` : undefined} spent={s.spent === s.total} onOpen={open(s.id)} />
+                })}
+              </ul>
+              {empty > 0 && <p className="qv-hint">{empty === 1 ? '1 empty slot' : `${empty} empty slots`}</p>}
+            </Block>
+          )
+        })}
+      {sheet && circles.length === 0 && (
+        <Block title="Memorized" note={dayLabel(sheet)}>
+          <p className="qv-hint">Nothing memorized on this day.</p>
+        </Block>
+      )}
+      {sheet && sheet.turnUndeadUsed > 0 && <p className="qv-hint">Turn Undead attempts this day: {sheet.turnUndeadUsed}</p>}
+
+      {itemSpells.length > 0 && (
+        <Block title="Item spells">
+          {itemSpells.map((item) => (
+            <div key={item.id}>
+              <p className="sh-label">{item.name || 'Unnamed item'}</p>
+              <ul className="qv-rows">
+                {item.spells.map((s) => (
+                  <Row key={s.id} name={s.spellName || '—'} detail={s.damageNote || undefined} side={`${Math.max(0, s.maxUses - s.usedCount)}/${s.maxUses}`} onOpen={open(s.matchedSpellID)} />
+                ))}
+              </ul>
+            </div>
+          ))}
+        </Block>
+      )}
+
+      {logged.length > 0 && (
+        <Block title="Additional spells">
+          <ul className="qv-rows">
+            {logged.map((e) => (
+              <Row key={e.id} name={e.displayName} detail={e.spellLevel != null ? `level ${e.spellLevel}` : undefined} side={`×${e.castCount}`} onOpen={open(e.matchedSpellID)} />
+            ))}
+          </ul>
+        </Block>
+      )}
+
+      {spheres.length > 0 && (
+        <Block title="Spheres">
+          <ul className="qv-rows">
+            {spheres.sort(([a], [b]) => a.localeCompare(b)).map(([name, access]) => (
+              <Row key={name} name={name} side={String(access)} />
+            ))}
+          </ul>
+        </Block>
+      )}
+
+      {book.length > 0 && (
+        <Block title={gypsyKnownSpellsOnly(c) ? 'Known spells' : 'Spellbook'} note={`${book.length}`}>
+          {levels.map((level) => (
+            <details key={level} className="qv-level">
+              <summary>
+                {level > 0 ? `Level ${level}` : level === 0 ? 'Cantrips' : 'Other'} <span>{book.filter((s) => (s.level ?? -1) === level).length}</span>
+              </summary>
+              <ul className="qv-rows">
+                {book
+                  .filter((s) => (s.level ?? -1) === level)
+                  .map((s) => (
+                    <Row key={s.id} name={s.name} onOpen={open(s.matchedSpellID)} />
+                  ))}
+              </ul>
+            </details>
+          ))}
+        </Block>
+      )}
+
+      {psionicist && (
+        <Block title="Psionics" note={total !== null ? `${Math.max(0, c.psionics?.pspCurrent ?? total)} of ${total} PSPs` : undefined}>
+          {(c.psionics?.disciplines ?? []).length > 0 && <p className="qv-hint">{c.psionics!.disciplines!.join(' · ')}</p>}
+          <ul className="qv-rows">{known.map((k) => powerRow(k.id, k.name, [k.discipline, k.tier, k.enhanced && '✦ enhanced'].filter(Boolean).join(' · ')))}</ul>
+          {modes.length > 0 && (
+            <>
+              <p className="sh-label">Defense modes</p>
+              <ul className="qv-rows">{modes.map((m) => powerRow(m, m))}</ul>
+            </>
+          )}
+        </Block>
+      )}
+
+      {wild && (
+        <Block title="Wild talent" note={`${Math.max(0, wild.pspCurrent ?? wild.psionicStrengthPoints)} of ${wild.psionicStrengthPoints} PSPs`}>
+          <ul className="qv-rows">{wild.powers.filter(Boolean).map((name) => powerRow(name, name))}</ul>
+        </Block>
+      )}
+
+      {openSpell && createPortal(<SpellDetail entry={openSpell} onClose={() => setOpenSpell(null)} />, document.body)}
+      {openPower && createPortal(<PowerDetail power={openPower} edition={edition} onClose={() => setOpenPower(null)} />, document.body)}
+    </>
+  )
+}
