@@ -421,6 +421,8 @@ export interface PsionicPowerEntry {
   discipline?: string | null
   /** Science ou Devotion. */
   tier?: string | null
+  /** Kit Untutored One: o wild talent repetiu este poder, que fica aprimorado — feito primeiro na web. */
+  enhanced?: boolean | null
 }
 
 export interface PsionicUse {

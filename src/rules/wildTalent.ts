@@ -6,7 +6,7 @@
 // para conjuradores arcanos e divinos, menos o druida, e para não humanos; em
 // campanha de Dark Sun o talento é automático.
 
-import type { PlayerCharacter, WildTalent } from '../types/library.ts'
+import type { PlayerCharacter, Psionics, WildTalent } from '../types/library.ts'
 import { allClasses } from './multiclass.ts'
 import { editionPrerequisites, initialPSP, pspCostText, type EditionSource, type PsionicEdition } from './psionicEditions.ts'
 import { powerKey, powerPrerequisites, psionicBook } from './psionics.ts'
@@ -311,13 +311,23 @@ export interface WildProgress {
   powers: string[]
   /** Os que vieram só como pré-requisito. */
   added: string[]
+  /** Untutored One: poderes já escolhidos que o talento repetiu (ficam "enhanced"). */
+  enhanced: string[]
+  /** Untutored One: o que passou do limite de três e se perdeu. */
+  discarded: string[]
   psp: number
 }
 
+/** Untutored One: no máximo três poderes novos pelo wild talent. */
+export const untutoredLimit = 3
+
 export const rollText = (n: number) => (n === 100 ? '00' : String(n).padStart(2, '0'))
 
-export function wildProgress(session: WildSession, { chance, automatic, all, owned = [] }: { chance: number; automatic: boolean; all: WildPower[]; owned?: string[] }): WildProgress {
-  const none = { tasks: [], log: [], powers: [], added: [], psp: 0 }
+export function wildProgress(
+  session: WildSession,
+  { chance, automatic, all, owned = [], untutored }: { chance: number; automatic: boolean; all: WildPower[]; owned?: string[]; untutored?: { chosen: string[] } },
+): WildProgress {
+  const none = { tasks: [], log: [], powers: [], added: [], enhanced: [], discarded: [], psp: 0 }
   let adjusted: number | null = null
   if (!automatic) {
     if (session.attempt === null) return { ...none, stage: 'chance', adjusted: null, risk: null }
@@ -326,29 +336,50 @@ export function wildProgress(session: WildSession, { chance, automatic, all, own
     if (!result.success) return { ...none, stage: 'failed', adjusted, risk: result.risk }
   }
   let tasks: WildTask[] = [{ kind: 'roll', table: 12 }]
-  const gained: string[] = []
   const log: WildProgress['log'] = []
+  const powers: string[] = []
+  const added: string[] = []
+  const enhanced: string[] = []
+  const discarded: string[] = []
+  const chosen = new Set((untutored?.chosen ?? []).map(powerKey))
+  const has = (list: string[], title: string) => list.some((x) => powerKey(x) === powerKey(title))
+  /** Soma um talento (com pré-requisitos) e diz o que anotar ao lado dele. */
+  const gain = (name: string): string => {
+    const title = findWildPower(name, all)?.title ?? name
+    const fresh = withPrerequisites([name], all, [...owned, ...(untutored?.chosen ?? []), ...powers])
+    const repeated = has([...owned, ...powers], title)
+    if (untutored) {
+      if (powers.length + fresh.powers.length > untutoredLimit) {
+        discarded.push(title)
+        return ' (more than three: discarded)'
+      }
+      // O talento ou um pré-requisito que repete um poder escolhido o aprimora.
+      for (const x of withPrerequisites([name], all).powers) if (chosen.has(powerKey(x)) && !has(enhanced, x)) enhanced.push(x)
+    }
+    powers.push(...fresh.powers)
+    // Pedido que antes veio como pré-requisito deixa de ser "de graça".
+    const asked = added.findIndex((x) => powerKey(x) === powerKey(title))
+    if (asked >= 0) added.splice(asked, 1)
+    added.push(...fresh.added)
+    if (untutored && chosen.has(powerKey(title))) return ' (already chosen: enhanced)'
+    return repeated ? ' (already known)' : ''
+  }
   for (const event of session.events) {
     const [task, ...rest] = tasks
     if ('roll' in event && task?.kind === 'roll') {
       const result = wildRoll(task.table, event.roll)
       tasks = [...result.tasks, ...rest]
       if (result.power) {
-        const title = findWildPower(result.power, all)?.title ?? result.power
-        const repeated = [...owned, ...withPrerequisites(gained, all, owned).powers].some((x) => powerKey(x) === powerKey(title))
-        gained.push(result.power)
-        log.push({ roll: event.roll, text: `${result.power}${repeated ? ' (already known)' : ''}` })
+        log.push({ roll: event.roll, text: `${result.power}${gain(result.power)}` })
       } else {
         log.push({ roll: event.roll, text: result.tasks.map((t) => (t.kind === 'roll' ? `roll on Table ${t.table}` : 'your choice')).join(', ') })
       }
     } else if ('pick' in event && task?.kind === 'choose') {
       tasks = rest
-      gained.push(event.pick)
-      log.push({ roll: null, text: `chose ${event.pick}` })
+      log.push({ roll: null, text: `chose ${event.pick}${gain(event.pick)}` })
     }
   }
-  const { powers, added } = withPrerequisites(gained, all, owned)
-  return { stage: 'powers', adjusted, risk: null, tasks, log, powers, added, psp: wildPSP(powers, all, session.edition) }
+  return { stage: 'powers', adjusted, risk: null, tasks, log, powers, added, enhanced, discarded, psp: wildPSP(powers, all, session.edition) }
 }
 
 /** Os poderes do CPsiH que servem a uma escolha livre, sem os que já se tem. */
@@ -368,9 +399,24 @@ export function wildChoices<T extends WildPower & { sources: { book: string }[] 
 
 export const wildChoiceText = (task: WildChoice) => `Choose any ${task.discipline ? `${task.discipline.toLowerCase()} ` : ''}${task.tiers.map((t) => t.toLowerCase()).join(' or ')}`
 
+export const wildFinished = (progress: WildProgress) => progress.stage === 'powers' && progress.tasks.length === 0
+
+/** Marca (sem desmarcar) os poderes escolhidos que o wild talent aprimorou. */
+export function markEnhanced(psi: Psionics, names: string[]): Psionics {
+  const keys = new Set(names.map(powerKey))
+  return { ...psi, powers: (psi.powers ?? []).map((p) => (keys.has(powerKey(p.name)) ? { ...p, enhanced: true } : p)) }
+}
+
+export function clearEnhanced(psi: Psionics): Psionics {
+  return { ...psi, powers: (psi.powers ?? []).map(({ enhanced: _gone, ...p }) => p) }
+}
+
+/** O Untutored One já rolou o wild talent (ganhou algo ou aprimorou algo). */
+export const untutoredRolled = (c: Pick<PlayerCharacter, 'wildTalent' | 'psionics'>) => hasWildTalent(c.wildTalent) || !!c.psionics?.powers?.some((p) => p.enhanced)
+
 /** O que vai para o personagem quando o teste termina com poderes; null enquanto falta algo. */
 export function wildGrant(session: WildSession, progress: WildProgress): WildTalent | null {
-  if (progress.stage !== 'powers' || progress.tasks.length > 0 || progress.powers.length === 0) return null
+  if (!wildFinished(progress) || progress.powers.length === 0) return null
   return { powers: progress.powers, psionicStrengthPoints: progress.psp, pspCurrent: null, edition: session.edition }
 }
 

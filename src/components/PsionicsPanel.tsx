@@ -7,7 +7,8 @@ import { supabase } from '../lib/supabase'
 import { abilityEffect, abilityStats } from '../rules/effects'
 import { classLevels, dualClassRestriction, isDualClass, isMultiClass, levelOf } from '../rules/multiclass'
 import { canonicalClass } from '../rules/rules'
-import { defenseModes, disciplines, emptyPsionics, powerCounts, powerScoreFor, progression, psionicXP, pspMax, pspMaximum, shortRange } from '../rules/psionics'
+import { defenseModes, disciplines, emptyPsionics, powerCounts, countedPowers, learnContext, powerScoreFor, progression, psionicMaximum, psionicXP, pspMax, shortRange, untutoredBonus } from '../rules/psionics'
+import { findWildPower } from '../rules/wildTalent'
 import { editionNames, editionOf, editionText, initialPSP, pspCostText, type PsionicEdition } from '../rules/psionicEditions'
 import { EditionChips } from './EditionChips'
 import { PsionicMapWindow } from './PsionicMapWindow'
@@ -238,6 +239,8 @@ function PsionicReport({ c, sessionID, onClose }: { c: PlayerCharacter; sessionI
   )
 }
 
+const enhancedRule = 'Enhanced (Untutored One): a successful power check has the Power Score effect, except on a roll of 1 or 2; rolling a 1 brings no ill effect.'
+
 // Sem `edit` (impressão): só leitura — valores, as disciplinas e modos escolhidos, sem botões.
 export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edit?: Edit; campaignID: string | null }) {
   const [powers, setPowers] = useState<PowerData[] | null>(null)
@@ -264,8 +267,11 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
   // Multiclasse: tudo pelo nível de Psionicist (a principal pode ser outra classe).
   const level = levelOf(c, 'Psionicist') ?? c.level
   const limits = progression(level)
-  const counts = powerCounts(known)
-  const calculated = pspMaximum(level, c.abilities)
+  const context = learnContext(c)
+  const wild = context.wild ?? []
+  const bonus = untutoredBonus(c)
+  const counts = powerCounts(countedPowers(p, context))
+  const calculated = psionicMaximum(c, level)
   const stored = pspMax(p, calculated)
   const max = stored === null ? null : Math.max(0, stored)
   const current = Math.max(0, p.pspCurrent ?? max ?? 0)
@@ -305,10 +311,18 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
     change((x) => void (x.powers = [...(x.powers ?? []), entry]))
   }
 
-  const costOf = (name: string) => {
+  const dataOf = (name: string) => {
     const entry = known.find((k) => k.name === name)
-    const data = powers?.find((d) => d.id === entry?.powerID)
+    return powers?.find((d) => d.id === entry?.powerID) ?? (powers ? findWildPower(name, powers) : undefined)
+  }
+  const costOf = (name: string) => {
+    const data = dataOf(name)
     return data ? initialPSP(data, edition) : 0
+  }
+  const use = (name: string) => {
+    setUsePower(name)
+    setUsePSP(costOf(name))
+    useBlock.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }
 
   async function registerUse() {
@@ -375,7 +389,9 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
                 ? 'Table 5 covers ability scores 15–18 only: write the maximum by hand.'
                 : p.pspMaxOverride != null
                   ? `by hand (Table 5 gives ${calculated})`
-                  : 'from Table 5'}
+                  : bonus > 0
+                    ? `from Table 5, plus ${bonus} from the wild talent`
+                    : 'from Table 5'}
             </span>
             {edit && calculated !== null && p.pspMaxOverride != null && (
               <button className="paper-link" onClick={() => change((x) => void (x.pspMaxOverride = null))}>
@@ -416,7 +432,7 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
             <InkPicker
               value={usePower}
               label="Power used"
-              options={[{ value: '', label: 'choose a power…' }, ...known.map((k) => ({ value: k.name, label: k.name, hint: k.tier ?? undefined }))]}
+              options={[{ value: '', label: 'choose a power…' }, ...known.map((k) => ({ value: k.name, label: k.name, hint: k.tier ?? undefined })), ...wild.filter(Boolean).map((name) => ({ value: name, label: name, hint: 'wild talent' }))]}
               onChange={(v) => {
                 setUsePower(v)
                 setUsePSP(costOf(v))
@@ -543,6 +559,11 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
                             </span>
                             {/* A seção já diz o tipo; só o que não é ciência nem devoção (ex.: Psionic Enhancement) aparece. */}
                             {k.tier && k.tier !== 'Science' && k.tier !== 'Devotion' && <span className="rec-soft"> {k.tier}</span>}
+                            {k.enhanced && (
+                              <span className="psi-enhanced" title={enhancedRule}>
+                                ✦ enhanced
+                              </span>
+                            )}
                           </td>
                           <td className="psi-col-score" title={score ? `${score.label} (${data?.powerScore.raw})` : (data?.tacticalCombat?.mac ?? undefined)}>
                             {edition === 'revised' ? (data?.tacticalCombat?.mac.replace(/\s*\(.*\)$/, '') ?? '—') : score ? score.value : '—'}
@@ -557,11 +578,7 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
                                 className="paper-link"
                                 title="Use this power (fills in Use a Power)"
                                 aria-label={`Use ${k.name}`}
-                                onClick={() => {
-                                  setUsePower(k.name)
-                                  setUsePSP(costOf(k.name))
-                                  useBlock.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-                                }}
+                                onClick={() => use(k.name)}
                               >
                                 ⚡
                               </button>
@@ -579,6 +596,49 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
             </section>
           )
         })}
+        {known.some((k) => k.enhanced) && <p className="rec-soft psi-note">✦ {enhancedRule}</p>}
+        {wild.filter(Boolean).length > 0 && (
+          <section className="psi-tier-section">
+            <h4 className="psi-tier-title">
+              Wild Talent
+              <span className="psi-tier-count">outside the limits</span>
+            </h4>
+            <table className="psi-power-table">
+              <tbody>
+                {wild.filter(Boolean).map((name) => {
+                  const data = dataOf(name)
+                  const score = data && edition === 'original' ? powerScoreFor(data.powerScore, c.abilities as unknown as Record<string, number>) : null
+                  const range = data ? editionText(data.parameters.range, edition) : ''
+                  return (
+                    <tr key={name}>
+                      <td className="psi-col-name">
+                        {data ? (
+                          <button className="memorized-link rec-value" title="Read the power description" onClick={() => setOpenPower(data)}>
+                            {name}
+                          </button>
+                        ) : (
+                          <span className="rec-value">{name}</span>
+                        )}
+                      </td>
+                      <td className="psi-col-score">{edition === 'revised' ? (data?.tacticalCombat?.mac.replace(/\s*\(.*\)$/, '') ?? '—') : score ? score.value : '—'}</td>
+                      <td className="psi-col-psp">{data ? pspCostText(data, edition) : '—'}</td>
+                      <td className="psi-col-range" title={range || undefined}>
+                        {range ? shortRange(range) : '—'}
+                      </td>
+                      {edit && (
+                        <td className="psi-col-actions">
+                          <button className="paper-link" title="Use this power (fills in Use a Power)" aria-label={`Use ${name}`} onClick={() => use(name)}>
+                            ⚡
+                          </button>
+                        </td>
+                      )}
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </section>
+        )}
         <p className={`rec-soft${over(counts.sciences, limits.sciences)}${over(counts.devotions, limits.devotions)}`}>
           {counts.sciences > limits.sciences || counts.devotions > limits.devotions ? 'More powers than Table 4 allows at this level. ' : ''}
         </p>
@@ -594,7 +654,7 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
         </div>
       </SheetBlock>
 
-      <SheetBlock title="Defense Modes" trailing={`${(p.defenseModes ?? []).length} of ${limits.defenseModes} (do not count as powers)`}>
+      <SheetBlock title="Defense Modes" trailing={context.untutored ? `${(p.defenseModes ?? []).length} learned · each takes a Telepathy slot (Untutored One)` : `${(p.defenseModes ?? []).length} of ${limits.defenseModes} (do not count as powers)`}>
         <div className="chip-row">
           {edit
             ? defenseModes.map((m) => (
@@ -609,7 +669,7 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
               ))}
           {!edit && (p.defenseModes ?? []).length === 0 && <span className="rec-soft">—</span>}
         </div>
-        {(p.defenseModes ?? []).length > limits.defenseModes && <p className="paper-soft psi-over">More defense modes than Table 4 allows at this level.</p>}
+        {!context.untutored && (p.defenseModes ?? []).length > limits.defenseModes && <p className="paper-soft psi-over">More defense modes than Table 4 allows at this level.</p>}
       </SheetBlock>
 
       {picking && powers && (

@@ -27,8 +27,10 @@ quando o usuário pedir.
      Psionicist (`ForgeWildStep`), depois do equipamento e das perícias de ladrão: pode seguir sem tentar; o que saiu
      nos dados fica guardado (voltar não rola de novo); o teste passo a passo agora é o mesmo da ficha
      (`wildProgress`). Os +4 PSPs por nível valem dos níveis ganhos depois do teste.
-   - C. Kit Untutored One: Psionicist com um wild talent aleatório (máx. 3 poderes, fora dos limites), PSPs somados
-     aos dele, poder repetido vira "enhanced", modos de defesa ocupam vaga de devoção.
+   - ~~C. Kit Untutored One~~ **Feito (v0.174.0)**: wild talent ao acaso (sem teste de chance), no máximo 3 poderes
+     fora dos limites, PSPs somados ao poço psiônico (+4 por nível, junto com a Tabela 5); poder (ou pré-requisito) já
+     escolhido vira "enhanced" (campo `enhanced` em `PsionicPowerEntry`); modos de defesa ocupam vaga de Telepatia.
+     No Forge a etapa "The Wild Gift" vem depois dos poderes e é obrigatória; na ficha, "roll the wild talent".
    - Depois, como opção: tabelas revisadas de wild talent do *Will and the Way* (o texto minerado precisa de limpeza).
 
 ## Itens que lançam magias (power.uses), demais livros
