@@ -1993,6 +1993,21 @@ a.shield-combatant-row:hover {
   .rec-combat {
     grid-template-columns: auto 1fr;
   }
+
+  /* Com 2 colunas os Wounds sobrariam sozinhos numa linha (um "buraco"): vão
+     na largura toda, com os ferimentos lado a lado. */
+  .rec-combat .rec-wounds {
+    grid-column: 1 / -1;
+  }
+
+  .rec-combat .rec-wounds-box {
+    flex: 1;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    column-gap: 14px;
+    min-height: 36px;
+  }
 }
 
 /* Modificadores */
@@ -6584,6 +6599,21 @@ button.slot-dot:hover {
    o de "width < 760px" vale, os de "< 560px" não), em qualquer tela. */
 .print-root .rec-combat {
   grid-template-columns: auto 1fr;
+}
+
+.print-root .rec-combat .rec-wounds {
+  grid-column: 1 / -1;
+}
+
+.print-root .rec-combat .rec-wounds-box {
+  width: auto;
+  flex: 1;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  column-gap: 14px;
+  min-height: 36px;
+  max-height: none;
 }
 
 .print-root .rec-lines-4 {

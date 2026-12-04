@@ -26,7 +26,8 @@ import {
   type RuleValue,
 } from './rules.ts'
 import { clearExceptionalIfDisqualified, isExceptionalValue, qualifiesForExceptionalStrength } from './exceptionalStrength.ts'
-import { raiseExperienceToLevel } from './multiclass.ts'
+import { levelOf, raiseExperienceToLevel } from './multiclass.ts'
+import { followPSPLevel } from './psionics.ts'
 
 export type ConsequenceKind = 'autoApplicable' | 'alreadyAutomatic'
 
@@ -249,16 +250,24 @@ export function setMultiClasses(c: PlayerCharacter, multiClasses: ClassLevel[]) 
   if (!current || /^d\d+(\/d\d+)*$/.test(current)) c.combat = { ...(c.combat ?? {}), hitDiceType: dice }
 }
 
+/** Muda um nível e leva junto os PSPs gravados do psionicista (followPSPLevel). */
+function keepingPSP(c: PlayerCharacter, change: () => void) {
+  const before = levelOf(c, 'Psionicist')
+  change()
+  const after = levelOf(c, 'Psionicist')
+  if (c.psionics && before !== null && after !== null) c.psionics = followPSPLevel(c.psionics, before, after, c.abilities.wisdom)
+}
+
 /** Multiclasse: muda o nível de uma das outras classes. */
 export function setMultiClassLevel(c: PlayerCharacter, index: number, level: number) {
   const list = (c.multiClasses ?? []).map((k, i) => (i === index ? { ...k, level } : { ...k }))
-  setMultiClasses(c, list)
+  keepingPSP(c, () => setMultiClasses(c, list))
 }
 
 /** Mudar o nível (onChange de `level` no cabeçalho do iPad). */
 export function setLevel(c: PlayerCharacter, level: number) {
   ensureConsequenceSnapshot(c)
-  c.level = level
+  keepingPSP(c, () => void (c.level = level))
   // XP abaixo do nível novo vira o XP base dele (pedido do usuário, 2026-10-25).
   raiseExperienceToLevel(c)
   refreshXPNeeded(c)

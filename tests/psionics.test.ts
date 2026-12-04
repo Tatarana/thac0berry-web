@@ -41,3 +41,17 @@ test('custos, contagem e XP', () => {
   assert.deepEqual(P.powerCounts([{ id: 'a', name: 'X', tier: 'Science' }, { id: 'b', name: 'Y', tier: 'Devotion' }, { id: 'c', name: 'Z' }]), { sciences: 1, devotions: 2 })
   assert.deepEqual(P.psionicXP([{ psp: 8 }, { psp: 4 }]), { psp: 12, xp: 120 })
 })
+
+test('mudar de nível leva os PSPs gravados (atuais e máximo à mão)', () => {
+  // Wis 17: 12 PSPs por nível.
+  assert.equal(P.pspPerLevel(17), 12)
+  assert.equal(P.pspPerLevel(14), null)
+  const p = { pspMaxOverride: 40, pspCurrent: 10 }
+  assert.deepEqual(P.followPSPLevel(p, 2, 3, 17), { pspMaxOverride: 52, pspCurrent: 22 })
+  // O campo Level grava a cada tecla: de 9 para 10 passa por 1, sem perder nada.
+  assert.deepEqual(P.followPSPLevel(P.followPSPLevel(p, 9, 1, 17), 1, 10, 17), { pspMaxOverride: 52, pspCurrent: 22 })
+  // Nada gravado: continua calculado e cheio.
+  assert.deepEqual(P.followPSPLevel({ pspCurrent: null }, 1, 5, 17), { pspCurrent: null, pspMaxOverride: undefined })
+  // Sabedoria fora da tabela: não mexe.
+  assert.deepEqual(P.followPSPLevel(p, 2, 3, 14), p)
+})

@@ -3,6 +3,18 @@
 Ideias e pendências aprovadas para depois. Cada item vira uma entrega própria
 quando o usuário pedir.
 
+## Pedidos de 2026-12-04 (aprovados, uma entrega por vez)
+
+1. ~~Wounds no PDF e PSPs ao subir de nível~~ **Feito (v0.166.0)**: Wounds vira faixa na largura toda (impressão e
+   telas < 760px); ao mudar de nível, PSPs atuais e máximo à mão seguem a Tabela 5 (`followPSPLevel`), e há o link
+   "use Table 5".
+2. Descrição de proficiência a um clique na ficha (o nome abre o detalhe do compêndio).
+3. Poderes psiônicos Original (CPsiH / Deck) x Revised (Skills & Powers): seletor por personagem na aba Psionics
+   (padrão Original, também nas fichas existentes), no compêndio e no Forge; campo opcional novo no schema do
+   `thac0berry-data` (aprovado). A ficha hoje mistura Score original com custo PSP revisado.
+4. Mapa de poderes psiônicos (o do Forge) na ficha ("Power map") e no compêndio ("List / Map", só consulta).
+5. Modo visualização na web otimizado para celular, principalmente a ficha do personagem (hoje muito ruim).
+
 ## Itens que lançam magias (power.uses), demais livros
 
 Feito (2026-10-24): `power.uses` nos itens do DMG (Rods/Staves/Wands, anéis e
