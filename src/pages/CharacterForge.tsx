@@ -32,13 +32,14 @@ import { applyAutomatic, applyClassTables, markConsequencesReviewed, pendingCons
 import type { Lean } from '../rules/alignment'
 import { emptyMarket, type MarketState } from '../rules/market'
 import { hasClass, rogueClass } from '../rules/multiclass'
+import { isUntutored } from '../rules/psionics'
 import { defaultForgeSettings } from '../rules/campaignFilter'
 import { needsExceptionalRoll, rollExceptionalStrength } from '../rules/exceptionalStrength'
 import { matchRace } from '../rules/raceKit'
 import { canonicalClass } from '../rules/rules'
 import { spellCasting, type BookState } from '../rules/spellbook'
 import type { Training } from '../rules/thievingPoints'
-import { newWildSession, type WildSession } from '../rules/wildTalent'
+import { clearEnhanced, newWildSession, type WildSession } from '../rules/wildTalent'
 import type { PlayerCharacter } from '../types/library'
 
 // The Forge (docs/criacao-de-personagem.md): construtor guiado em etapas —
@@ -137,13 +138,16 @@ export function CharacterForge() {
   // Etapas extras depois das proficiências: poderes psiônicos (psionicista,
   // também multiclasse) ou o teste de wild talent (todos os outros) e magias (mago, bardo, clérigo, druida).
   const psionic = hasClass(draft, 'Psionicist')
+  // O Untutored One escolhe os poderes e depois ganha um wild talent.
+  const untutored = isUntutored(draft)
   const casting = spellCasting(draft)
   const caster = !!(casting.arcane || casting.divine)
   // Perícias de ladrão (ladrão, bardo, ninja, gypsy; também multiclasse) vêm primeiro.
   const rogue = !!rogueClass(draft)
   const extras = [
     ...(rogue ? (['Thieving Skills'] as const) : []),
-    psionic ? ('Psionic Powers' as const) : ('Wild Talent' as const),
+    ...(psionic ? (['Psionic Powers'] as const) : []),
+    ...(!psionic || untutored ? (['Wild Talent'] as const) : []),
     ...(caster ? (['Spells'] as const) : []),
     'Description' as const,
   ]
@@ -207,7 +211,10 @@ export function CharacterForge() {
       const final = structuredClone(draft)
       // Escolheu poderes ou magias e depois trocou de classe: não leva junto.
       if (!psionic) final.psionics = null
-      else final.wildTalent = null
+      else if (!untutored) {
+        final.wildTalent = null
+        if (final.psionics) final.psionics = clearEnhanced(final.psionics)
+      }
       if (!casting.arcane) {
         final.wizardSpellbook = []
         final.wizardSchool = null

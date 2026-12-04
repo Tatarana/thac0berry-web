@@ -12,7 +12,8 @@
 //   essa taxa (evitar combate vale 15/PSP e uso sem importância 0, a critério
 //   do mestre).
 
-import type { PsionicPowerEntry, PsionicUse, Psionics } from '../types/library.ts'
+import type { PlayerCharacter, PsionicPowerEntry, PsionicUse, Psionics } from '../types/library.ts'
+import { hasClass } from './multiclass.ts'
 import { editionPrerequisites, type PsionicEdition } from './psionicEditions.ts'
 
 export const disciplines = ['Clairsentience', 'Psychokinesis', 'Psychometabolism', 'Psychoportation', 'Telepathy', 'Metapsionics'] as const
@@ -82,6 +83,48 @@ export function followPSPLevel(p: Psionics, from: number, to: number, wisdom: nu
   if (delta === 0) return p
   const shift = (v: number | null | undefined) => (v == null ? v : v + delta)
   return { ...p, pspMaxOverride: shift(p.pspMaxOverride), pspCurrent: shift(p.pspCurrent) }
+}
+
+// --- Kit Untutored One (Dragon Magazine #194; 2026-12-04) ---------------------------
+// Não ganha modos de defesa (aprende-os como poderes de Telepatia, ocupando vaga)
+// e ganha um wild talent ao acaso, fora dos limites, com os PSPs dele somados.
+
+export const untutoredKit = 'Untutored One'
+
+type KitCharacter = Pick<PlayerCharacter, 'kit' | 'characterClass' | 'level' | 'multiClasses' | 'formerClasses'>
+
+export const isUntutored = (c: KitCharacter) => c.kit === untutoredKit && hasClass(c, 'Psionicist')
+
+/** Os PSPs que o wild talent soma ao poço do Untutored One. */
+export const untutoredBonus = (c: KitCharacter & Pick<PlayerCharacter, 'wildTalent'>) => (isUntutored(c) ? Math.max(0, c.wildTalent?.psionicStrengthPoints ?? 0) : 0)
+
+/** O máximo calculado: Tabela 5 mais o wild talent do Untutored One; null fora da tabela. */
+export function psionicMaximum(c: KitCharacter & Pick<PlayerCharacter, 'wildTalent' | 'abilities'>, level: number): number | null {
+  const base = pspMaximum(level, c.abilities)
+  return base === null ? null : base + untutoredBonus(c)
+}
+
+/** Como o personagem aprende: o Untutored One conta os modos de defesa e já sabe os poderes do wild talent. */
+export interface LearnContext {
+  untutored?: boolean
+  /** Nomes dos poderes de wild talent (não contam nos limites, nem se esquecem). */
+  wild?: string[]
+}
+
+export const learnContext = (c: KitCharacter & Pick<PlayerCharacter, 'wildTalent'>): LearnContext =>
+  isUntutored(c) ? { untutored: true, wild: c.wildTalent?.powers ?? [] } : {}
+
+/** Os modos de defesa como poderes de Telepatia (Tower of Iron Will é ciência). */
+const modeEntry = (name: string): PsionicPowerEntry => ({
+  id: name,
+  name,
+  discipline: 'Telepathy',
+  tier: powerKey(name) === powerKey('Tower of Iron Will') ? 'Science' : 'Devotion',
+})
+
+/** O que ocupa vaga de ciência ou devoção. */
+export function countedPowers(psi: Pick<Psionics, 'powers' | 'defenseModes'>, context: LearnContext = {}): PsionicPowerEntry[] {
+  return [...(psi.powers ?? []), ...(context.untutored ? (psi.defenseModes ?? []).map(modeEntry) : [])]
 }
 
 /** Máximo valendo: o escrito à mão, senão o calculado. */
@@ -294,11 +337,16 @@ export function knownPowerKeys(psi: Psionics): Set<string> {
  * Pode aprender (ou esquecer) este poder agora? `all` são os poderes do
  * compêndio, para achar os pré-requisitos e quem depende deste.
  */
-export function learnVerdict(power: PowerChoice, level: number, psi: Psionics, all: PowerChoice[]): LearnVerdict {
+export function learnVerdict(power: PowerChoice, level: number, psi: Psionics, all: PowerChoice[], context: LearnContext = {}): LearnVerdict {
   const prog = progression(level)
-  const known = psi.powers ?? []
+  const known = countedPowers(psi, context)
   const modes = psi.defenseModes ?? []
-  const knownKeys = knownPowerKeys(psi)
+  const mine = knownPowerKeys(psi)
+  const wild = new Set((context.wild ?? []).map(powerKey))
+  if (wild.has(power.key) && !mine.has(power.key)) return { ok: false, action: 'forget', reason: 'Your wild talent: it came on its own, and it stays.' }
+  const knownKeys = new Set([...mine, ...wild])
+  // No Untutored One o modo de defesa é um poder de Telepatia como outro qualquer.
+  const branch = context.untutored && power.discipline === 'Defense' ? 'Telepathy' : power.discipline
   const counts = disciplineCounts(known)
   const total = powerCounts(known)
   const primary = psi.primaryDiscipline ?? null
@@ -306,14 +354,14 @@ export function learnVerdict(power: PowerChoice, level: number, psi: Psionics, a
   const tier = (science: boolean) => (science ? 'sciences' : 'devotions')
 
   if (knownKeys.has(power.key)) {
-    const needers = all.filter((q) => knownKeys.has(q.key) && q.prerequisites.some((r) => r.kind === 'power' && r.key === power.key))
+    const needers = all.filter((q) => mine.has(q.key) && q.prerequisites.some((r) => r.kind === 'power' && r.key === power.key))
     if (needers.length > 0) return { ok: false, action: 'forget', reason: `Needed by ${needers.map((q) => q.title).join(', ')} — forget that first.` }
-    if (power.discipline !== 'Defense') {
-      const own = counts[power.discipline] ?? none
+    if (branch !== 'Defense') {
+      const own = counts[branch] ?? none
       if (!power.science && own.devotions - 1 < 2 * own.sciences) {
-        return { ok: false, action: 'forget', reason: `That would leave fewer than twice as many devotions as sciences in ${power.discipline}.` }
+        return { ok: false, action: 'forget', reason: `That would leave fewer than twice as many devotions as sciences in ${branch}.` }
       }
-      if (power.discipline === primary) {
+      if (branch === primary) {
         const left = own[tier(power.science)] - 1
         const clash = disciplines.find((d) => d !== primary && counts[d][tier(power.science)] > 0 && counts[d][tier(power.science)] >= left)
         if (clash) return { ok: false, action: 'forget', reason: `Your primary discipline must stay ahead of ${clash}.` }
@@ -322,11 +370,11 @@ export function learnVerdict(power: PowerChoice, level: number, psi: Psionics, a
     return { ok: true, action: 'forget' }
   }
 
-  if (power.discipline === 'Defense') {
+  if (branch === 'Defense') {
     if (modes.length < prog.defenseModes) return { ok: true, action: 'learn' }
     return { ok: false, action: 'learn', reason: `All ${prog.defenseModes} defense mode slot${prog.defenseModes > 1 ? 's are' : ' is'} used at level ${level}.` }
   }
-  if (!(psi.disciplines ?? []).includes(power.discipline)) return { ok: false, action: 'learn', reason: `Take up ${power.discipline} first — tap the heart of the map.` }
+  if (!(psi.disciplines ?? []).includes(branch)) return { ok: false, action: 'learn', reason: `Take up ${branch} first — tap the heart of the map.` }
   for (const r of power.prerequisites) {
     if (r.kind === 'level') {
       if (level < r.level) return { ok: false, action: 'learn', reason: `Requires level ${r.level}.` }
@@ -335,15 +383,15 @@ export function learnVerdict(power: PowerChoice, level: number, psi: Psionics, a
     const q = all.find((x) => x.key === r.key)
     if (q && !knownKeys.has(q.key)) return { ok: false, action: 'learn', reason: `Learn ${q.title} first.` }
   }
-  const own = counts[power.discipline] ?? none
+  const own = counts[branch] ?? none
   if (power.science) {
     if (total.sciences >= prog.sciences) return { ok: false, action: 'learn', reason: `No science left at level ${level} (you hold ${prog.sciences}).` }
     const needed = 2 * (own.sciences + 1)
-    if (own.devotions < needed) return { ok: false, action: 'learn', reason: `Needs ${needed} devotions in ${power.discipline} first — twice as many devotions as sciences.` }
+    if (own.devotions < needed) return { ok: false, action: 'learn', reason: `Needs ${needed} devotions in ${branch} first — twice as many devotions as sciences.` }
   } else if (total.devotions >= prog.devotions) {
     return { ok: false, action: 'learn', reason: `No devotion left at level ${level} (you hold ${prog.devotions}).` }
   }
-  if (primary && power.discipline !== primary) {
+  if (primary && branch !== primary) {
     const limit = (counts[primary] ?? none)[tier(power.science)]
     if (own[tier(power.science)] + 1 >= limit) {
       return { ok: false, action: 'learn', reason: `No other discipline may match your primary, ${primary} (${limit} ${tier(power.science)}).` }
@@ -370,11 +418,11 @@ export function togglePower(psi: Psionics, power: PowerChoice, tier: string, new
 export type DisciplineAction = { kind: 'take'; primary: boolean } | { kind: 'release' } | { kind: 'locked'; label: string }
 
 /** O que o núcleo da disciplina oferece: assumir, liberar ou nada (com o motivo). */
-export function disciplineAction(d: string, level: number, psi: Psionics): DisciplineAction {
+export function disciplineAction(d: string, level: number, psi: Psionics, context: LearnContext = {}): DisciplineAction {
   const taken = psi.disciplines ?? []
   const isPrimary = psi.primaryDiscipline === d
   if (taken.includes(d)) {
-    const used = (psi.powers ?? []).some((k) => k.discipline === d)
+    const used = countedPowers(psi, context).some((k) => k.discipline === d)
     if (used || (isPrimary && taken.length > 1)) return { kind: 'locked', label: isPrimary ? 'Primary discipline' : 'Discipline taken' }
     return { kind: 'release' }
   }

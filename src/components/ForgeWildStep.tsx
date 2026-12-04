@@ -3,11 +3,15 @@ import { createPortal } from 'react-dom'
 import { loadData } from '../data/load'
 import { genderOf, heroImages } from '../lib/forgeImages'
 import { rememberEdition } from '../lib/psionicEditionPreference'
-import { initialPSP } from '../rules/psionicEditions'
+import { editionOf, initialPSP } from '../rules/psionicEditions'
+import { emptyPsionics, isUntutored } from '../rules/psionics'
 import { matchRace } from '../rules/raceKit'
 import { canonicalClass } from '../rules/rules'
 import {
+  clearEnhanced,
   findWildPower,
+  markEnhanced,
+  wildFinished,
   newWildSession,
   parseRoll,
   rollText,
@@ -69,20 +73,31 @@ export function ForgeWildStep({
     void loadData<PsionicPower[]>('psionic-powers.json').then(setPowers)
   }, [])
 
-  const automatic = settings.includes('Dark Sun')
+  // Untutored One: o talento vem sempre, até três poderes, e aprimora o que repetir.
+  const untutored = isUntutored(draft)
+  const automatic = untutored || settings.includes('Dark Sun')
+  const chosen = untutored ? [...(draft.psionics?.powers ?? []).map((p) => p.name), ...(draft.psionics?.defenseModes ?? [])] : []
+  const edition = untutored ? editionOf(draft.psionics) : session.edition
   const { chance, parts } = wildChance(draft)
-  const progress = wildProgress(session, { chance, automatic, all: powers ?? [] })
+  const progress = wildProgress({ ...session, edition }, { chance, automatic, all: powers ?? [], untutored: untutored ? { chosen } : undefined })
   // Dark Sun não pede teste, mas a etapa continua opcional até o primeiro dado.
   const stage = automatic && session.events.length === 0 ? 'chance' : progress.stage
   const task = stage === 'powers' ? progress.tasks[0] : undefined
   const started = session.attempt !== null || session.events.length > 0
-  const unfinished = !!pending || (stage === 'powers' && progress.tasks.length > 0 && started)
+  const finished = stage === 'powers' && wildFinished(progress)
+  // Do kit não se passa sem rolar.
+  const unfinished = !!pending || (stage === 'powers' && !finished && started) || (untutored && !finished)
 
   // O personagem acompanha o resultado (também quando o herói muda e o mesmo dado passa a valer outra coisa).
-  const grant = wildGrant(session, { ...progress, stage })
-  const granted = powers ? JSON.stringify(grant) : null
+  const grant = wildGrant({ ...session, edition }, { ...progress, stage })
+  const granted = powers ? JSON.stringify({ talent: grant, enhanced: finished ? progress.enhanced : [] }) : null
   useEffect(() => {
-    if (granted !== null) mutate((c) => void (c.wildTalent = JSON.parse(granted)))
+    if (granted === null) return
+    const { talent, enhanced } = JSON.parse(granted)
+    mutate((c) => {
+      c.wildTalent = talent
+      if (c.psionics) c.psionics = markEnhanced(clearEnhanced(c.psionics), enhanced)
+    })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [granted])
 
@@ -110,10 +125,9 @@ export function ForgeWildStep({
   const call = parseRoll(typed)
 
   const mood = progress.risk && stage === 'failed' ? 'backlash' : stage === 'failed' ? 'silent' : stage === 'powers' ? 'awake' : 'dormant'
-  const choices = task && powers ? wildChoices(task, powers, progress.powers) : []
+  const choices = task && powers ? wildChoices(task, powers, [...chosen, ...progress.powers]) : []
   const disciplines = [...new Set(choices.map((p) => p.discipline))]
   const portrait = heroImages(matchRace(draft.race), canonicalClass(draft.characterClass), genderOf(draft.sex))
-  const finished = stage === 'powers' && progress.tasks.length === 0
   const nav = { onBack, onNext, nextLabel, ready: !unfinished }
 
   const headline = pending
@@ -123,15 +137,17 @@ export function ForgeWildStep({
         ? 'Something breaks.'
         : 'Silence. The mind stays closed.'
       : finished
-        ? progress.powers.length > 0
+        ? progress.powers.length + progress.enhanced.length > 0
           ? 'The mind is awake.'
           : 'Nothing new stirs.'
         : stage === 'powers'
           ? task?.kind === 'choose'
             ? wildChoiceText(task)
             : 'Something stirs. Discover what.'
-          : automatic
-            ? 'Under the dark sun, every mind wakes.'
+          : untutored
+            ? 'No master ever taught you this.'
+            : automatic
+              ? 'Under the dark sun, every mind wakes.'
             : 'Is there something sleeping in there?'
 
   return (
@@ -139,13 +155,17 @@ export function ForgeWildStep({
       <ForgeEmbers />
       <ForgeFooter {...nav} top />
 
-      <p className="forge-kicker">The Forge · Step {stepNumber} · Optional</p>
+      <p className="forge-kicker">
+        The Forge · Step {stepNumber} · {untutored ? 'Untutored One' : 'Optional'}
+      </p>
       <h2 className="forge-title">
-        The Latent Mind
+        {untutored ? 'The Wild Gift' : 'The Latent Mind'}
         <ForgeHelpButton open={help} onToggle={() => setHelp(!help)} />
       </h2>
       <p className="forge-sub">
-        Some who never studied the Way carry a spark of it anyway. Reach inward and find out — or walk on, and leave it sleeping.
+        {untutored
+          ? 'Untaught, your mind grew on its own. Beyond what you chose, it holds something more — roll to find out what.'
+          : 'Some who never studied the Way carry a spark of it anyway. Reach inward and find out — or walk on, and leave it sleeping.'}
       </p>
       {help && (
         <ForgeHelpNote ruleID="cpsih_ch01_wild_talents">
@@ -242,7 +262,7 @@ export function ForgeWildStep({
                             <button type="button" className="wm-mote-main" onClick={() => onSession({ ...session, events: [...session.events, { pick: p.title }] })}>
                               <b>{p.title}</b>
                               <span>
-                                {p.powerTier} · {initialPSP(p, session.edition)} PSP
+                                {p.powerTier} · {initialPSP(p, edition)} PSP
                               </span>
                             </button>
                             <button type="button" className="wm-mote-read" aria-label={`Read ${p.title}`} onClick={() => setReading(p)}>
@@ -256,7 +276,7 @@ export function ForgeWildStep({
               </div>
             )}
 
-            {stage === 'powers' && progress.powers.length > 0 && (
+            {stage === 'powers' && progress.powers.length + progress.enhanced.length > 0 && (
               <div className="wm-revealed">
                 {progress.powers.map((name) => {
                   const p = powers && findWildPower(name, powers)
@@ -267,6 +287,15 @@ export function ForgeWildStep({
                         {p ? `${p.discipline} · ${p.powerTier}` : ''}
                         {progress.added.includes(name) && ' · free prerequisite'}
                       </span>
+                    </button>
+                  )
+                })}
+                {progress.enhanced.map((name) => {
+                  const p = powers && findWildPower(name, powers)
+                  return (
+                    <button key={`e-${name}`} type="button" className="wm-gift wm-gift-enhanced" disabled={!p} onClick={() => p && setReading(p)}>
+                      <b>{name}</b>
+                      <span>✦ already yours: enhanced</span>
                     </button>
                   )
                 })}
@@ -298,7 +327,7 @@ export function ForgeWildStep({
 
           {stage === 'powers' && progress.powers.length > 0 && (
             <div className="mm-card">
-              <p className="mm-card-label">Wild strength</p>
+              <p className="mm-card-label">{untutored ? 'Added to your pool' : 'Wild strength'}</p>
               <p className="wm-psp">
                 <b>{progress.psp}</b> PSPs
               </p>
@@ -310,10 +339,11 @@ export function ForgeWildStep({
             <p className="mm-card-label">Rules version</p>
             <EditionChips
               className="mm-chip"
-              value={session.edition}
-              onChange={(edition) => {
-                rememberEdition(edition)
-                onSession({ ...session, edition })
+              value={edition}
+              onChange={(next) => {
+                rememberEdition(next)
+                if (untutored) mutate((c) => void (c.psionics = { ...emptyPsionics(), ...(c.psionics ?? {}), edition: next }))
+                else onSession({ ...session, edition: next })
               }}
             />
           </div>
@@ -332,7 +362,9 @@ export function ForgeWildStep({
           <div className="mm-card">
             <p className="mm-card-label">Laws of the spark</p>
             <ul className="sp-rules">
-              {(automatic
+              {(untutored
+                ? ['Outside your usual limits, in any discipline.', 'At most three new powers; the rest is lost.', 'A power you already chose becomes enhanced instead.', 'Its PSPs go straight into your psionic pool.']
+                : automatic
                 ? ['Dark Sun: every character who is not a psionicist is a wild talent.', 'Prerequisite powers come free.', 'You may still walk on and settle it later on the sheet.']
                 : ['One attempt now; the sheet allows another only when the rules do.', 'A 97 or higher has dire consequences.', 'Walking on without trying costs nothing.']
               ).map((law) => (
@@ -344,7 +376,7 @@ export function ForgeWildStep({
       </div>
 
       <ForgeFooter {...nav} />
-      {reading && createPortal(<PowerDetail power={reading} edition={session.edition} onClose={() => setReading(null)} />, document.body)}
+      {reading && createPortal(<PowerDetail power={reading} edition={edition} onClose={() => setReading(null)} />, document.body)}
     </section>
   )
 }

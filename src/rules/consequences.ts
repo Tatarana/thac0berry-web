@@ -27,7 +27,7 @@ import {
 } from './rules.ts'
 import { clearExceptionalIfDisqualified, isExceptionalValue, qualifiesForExceptionalStrength } from './exceptionalStrength.ts'
 import { levelOf, raiseExperienceToLevel } from './multiclass.ts'
-import { followPSPLevel, pspMaximum, pspPerLevel } from './psionics.ts'
+import { followPSPLevel, isUntutored, pspMaximum, pspPerLevel, untutoredBonus } from './psionics.ts'
 import { followWildLevel, hasWildTalent, wildPSPPerLevel } from './wildTalent.ts'
 
 export type ConsequenceKind = 'autoApplicable' | 'alreadyAutomatic'
@@ -129,7 +129,7 @@ type Snapshot = Pick<
   | 'formerClasses'
   | 'lastAppliedFormerClasses'
 > &
-  Pick<Partial<PlayerCharacter>, 'psionics' | 'wildTalent'>
+  Pick<Partial<PlayerCharacter>, 'psionics' | 'wildTalent' | 'kit'>
 
 export function currentRuleContext(c: Snapshot): RuleContext {
   return { level: c.level, characterClass: c.characterClass, abilities: c.abilities, multiClasses: c.multiClasses ?? null, formerClasses: c.formerClasses ?? null }
@@ -180,7 +180,7 @@ export function pendingConsequences(c: Snapshot): ConsequenceItem[] {
 /** Os +4 PSPs por nível do wild talent (já somados por followWildLevel), para avisar. */
 function wildStrengthChange(c: Snapshot, old: RuleContext): ConsequenceItem | null {
   const t = c.wildTalent
-  if (!hasWildTalent(t)) return null
+  if (!hasWildTalent(t) || isUntutored(c)) return null
   const delta = (Math.max(1, c.level) - Math.max(1, old.level)) * wildPSPPerLevel
   if (delta === 0) return null
   return {
@@ -203,10 +203,16 @@ function psionicStrengthChange(c: Snapshot, old: RuleContext): ConsequenceItem |
   if (before === null || after === null) return null
   const p = c.psionics
   const gain = pspPerLevel(c.abilities.wisdom)
-  const delta = gain === null ? 0 : (Math.max(1, after) - Math.max(1, before)) * gain
+  const levels = Math.max(1, after) - Math.max(1, before)
+  // Untutored One: o poço inclui o wild talent, que também cresceu.
+  const bonus = untutoredBonus(c)
+  const wildDelta = bonus > 0 ? levels * wildPSPPerLevel : 0
+  const delta = (gain === null ? 0 : levels * gain) + wildDelta
   const typed = p?.pspMaxOverride ?? null
-  const newMax = typed ?? pspMaximum(after, c.abilities)
-  const oldMax = typed === null ? pspMaximum(before, old.abilities) : typed - delta
+  const table = pspMaximum(after, c.abilities)
+  const oldTable = pspMaximum(before, old.abilities)
+  const newMax = typed ?? (table === null ? null : table + bonus)
+  const oldMax = typed === null ? (oldTable === null ? null : oldTable + bonus - wildDelta) : typed - delta
   if (newMax === null || oldMax === null || newMax === oldMax) return null
   const stored = p?.pspCurrent ?? null
   const show = (max: number, current: number | null) => (current === null ? `${Math.max(0, max)}` : `${Math.max(0, max)} max · ${Math.max(0, current)} current`)
@@ -304,7 +310,16 @@ function keepingPSP(c: PlayerCharacter, change: () => void) {
   const before = levelOf(c, 'Psionicist')
   change()
   const after = levelOf(c, 'Psionicist')
-  if (c.psionics && before !== null && after !== null) c.psionics = followPSPLevel(c.psionics, before, after, c.abilities.wisdom)
+  if (before === null || after === null) return
+  if (c.psionics) c.psionics = followPSPLevel(c.psionics, before, after, c.abilities.wisdom)
+  // Untutored One: o wild talent cresce com o nível de Psionicist, dentro do mesmo poço.
+  if (isUntutored(c) && c.wildTalent) {
+    const grown = followWildLevel(c.wildTalent, before, after)
+    const delta = grown.psionicStrengthPoints - c.wildTalent.psionicStrengthPoints
+    c.wildTalent = grown
+    const shift = (v: number | null | undefined) => (v == null ? v : v + delta)
+    if (c.psionics && delta !== 0) c.psionics = { ...c.psionics, pspMaxOverride: shift(c.psionics.pspMaxOverride), pspCurrent: shift(c.psionics.pspCurrent) }
+  }
 }
 
 /** Multiclasse: muda o nível de uma das outras classes. */
@@ -318,7 +333,7 @@ export function setLevel(c: PlayerCharacter, level: number) {
   ensureConsequenceSnapshot(c)
   const before = c.level
   keepingPSP(c, () => void (c.level = level))
-  if (c.wildTalent) c.wildTalent = followWildLevel(c.wildTalent, before, level)
+  if (c.wildTalent && !isUntutored(c)) c.wildTalent = followWildLevel(c.wildTalent, before, level)
   // XP abaixo do nível novo vira o XP base dele (pedido do usuário, 2026-10-25).
   raiseExperienceToLevel(c)
   refreshXPNeeded(c)

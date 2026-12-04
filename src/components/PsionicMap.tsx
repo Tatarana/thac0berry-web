@@ -11,7 +11,10 @@ import { genderOf, heroImages } from '../lib/forgeImages'
 import { powerMap } from '../lib/psionicMap'
 import { levelOf } from '../rules/multiclass'
 import {
+  countedPowers,
   disciplineAction,
+  learnContext,
+  psionicMaximum,
   disciplines,
   emptyPsionics,
   knownPowerKeys,
@@ -23,7 +26,6 @@ import {
   progression,
   psionicBook,
   pspMax,
-  pspMaximum,
   toggleDiscipline,
   togglePower,
   type PowerChoice,
@@ -131,11 +133,15 @@ export function PsionicMap({
   const level = character ? (levelOf(character, 'Psionicist') ?? character.level) : 1
   const prog = progression(level)
   const psi = character?.psionics ?? emptyPsionics()
+  // Untutored One: modos de defesa ocupam vaga, e o wild talent já vem sabido (fora dos limites).
+  const context = character ? learnContext(character) : {}
+  const wild = context.wild ?? []
   /** Só quem tem personagem e pode editá-lo aprende ou esquece; o resto só consulta. */
   const learnable = !!character && !!mutate
-  const known = knownPowerKeys(psi)
-  const counts = powerCounts(psi.powers ?? [])
-  const psp = character ? pspMax(psi, pspMaximum(level, character.abilities)) : null
+  const known = new Set([...knownPowerKeys(psi), ...wild.map(powerKey)])
+  const counted = countedPowers(psi, context)
+  const counts = powerCounts(counted)
+  const psp = character ? pspMax(psi, psionicMaximum(character, level)) : null
 
   // Todos os poderes dos livros do Forge (para os pré-requisitos) e os que os filtros mostram.
   const entries = useMemo(
@@ -234,16 +240,16 @@ export function PsionicMap({
     edges.push({ style: edgeStyle(from?.x ?? center, from?.y ?? center, k.x, k.y), lit: learned && parentLit })
   }
 
-  const action = focus && focus !== 'Defense' ? disciplineAction(focus, level, psi) : null
+  const action = focus && focus !== 'Defense' ? disciplineAction(focus, level, psi, context) : null
   const coreTaken = focus === 'Defense' ? (psi.defenseModes ?? []).length > 0 : !!focus && (psi.disciplines ?? []).includes(focus)
 
   const pick = (p: PowerChoice) => {
-    if (learnable && selected === p.id && learnVerdict(p, level, psi, all).ok) learnOrForget(p)
+    if (learnable && selected === p.id && learnVerdict(p, level, psi, all, context).ok) learnOrForget(p)
     else setSelected(p.id)
   }
 
   const chosen = selected ? byID.get(selected) : undefined
-  const verdict = chosen && learnable ? learnVerdict(chosen.choice, level, psi, all) : null
+  const verdict = chosen && learnable ? learnVerdict(chosen.choice, level, psi, all, context) : null
   const portrait = character ? heroImages(matchRace(character.race), 'Psionicist', genderOf(character.sex)) : null
 
   return (
@@ -393,7 +399,7 @@ export function PsionicMap({
                     )}
                     {nodes.map(({ n, p, x, y }, i) => {
                       const learned = known.has(p.key)
-                      const ok = !learnable || learnVerdict(p, level, psi, all).ok
+                      const ok = !learnable || learnVerdict(p, level, psi, all, context).ok
                       const right = Math.cos(rad(n.angle)) >= 0
                       // As folhas leem para fora; um poder com ramos lê para dentro, deixando espaço para eles.
                       const outward = n.leaf ? right : !right
@@ -474,11 +480,16 @@ export function PsionicMap({
                 <ForgeSlotSockets label="Disciplines" used={(psi.disciplines ?? []).length} total={prog.disciplines} />
                 <ForgeSlotSockets label="Sciences" used={counts.sciences} total={prog.sciences} />
                 <ForgeSlotSockets label="Devotions" used={counts.devotions} total={prog.devotions} />
-                <ForgeSlotSockets label="Defense modes" used={(psi.defenseModes ?? []).length} total={prog.defenseModes} />
+                {!context.untutored && <ForgeSlotSockets label="Defense modes" used={(psi.defenseModes ?? []).length} total={prog.defenseModes} />}
               </div>
+              {context.untutored && (
+                <p className="mm-empty">
+                  Untutored One: a defense mode takes a Telepathy slot{wild.length > 0 ? `. Wild talent, outside the limits: ${wild.join(', ')}.` : '.'}
+                </p>
+              )}
               <div className="mm-disc-list">
                 {(psi.disciplines ?? []).map((d) => {
-                  const mine = (psi.powers ?? []).filter((k) => k.discipline === d)
+                  const mine = counted.filter((k) => k.discipline === d)
                   const sci = mine.filter((k) => k.tier === 'Science').length
                   return (
                     <button key={d} type="button" className="mm-disc-row" onClick={() => open(d as Branch)}>
@@ -589,7 +600,7 @@ export function PsionicMap({
                 <li>Your first discipline is your primary. No other discipline may ever hold as many sciences — or devotions — as it does.</li>
                 <li>In every discipline, you need twice as many devotions as sciences.</li>
                 <li>Some powers grow out of others: learn the root before the branch.</li>
-                <li>Defense modes are free of these limits; your level says how many.</li>
+                <li>{context.untutored ? 'Untaught, you get no free defenses: each is a Telepathy power and takes a slot.' : 'Defense modes are free of these limits; your level says how many.'}</li>
               </ul>
             </div>
           )}

@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
-import { initialPSP } from '../rules/psionicEditions'
-import { newWildSession, parseRoll, rollText, wildChance, wildChoices, wildChoiceText, wildProgress, wildTableName, type WildEvent } from '../rules/wildTalent'
+import { editionOf, initialPSP } from '../rules/psionicEditions'
+import { emptyPsionics, isUntutored } from '../rules/psionics'
+import { markEnhanced, newWildSession, parseRoll, rollText, wildChance, wildChoices, wildChoiceText, wildProgress, wildTableName, type WildEvent } from '../rules/wildTalent'
 import type { PlayerCharacter } from '../types/library'
 import { PaperModal } from './DetailBits'
 import type { PsionicPower } from './PowerDetail'
@@ -36,9 +37,12 @@ function Dice({ label, onRoll }: { label: string; onRoll: (roll: number) => void
 /** O teste de wild talent: a chance, os dados das Tabelas 12 e 13 e as escolhas; no fim grava na ficha. */
 export function WildTalentTest({ c, edit, powers, automatic, onClose }: { c: PlayerCharacter; edit: Edit; powers: PsionicPower[]; automatic: boolean; onClose: () => void }) {
   const { chance, parts } = wildChance(c)
-  const [session, setSession] = useState(() => newWildSession(c.wildTalent?.edition === 'revised' ? 'revised' : 'original'))
+  const untutored = isUntutored(c)
+  const [session, setSession] = useState(() => newWildSession(untutored ? editionOf(c.psionics) : c.wildTalent?.edition === 'revised' ? 'revised' : 'original'))
   const owned = c.wildTalent?.powers ?? []
-  const progress = wildProgress(session, { chance, automatic, all: powers, owned })
+  const chosen = untutored ? [...(c.psionics?.powers ?? []).map((p) => p.name), ...(c.psionics?.defenseModes ?? [])] : []
+  automatic = automatic || untutored
+  const progress = wildProgress(session, { chance, automatic, all: powers, owned, untutored: untutored ? { chosen } : undefined })
   const [determining, setDetermining] = useState(false)
   const stage = automatic && !determining ? 'chance' : progress.stage
   const task = progress.tasks[0]
@@ -52,10 +56,16 @@ export function WildTalentTest({ c, edit, powers, automatic, onClose }: { c: Pla
         : `${rolled}, needed ${chance} or less: no wild talent.`
       : rolled && `${rolled}: you are a wild talent!`
 
-  const choices = task ? wildChoices(task, powers, [...owned, ...progress.powers]) : []
+  const choices = task ? wildChoices(task, powers, [...owned, ...chosen, ...progress.powers]) : []
 
   const save = () => {
     edit((x) => {
+      if (untutored) {
+        x.psionics = markEnhanced({ ...emptyPsionics(), ...(x.psionics ?? {}) }, progress.enhanced)
+        // Os PSPs novos já vêm cheios no poço.
+        if (x.psionics.pspCurrent != null) x.psionics.pspCurrent += progress.psp
+        if (x.psionics.pspMaxOverride != null) x.psionics.pspMaxOverride += progress.psp
+      }
       const t = x.wildTalent ?? { powers: [], psionicStrengthPoints: 0 }
       x.wildTalent = {
         ...t,
@@ -74,7 +84,7 @@ export function WildTalentTest({ c, edit, powers, automatic, onClose }: { c: Pla
       {stage === 'chance' &&
         (automatic ? (
           <>
-            <p>In a Dark Sun campaign every player character who is not a psionicist is a wild talent: no chance roll.</p>
+            <p>{untutored ? 'The Untutored One gains a random wild talent: no chance roll, at most three powers, outside the usual limits.' : 'In a Dark Sun campaign every player character who is not a psionicist is a wild talent: no chance roll.'}</p>
             <button className="consequence-apply" onClick={() => setDetermining(true)}>
               Determine powers
             </button>
@@ -144,12 +154,17 @@ export function WildTalentTest({ c, edit, powers, automatic, onClose }: { c: Pla
                     {progress.added.includes(name) && <span className="rec-soft"> (prerequisite, free)</span>}
                   </li>
                 ))}
-                {progress.powers.length === 0 && <li className="rec-soft">Nothing new: you already knew all of it.</li>}
+                {progress.enhanced.map((name) => (
+                  <li key={`e-${name}`}>
+                    {name} <span className="rec-soft">(already chosen: enhanced)</span>
+                  </li>
+                ))}
+                {progress.powers.length === 0 && progress.enhanced.length === 0 && <li className="rec-soft">Nothing new: you already knew all of it.</li>}
               </ul>
               <p>
                 PSPs gained: <span className="rec-value">{progress.psp}</span> <span className="rec-soft">(each power once, plus four rounds of upkeep)</span>
               </p>
-              <button className="consequence-apply" disabled={progress.powers.length === 0} onClick={save}>
+              <button className="consequence-apply" disabled={progress.powers.length === 0 && progress.enhanced.length === 0} onClick={save}>
                 Add to the sheet
               </button>
             </>

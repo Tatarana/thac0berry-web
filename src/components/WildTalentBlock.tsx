@@ -3,8 +3,8 @@ import { createPortal } from 'react-dom'
 import { loadData } from '../data/load'
 import { editionNames, editionText, initialPSP, pspCostText, type PsionicEdition } from '../rules/psionicEditions'
 import { hasClass } from '../rules/multiclass'
-import { powerScoreFor, shortRange } from '../rules/psionics'
-import { findWildPower, hasWildTalent, wildPSP, wildPSPPerLevel } from '../rules/wildTalent'
+import { isUntutored, powerScoreFor, shortRange } from '../rules/psionics'
+import { findWildPower, hasWildTalent, untutoredRolled, wildPSP, wildPSPPerLevel } from '../rules/wildTalent'
 import type { PlayerCharacter, WildTalent } from '../types/library'
 import { EditionChips } from './EditionChips'
 import { PowerDetail, type PsionicPower } from './PowerDetail'
@@ -27,13 +27,16 @@ export function WildTalentBlock({ c, edit, campaignSettings = null }: { c: Playe
   const talent = c.wildTalent ?? empty
   const has = hasWildTalent(c.wildTalent) || talent.powers.length > 0
   const psionicist = hasClass(c, 'Psionicist')
+  // Untutored One: o psionicista que tem wild talent; os PSPs entram no poço psiônico.
+  const untutored = isUntutored(c)
+  const mayTest = untutored ? !untutoredRolled(c) : !psionicist
 
   useEffect(() => {
     void loadData<PsionicPower[]>('psionic-powers.json').then(setPowers)
   }, [])
 
   // Sem talento, só quem edita e pode testar vê o bloco.
-  if (!has && (!edit || psionicist)) return null
+  if (!has && (!edit || !mayTest)) return null
 
   const edition: PsionicEdition = talent.edition === 'revised' ? 'revised' : 'original'
   const max = Math.max(0, talent.psionicStrengthPoints)
@@ -45,7 +48,8 @@ export function WildTalentBlock({ c, edit, campaignSettings = null }: { c: Playe
 
   return (
     <SheetBlock title="Wild Talent" trailing={has ? String(talent.powers.length) : 'CPsiH'}>
-      {!has && (
+      {!has && untutored && <p className="rec-soft">The Untutored One gains a random wild talent after choosing disciplines and powers: at most three, outside the limits.</p>}
+      {!has && !untutored && (
         <p className="rec-soft">Any character may have a latent psionic power. Test only when the rules allow: at creation, on a new highest Wisdom, with a psychic surgeon, or when psionics enters the campaign.</p>
       )}
       {has && (
@@ -54,7 +58,7 @@ export function WildTalentBlock({ c, edit, campaignSettings = null }: { c: Playe
           {!edit && <p className="rec-soft">{editionNames[edition]}</p>}
           <div className="psi-psp">
             <label className="psi-field">
-              <span className="rec-cell-label">Maximum PSPs</span>
+              <span className="rec-cell-label">{untutored ? 'Added to the psionic pool' : 'Maximum PSPs'}</span>
               {edit ? (
                 <InkNumber value={max} min={0} max={999} label="Wild talent maximum PSPs" onChange={(v) => change((t) => ({ ...t, psionicStrengthPoints: v }))} />
               ) : (
@@ -67,6 +71,7 @@ export function WildTalentBlock({ c, edit, campaignSettings = null }: { c: Playe
                 </button>
               )}
             </label>
+            {!untutored && (
             <div className="psi-field">
               <span className="rec-cell-label">Current</span>
               {edit ? (
@@ -88,8 +93,9 @@ export function WildTalentBlock({ c, edit, campaignSettings = null }: { c: Playe
                 <span className="rec-value">{current}</span>
               )}
             </div>
+            )}
           </div>
-          {edit && talent.powers.length > 0 && (
+          {edit && !untutored && talent.powers.length > 0 && (
             <div className="psi-use">
               <InkPicker
                 value={used}
@@ -155,11 +161,13 @@ export function WildTalentBlock({ c, edit, campaignSettings = null }: { c: Playe
           </table>
         </>
       )}
-      {edit && !psionicist && (
+      {edit && (!psionicist || untutored) && (
         <div className="psi-power-actions">
-          <button className="paper-link" disabled={!powers} onClick={() => setTesting(true)}>
-            ✦ test for wild talent
-          </button>
+          {mayTest && (
+            <button className="paper-link" disabled={!powers} onClick={() => setTesting(true)}>
+              {untutored ? '✦ roll the wild talent' : '✦ test for wild talent'}
+            </button>
+          )}
           <AddLine label="power by hand" onClick={() => change((t) => ({ ...t, powers: [...t.powers, ''] }))} />
         </div>
       )}
