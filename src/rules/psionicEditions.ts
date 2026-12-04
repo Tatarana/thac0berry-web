@@ -10,10 +10,8 @@ export type PsionicEdition = 'original' | 'revised'
 
 export const editionNames: Record<PsionicEdition, string> = { original: 'Original (CPsiH / Deck)', revised: 'Revised (Skills & Powers)' }
 
-/** Bloco psiônico com a escolha da versão; ausente = original (também nas fichas antigas). */
-export type PsionicsWithEdition = Psionics & { edition?: PsionicEdition | null }
-
-export const editionOf = (p: Psionics | null | undefined): PsionicEdition => ((p as PsionicsWithEdition | null | undefined)?.edition === 'revised' ? 'revised' : 'original')
+/** A escolha gravada no bloco psiônico; ausente = original (também nas fichas antigas). */
+export const editionOf = (p: Psionics | null | undefined): PsionicEdition => (p?.edition === 'revised' ? 'revised' : 'original')
 
 /** O que as duas versões têm em comum num poder (schemas/psionic-power.schema.json). */
 export interface EditionSource {
