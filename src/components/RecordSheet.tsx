@@ -19,14 +19,14 @@ import {
   setFormerClasses,
   setMultiClasses,
   undoDualClass,
-  type AbilityKey,
 } from '../rules/consequences'
 import { backstabMultiplier, canonicalClass, dexDefenseAdjustment, finalArmorClass, hitDieType, rearArmorClass, shieldlessArmorClass, thievingSkillsShown, weaponProficiencyKey, weaponSlotsSpent } from '../rules/rules'
 import { loadAllKits } from '../data/kits'
 import { weaponsForSettings } from '../rules/campaignFilter'
 import { armorBoxFromPieces, itemACBonus, itemACParts, parsedRating, type ItemACPart } from '../rules/armorClass'
+import { abilityRows, saveRows } from './sheetRows'
 import { RuleLink } from './RuleLink'
-import { exceptionalDigits, formatStrength, isExceptionalValue, parseExceptionalStrength, qualifiesForExceptionalStrength, rollExceptionalStrength } from '../rules/exceptionalStrength'
+import { exceptionalDigits, isExceptionalValue, parseExceptionalStrength, qualifiesForExceptionalStrength, rollExceptionalStrength } from '../rules/exceptionalStrength'
 import { classLabel, classLevels, dualClassRestriction, dualProficiencyNote, formerLabel, hitPointsRule, isDualClass, isMultiClass, levelLabel, multiClassRestrictions, multiClassThiefArmorRule, classWarnings, nonweaponProficiencySlots, nonweaponSlotsUsed, proficiencySlotCount, rogueClass, weaponProficiencySlots, type ClassChoice, type KitNonweaponSlots, type KitWeaponSlots } from '../rules/multiclass'
 import { MultiClassWindow } from './MultiClass'
 import { KitSpellcastingWindow } from './KitSpellcasting'
@@ -604,48 +604,7 @@ function ExceptionalStrengthField({ value, onChange }: { value: number | null; o
 
 function AbilityScores({ c, edit }: { c: PlayerCharacter; edit?: Edit }) {
   const d = c.details as unknown as Record<string, string | null | undefined>
-  const strength = formatStrength(c.abilities)
-  // Cada célula: rótulo e o campo de PlayerCharacter.details que ela mostra.
-  const rows: [string, string | number, [string, string][], AbilityKey][] = [
-    ['STR', strength, [
-      ['Hit Adj', 'strengthHit'],
-      ['Dmg Adj', 'strengthDamage'],
-      ['Weight Allow', 'strengthWeight'],
-      ['Max Press', 'strengthMaxPress'],
-      ['Open Doors', 'strengthDoors'],
-      ['Bend Bars', 'strengthBars'],
-    ], 'strength'],
-    ['DEX', c.abilities.dexterity, [
-      ['Surprise Adjustment', 'dexterityReaction'],
-      ['Missile Att Adjustment', 'dexterityMissile'],
-      ['Defensive Adjustment', 'dexterityDefense'],
-    ], 'dexterity'],
-    ['CON', c.abilities.constitution, [
-      ['HP Adj', 'constitutionHP'],
-      ['System Shock', 'constitutionShock'],
-      ['Resurrect Survival', 'constitutionResurrection'],
-      ['Poison Save', 'constitutionPoison'],
-      ['Regen', 'constitutionRegen'],
-    ], 'constitution'],
-    ['INT', c.abilities.intelligence, [
-      ['Languages', 'intelligenceLanguages'],
-      ['Spell Level', 'intelligenceMaxLevel'],
-      ['Learn Spell', 'intelligenceLearn'],
-      ['Max/ Level', 'intelligenceMaxPerLevel'],
-      ['Spell Immun', 'intelligenceSpellImmunity'],
-    ], 'intelligence'],
-    ['WIS', c.abilities.wisdom, [
-      ['Magical Def Adj', 'wisdomDefense'],
-      ['Bonus Spells', 'wisdomBonusSpells'],
-      ['Spell Failure', 'wisdomFailure'],
-      ['Spell Immun', 'wisdomSpellImmunity'],
-    ], 'wisdom'],
-    ['CHA', c.abilities.charisma, [
-      ['Max # of Henchmen', 'charismaHenchmen'],
-      ['Loyalty Base', 'charismaLoyalty'],
-      ['Reaction Adjustment', 'charismaReaction'],
-    ], 'charisma'],
-  ]
+  const rows = abilityRows(c)
   return (
     <section className="rec-section rec-abilities">
       <SectionTitle>Ability Scores</SectionTitle>
@@ -692,14 +651,6 @@ function AbilityScores({ c, edit }: { c: PlayerCharacter; edit?: Edit }) {
 }
 
 // --- Jogadas de proteção ---------------------------------------------------
-
-const saveRows: [string, string, keyof SavingThrows][] = [
-  ['ppd', 'Paralyzation / Poison / Death', 'paralyzationPoisonDeath'],
-  ['rsw', 'Rod / Staff / Wand', 'rodStaffWand'],
-  ['pp', 'Petrification / Polymorph', 'petrificationPolymorph'],
-  ['bw', 'Breath Weapon', 'breathWeapon'],
-  ['sp', 'Spell', 'spell'],
-]
 
 /** SavingThrows.setModifier do iPad: 0 apaga a entrada; sem entradas, `modifiers` some. */
 function setSaveModifier(saves: SavingThrows, id: string, value: number) {
