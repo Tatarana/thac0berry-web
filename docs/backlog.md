@@ -188,3 +188,11 @@ Pendências (decisão do usuário):
   desse livro estavam marcados como Complete Handbooks e agora têm o livro certo e o cenário Forgotten Realms (com isso
   só aparecem no Forge em Forgotten Realms e perdem o aviso "só classe única" dos Complete Handbooks). Courier (avariel) escondido por raça enquanto Skywarden e Talon seguem visíveis.
 - iPad: `python Scripts/sync_data.py`.
+9. **Animal Companions** (2026-12-04): no AD&D 2e não é habilidade de classe do druida; vem de Animal Friendship, Find
+    Companion ou dos seguidores do ranger. Decisão: espaço sempre em Druida e Ranger; outras classes acrescentam.
+    - ~~A1. Ficha em papel e consulta no celular~~ **Feito (v0.180.0)**: aba Animal Companions (pata), animal do
+      compêndio de monstros (ou à mão), PV rolados, truques, limite de DV do Animal Friendship (avisa, não bloqueia).
+      Campo `companions`, web primeiro (o iPad não o conhece: salvar a ficha no iPad o apaga).
+    - A2. Companheiros na ficha compartilhada (migração no Supabase, com ok) e no PDF.
+10. Compêndio de monstros sem alguns animais comuns do Monstrous Manual (urso, leão, cavalo, raposa...): conferir a
+    extração no thac0berry-data (mudança de dados pede aprovação).

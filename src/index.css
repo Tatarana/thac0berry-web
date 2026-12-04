@@ -15182,3 +15182,78 @@ button.sh-chip:hover {
   font-weight: 400;
 }
 
+
+/* Companheiros animais (2026-12-04). */
+.companion-actions,
+.companion-variants {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+
+.companion-variants {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.companion-over,
+.companion-danger {
+  color: #9c2b1d;
+}
+
+.qv-companion-name {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  margin-bottom: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #ffe9b0;
+  font: 700 1.05rem var(--font-printed);
+  text-align: left;
+  cursor: pointer;
+}
+
+.qv-companion-name small {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 400;
+  color: #a08a64;
+}
+
+.qv-companion-name em {
+  flex: none;
+  font-style: normal;
+  color: #ffd987;
+}
+
+.qv-companion-name i {
+  font-size: 0.72rem;
+  font-style: normal;
+  color: #a08a64;
+}
+
+.qv-companion .qv-pairs + .qv-pairs {
+  margin-top: 8px;
+}
+
+.qv-companion-about {
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #e8b75c;
+  font: italic 0.85rem var(--font-printed);
+  cursor: pointer;
+}
+
+@media (max-width: 640px) {
+  .companions .rec-lines-3,
+  .companions .rec-lines-5 {
+    grid-template-columns: 1fr 1fr;
+  }
+}

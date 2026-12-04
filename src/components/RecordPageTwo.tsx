@@ -27,6 +27,8 @@ import { leastFilledColumn } from '../rules/sheetEdits'
 import { CompendiumPicker } from './CompendiumPicker'
 import type { Edit } from './RecordSheet'
 import { WildTalentBlock } from './WildTalentBlock'
+import { Companions } from './Companions'
+import { expectsCompanion } from '../rules/companions'
 import { AddLine, Cell, InkInput, InkNumber, NumberCell, RowRemove, SectionTitle, SheetBlock, TallyBoard, TallyMarks } from './SheetBits'
 
 // Página 2 da ficha oficial (RecordSheetPageTwo do iPad): armadura,
@@ -849,6 +851,8 @@ export function RecordPageTwo({
         <TextList title="Allies & Henchmen" items={c.allies} field="allies" edit={edit} />
       </div>
       <WildTalentBlock c={c} edit={edit} campaignSettings={campaignSettings} />
+      {/* Druida e ranger têm a aba própria; as outras classes acrescentam aqui. */}
+      {!expectsCompanion(c) && (edit || (c.companions ?? []).length > 0) && <Companions c={c} edit={edit} />}
     </div>
   )
 }
