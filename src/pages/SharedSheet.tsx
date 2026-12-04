@@ -128,9 +128,10 @@ function Hero({ loaded }: { loaded: Loaded }) {
     const found = findWildPower(name, set)
     return found ? () => setPower(found) : undefined
   }
-  const powerHint = (name: string) => {
+  // `recorded`: a disciplina gravada na ficha vale sobre a da base (as duas podem divergir).
+  const powerHint = (name: string, recorded?: string | null) => {
     const found = findWildPower(name, powers)
-    return found ? `${found.discipline} · ${pspCostText(found, edition) || '—'} PSP` : undefined
+    return found ? `${recorded || found.discipline} · ${pspCostText(found, edition) || '—'} PSP` : undefined
   }
   const magicItems = (c.page2MagicItems ?? []).filter((i) => i.name)
   const gear = [...(c.page2Equipment ?? []).map((e) => e.item), ...(c.equipment ?? []).map((e) => e.name)].filter(Boolean)
@@ -158,7 +159,8 @@ function Hero({ loaded }: { loaded: Loaded }) {
       <div className="sh-top">
         <div className="rv-hero">
           <div className="rv-portrait">
-            <ForgeImage images={portrait} alt={`Portrait of ${c.name || 'this hero'}`} />
+            {/* Sem retrato nem arte (ficha sem gênero, por exemplo): só a silhueta; "Art coming" pareceria defeito a quem recebe o link. */}
+            <ForgeImage images={portrait} alt={`Portrait of ${c.name || 'this hero'}`} compact />
           </div>
           <h1 className="rv-banner sh-name">{c.name || 'A nameless hero'}</h1>
           <div className="rv-who">
@@ -307,7 +309,7 @@ function Hero({ loaded }: { loaded: Loaded }) {
             {(c.psionics?.disciplines ?? []).length > 0 && <p className="sh-label">{c.psionics!.disciplines!.join(' · ')}</p>}
             <div className="sh-chips">
               {known.map((k) => (
-                <Chip key={k.id} label={k.name} hint={k.enhanced ? '✦ enhanced' : powerHint(k.name)} onOpen={powerOpen(k.name)} />
+                <Chip key={k.id} label={k.name} hint={k.enhanced ? '✦ enhanced' : powerHint(k.name, k.discipline)} onOpen={powerOpen(k.name)} />
               ))}
               {modes.map((m) => (
                 <Chip key={m} label={m} hint="defense mode" onOpen={powerOpen(m)} />
