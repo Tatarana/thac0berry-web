@@ -259,8 +259,9 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
   const limits = progression(level)
   const counts = powerCounts(known)
   const calculated = pspMaximum(level, c.abilities)
-  const max = pspMax(p, calculated)
-  const current = p.pspCurrent ?? max ?? 0
+  const stored = pspMax(p, calculated)
+  const max = stored === null ? null : Math.max(0, stored)
+  const current = Math.max(0, p.pspCurrent ?? max ?? 0)
 
   /** Muda o bloco psiônico (criando-o se ainda não existe). */
   const change = (mutate: (x: Psionics) => void) =>
@@ -314,7 +315,7 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
       const use: PsionicUse = { id: newID(), date: isoNow(), sessionID, power: usePower, psp: usePSP }
       change((x) => {
         x.uses = [...(x.uses ?? []), use]
-        x.pspCurrent = Math.max(0, (x.pspCurrent ?? max ?? 0) - usePSP)
+        x.pspCurrent = Math.max(0, current - usePSP)
       })
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : String(reason))
@@ -354,6 +355,11 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
                   ? `by hand (Table 5 gives ${calculated})`
                   : 'from Table 5'}
             </span>
+            {edit && calculated !== null && p.pspMaxOverride != null && (
+              <button className="paper-link" onClick={() => change((x) => void (x.pspMaxOverride = null))}>
+                use Table 5
+              </button>
+            )}
           </label>
           <div className="psi-field">
             <span className="rec-cell-label">Current</span>

@@ -111,3 +111,18 @@ test('The Forge: THAC0 e saves da classe no 1º nível, mesmo sem consequência 
   assert.equal(c.saves.spellResistance, '5%')
   assert.equal(c.thac0, 20)
 })
+
+test('psionicista: subir de nível soma os PSPs gravados, também em multiclasse', () => {
+  const c = cleric()
+  c.characterClass = 'Psionicist'
+  c.psionics = { pspCurrent: 5 }
+  C.setLevel(c, 3) // Wis 16: 11 por nível
+  assert.equal(c.psionics?.pspCurrent, 27)
+  const multi = cleric()
+  multi.multiClasses = [{ characterClass: 'Psionicist', level: 2 }]
+  multi.psionics = { pspMaxOverride: 50 }
+  C.setMultiClassLevel(multi, 0, 3)
+  assert.equal(multi.psionics?.pspMaxOverride, 61)
+  C.setLevel(multi, 6) // o nível da outra classe não mexe nos PSPs
+  assert.equal(multi.psionics?.pspMaxOverride, 61)
+})

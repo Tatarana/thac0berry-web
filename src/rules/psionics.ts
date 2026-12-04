@@ -62,6 +62,27 @@ export function pspMaximum(level: number, abilities: { wisdom: number; intellige
   return base + int + con + Math.max(0, level - 1) * (10 + wis)
 }
 
+/** Tabela 5: PSPs ganhos a cada nível (10 + modificador de Sabedoria), ou null fora de 15–18. */
+export function pspPerLevel(wisdom: number): number | null {
+  const wis = abilityModifier(wisdom)
+  return baseByWisdom[wisdom] === undefined || wis === null ? null : 10 + wis
+}
+
+/**
+ * Mudança de nível (bug de 2026-12-04): os PSPs gravados (os atuais, depois do
+ * primeiro gasto, e o máximo escrito à mão) ganham ou perdem o mesmo que o
+ * máximo pela Tabela 5. Não corta em zero: o campo Level grava a cada tecla
+ * (de "9" para "10" passa por "1"), e um corte no meio perderia o valor; quem
+ * mostra é que corta.
+ */
+export function followPSPLevel(p: Psionics, from: number, to: number, wisdom: number): Psionics {
+  const gain = pspPerLevel(wisdom)
+  const delta = gain === null ? 0 : (Math.max(1, to) - Math.max(1, from)) * gain
+  if (delta === 0) return p
+  const shift = (v: number | null | undefined) => (v == null ? v : v + delta)
+  return { ...p, pspMaxOverride: shift(p.pspMaxOverride), pspCurrent: shift(p.pspCurrent) }
+}
+
 /** Máximo valendo: o escrito à mão, senão o calculado. */
 export function pspMax(p: Pick<Psionics, 'pspMaxOverride'> | null | undefined, calculated: number | null): number | null {
   return p?.pspMaxOverride ?? calculated
