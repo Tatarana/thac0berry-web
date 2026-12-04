@@ -126,3 +126,18 @@ test('psionicista: subir de nível soma os PSPs gravados, também em multiclasse
   C.setLevel(multi, 6) // o nível da outra classe não mexe nos PSPs
   assert.equal(multi.psionics?.pspMaxOverride, 61)
 })
+
+test('psionicista: o aviso de consequências mostra os PSPs que mudaram', () => {
+  const c = cleric()
+  c.characterClass = 'Psionicist'
+  C.markConsequencesReviewed(c)
+  C.setLevel(c, 3) // Wis 16: base 22, +11 por nível
+  const item = C.pendingConsequences(c).find((i) => i.id === 'psionicStrength')!
+  assert.equal(item.kind, 'alreadyAutomatic')
+  assert.deepEqual([item.oldValue, item.newValue], ['22', '44'])
+  c.psionics = { pspCurrent: 30, pspMaxOverride: 60 }
+  const typed = C.pendingConsequences(c).find((i) => i.id === 'psionicStrength')!
+  assert.deepEqual([typed.oldValue, typed.newValue], ['38 max · 8 current', '60 max · 30 current'])
+  C.markConsequencesReviewed(c)
+  assert.equal(C.pendingConsequences(c).length, 0)
+})
