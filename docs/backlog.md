@@ -22,7 +22,9 @@ quando o usuário pedir.
    - ~~M1. Estrutura, Hero e Fight~~ **Feito (v0.177.0)**: `QuickView` até 640px (vitais fixos, abas embaixo, "quanto
      preciso tirar" contra a AC escolhida). Na ficha compartilhada, a coluna que dizia THAC0 nas armas era o ajuste de
      acerto: corrigida.
-   - M2. Magic (magias, grimório, psiônicos).
+   - ~~M2. Magic (magias, grimório, psiônicos)~~ **Feito (v0.178.0)**: aba Magic com o dia escolhido, memorizadas
+     por círculo (gastas riscadas, espaços vazios), magias de itens, esferas, grimório por nível, psiônicos e Wild
+     Talent; tocar no nome abre a descrição.
    - M3. Bag, More e a ficha compartilhada no celular.
    - M4. Ajustes nas outras telas (início, lista, compêndio, Forge).
 6. Mecânica para comportar o **Wild Talent** (psiônico de quem não é Psionicist) e, depois, o kit **Untutored One**.

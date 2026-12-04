@@ -14941,13 +14941,15 @@ button.sh-chip:hover {
   bottom: 0;
   z-index: 6;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   padding-bottom: env(safe-area-inset-bottom);
   background: #1e130c;
   border-top: 1px solid rgb(230 190 110 / 0.35);
 }
 
 .qv-tab {
+  white-space: nowrap;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -14976,3 +14978,118 @@ button.sh-chip:hover {
 .qv-tab-on {
   color: #ffd987;
 }
+
+.qv-block h2 {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.qv-block h2 span {
+  letter-spacing: 0.02em;
+  text-transform: none;
+  font-weight: 400;
+  color: #b49c74;
+}
+
+.qv-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.qv-rows li {
+  border-bottom: 1px solid rgb(230 190 110 / 0.14);
+}
+
+.qv-rows li:last-child {
+  border-bottom: 0;
+}
+
+.qv-rows li > * {
+  box-sizing: border-box;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 46px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 0.95rem var(--font-printed);
+  text-align: left;
+}
+
+.qv-rows button {
+  cursor: pointer;
+}
+
+.qv-rows button .qv-name::after {
+  content: ' ›';
+  color: #e8b75c;
+}
+
+.qv-rows small {
+  display: block;
+  font-size: 0.72rem;
+  color: #a08a64;
+}
+
+.qv-rows em {
+  flex: none;
+  font-style: normal;
+  font-weight: 700;
+  color: #ffd987;
+}
+
+.qv-spent {
+  opacity: 0.5;
+}
+
+.qv-spent .qv-name {
+  text-decoration: line-through;
+}
+
+.qv-days {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+.qv-day {
+  flex: none;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid rgb(230 190 110 / 0.35);
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.26);
+  color: #e8d8b4;
+  font: 700 0.75rem var(--font-printed);
+  cursor: pointer;
+}
+
+.qv-day-on {
+  border-color: #f0c869;
+  background: rgb(240 200 105 / 0.2);
+  color: #ffe9b0;
+}
+
+.qv-level summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 44px;
+  border-bottom: 1px solid rgb(230 190 110 / 0.22);
+  color: #ffe9b0;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.qv-level summary span {
+  color: #b49c74;
+  font-weight: 400;
+}
+

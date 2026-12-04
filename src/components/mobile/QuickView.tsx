@@ -3,22 +3,28 @@ import { Link } from 'react-router'
 import { genderOf, heroImages } from '../../lib/forgeImages'
 import { itemACParts } from '../../rules/armorClass'
 import { abilityEffect, componentSummary, temporaryHitPoints } from '../../rules/effects'
-import { classLabel, isMultiClass, levelLabel, multiClassThiefArmorRule, rogueClass } from '../../rules/multiclass'
+import { classLabel, hasClass, isMultiClass, levelLabel, multiClassThiefArmorRule, rogueClass } from '../../rules/multiclass'
 import { matchRace, racialCombatModifiers } from '../../rules/raceKit'
+import { hasWildTalent } from '../../rules/wildTalent'
 import { backstabMultiplier, canonicalClass, finalArmorClass, rearArmorClass, shieldlessArmorClass, thievingSkillsShown } from '../../rules/rules'
 import { scareChecks } from '../../rules/ravenloft'
-import type { PlayerCharacter } from '../../types/library'
+import type { PlayerCharacter, SpellSheet } from '../../types/library'
 import { ForgeImage } from '../ForgeParts'
 import { abilityRows, saveRows } from '../sheetRows'
+import { MagicTab } from './MagicTab'
 
 // A ficha no celular (2026-12-04): feita para consulta, não para a mesa. Só
 // leitura; o que se muda fica na ficha em papel ("Paper"). Vitais sempre no
 // topo e as abas embaixo, ao alcance do polegar.
 
-type Tab = 'hero' | 'fight'
+type Tab = 'hero' | 'fight' | 'magic'
 
 const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0')
 const filled = (v: string | null | undefined) => (v?.trim() ? v : '—')
+
+/** Há o que mostrar na aba Magic? */
+const hasMagic = (c: PlayerCharacter, sheets: SpellSheet[]) =>
+  sheets.length > 0 || (c.wizardSpellbook ?? []).length > 0 || Object.keys(c.sphereAccess ?? {}).length > 0 || hasClass(c, 'Psionicist') || hasWildTalent(c.wildTalent)
 
 function Block({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -242,12 +248,15 @@ function FightTab({ c }: { c: PlayerCharacter }) {
 
 export function QuickView({
   character: c,
+  sheets,
   portraitURL,
   back,
   onPaper,
   onShare,
 }: {
   character: PlayerCharacter
+  /** As folhas de magia (dias), na ordem das bolinhas. */
+  sheets: SpellSheet[]
   portraitURL: string | null
   back: { to: string; label: string }
   /** Abre a ficha em papel (tudo o que esta consulta ainda não mostra, e a edição). */
@@ -297,7 +306,11 @@ export function QuickView({
         </div>
       </header>
 
-      <div className="qv-body">{tab === 'hero' ? <HeroTab c={c} portraits={portraits} /> : <FightTab c={c} />}</div>
+      <div className="qv-body">
+        {tab === 'hero' && <HeroTab c={c} portraits={portraits} />}
+        {tab === 'fight' && <FightTab c={c} />}
+        {tab === 'magic' && <MagicTab character={c} sheets={sheets} />}
+      </div>
 
       <nav className="qv-tabs" aria-label="Quick view">
         <button type="button" className={tab === 'hero' ? 'qv-tab qv-tab-on' : 'qv-tab'} aria-current={tab === 'hero' ? 'page' : undefined} onClick={() => show('hero')}>
@@ -313,6 +326,14 @@ export function QuickView({
           </svg>
           Fight
         </button>
+        {hasMagic(c, sheets) && (
+          <button type="button" className={tab === 'magic' ? 'qv-tab qv-tab-on' : 'qv-tab'} aria-current={tab === 'magic' ? 'page' : undefined} onClick={() => show('magic')}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM18 16l.8 2.2L21 19l-2.2.8L18 22l-.8-2.2L15 19l2.2-.8z" />
+            </svg>
+            Magic
+          </button>
+        )}
         <button type="button" className="qv-tab" onClick={onPaper}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7" />
