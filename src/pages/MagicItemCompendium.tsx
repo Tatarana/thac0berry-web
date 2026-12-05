@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
+import { PhoneFilters } from '../components/PhoneFilters'
 import { GroupSection } from '../components/GroupSection'
 import { MagicItemDetail } from '../components/MagicItemDetail'
 import {
@@ -90,30 +91,32 @@ export function MagicItemCompendium() {
           onChange={(event) => setQuery(event.target.value)}
           aria-label="Search magic items"
         />
-        <div className="paper-filter">
-          <span className="paper-label">Source</span>
-          <div className="chip-row">
-            <button className={sourceGroup === null ? 'chip chip-on' : 'chip'} onClick={() => chooseGroup(null)}>All</button>
-            {sourceGroups.map((group) => (
-              <button key={group} className={sourceGroup === group ? 'chip chip-on' : 'chip'} onClick={() => chooseGroup(group)}>
-                {group}
-              </button>
-            ))}
-          </div>
-        </div>
-        {sourceGroup && booksInGroup.length > 1 && (
+        <PhoneFilters active={(sourceGroup === null ? 0 : 1) + (sourceGroup && book !== null ? 1 : 0)}>
           <div className="paper-filter">
-            <span className="paper-label">Book ({sourceGroup})</span>
-            <div className="chip-row chip-row-scroll">
-              <button className={book === null ? 'chip chip-on' : 'chip'} onClick={() => setBook(null)}>All</button>
-              {booksInGroup.map((name) => (
-                <button key={name} className={book === name ? 'chip chip-on' : 'chip'} onClick={() => setBook(name)}>
-                  {name}
+            <span className="paper-label">Source</span>
+            <div className="chip-row">
+              <button className={sourceGroup === null ? 'chip chip-on' : 'chip'} onClick={() => chooseGroup(null)}>All</button>
+              {sourceGroups.map((group) => (
+                <button key={group} className={sourceGroup === group ? 'chip chip-on' : 'chip'} onClick={() => chooseGroup(group)}>
+                  {group}
                 </button>
               ))}
             </div>
           </div>
-        )}
+          {sourceGroup && booksInGroup.length > 1 && (
+            <div className="paper-filter">
+              <span className="paper-label">Book ({sourceGroup})</span>
+              <div className="chip-row chip-row-scroll">
+                <button className={book === null ? 'chip chip-on' : 'chip'} onClick={() => setBook(null)}>All</button>
+                {booksInGroup.map((name) => (
+                  <button key={name} className={book === name ? 'chip chip-on' : 'chip'} onClick={() => setBook(name)}>
+                    {name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </PhoneFilters>
         {items && groups.length === 0 && <p className="paper-soft">No magic items match — try a different search or filter.</p>}
         {groups.map((group) => (
           <GroupSection

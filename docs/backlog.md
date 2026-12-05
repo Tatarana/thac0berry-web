@@ -30,8 +30,10 @@ quando o usuário pedir.
      descrição, posses, equipamento, carga), aba More (proficiências, idiomas e aliados, descrição, história,
      experiência, caderno), "Paper sheet" no alto; o link compartilhado usa a mesma consulta (sem Bag se o
      equipamento estiver oculto), com "Full sheet" no alto.
-   - M4. Ajustes nas outras telas (início, lista, compêndio, Forge). **Em espera** (2026-12-04, a pedido): antes,
-     medir as telas e propor.
+   - ~~M4. Ajustes nas outras telas (início, lista, compêndio, Forge)~~ **Feito (v0.183.0)**: até 640px, início com
+     as três entradas em linha, compêndio em duas colunas, filtros dos compêndios atrás do botão "Filters"
+     (`PhoneFilters`), alvos de toque maiores e a trilha da Forja numa linha só (nome só da etapa atual). No
+     computador nada muda. As ferramentas do mestre ficaram de fora (só a parte do jogador).
 6. Mecânica para comportar o **Wild Talent** (psiônico de quem não é Psionicist) e, depois, o kit **Untutored One**.
    Decisões (2026-12-04): tabelas do CPsiH; metade da chance para conjuradores arcanos e divinos (menos druida) e
    não humanos; automático em campanha de Dark Sun.

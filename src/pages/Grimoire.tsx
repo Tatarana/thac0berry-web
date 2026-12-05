@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
+import { PhoneFilters } from '../components/PhoneFilters'
 import { SpellDetail } from '../components/SpellDetail'
 import {
   axisValues,
@@ -103,62 +104,64 @@ export function Grimoire({ caster }: { caster: Caster }) {
           aria-label="Search spells by name"
         />
 
-        {favorites.available && (
-          <div className="paper-filter">
-            <span className="paper-label">Favorites</span>
-            <div className="chip-row">
-              <button className={favoritesOnly ? 'chip chip-on' : 'chip'} onClick={() => setFavoritesOnly((on) => !on)} aria-pressed={favoritesOnly}>
-                ★ Favorites only
-              </button>
+        <PhoneFilters active={axisFilter.size + settingFilter.size + (favoritesOnly ? 1 : 0)}>
+          {favorites.available && (
+            <div className="paper-filter">
+              <span className="paper-label">Favorites</span>
+              <div className="chip-row">
+                <button className={favoritesOnly ? 'chip chip-on' : 'chip'} onClick={() => setFavoritesOnly((on) => !on)} aria-pressed={favoritesOnly}>
+                  ★ Favorites only
+                </button>
+              </div>
+              {favorites.error && <p className="paper-soft rec-red">Could not save favorites: {favorites.error}</p>}
             </div>
-            {favorites.error && <p className="paper-soft rec-red">Could not save favorites: {favorites.error}</p>}
-          </div>
-        )}
+          )}
 
-        <div className="paper-filter">
-          <span className="paper-label">{axisTitle}</span>
-          <div className="chip-row">
-            {axisOptions.map((option) => (
-              <button
-                key={option}
-                className={axisFilter.has(option) ? 'chip chip-on' : 'chip'}
-                onClick={() => setAxisFilter((current) => toggle(current, option))}
-              >
-                {option}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {settingOptions.length > 0 && (
           <div className="paper-filter">
-            <span className="paper-label">Setting</span>
+            <span className="paper-label">{axisTitle}</span>
             <div className="chip-row">
-              {settingOptions.map((option) => (
+              {axisOptions.map((option) => (
                 <button
                   key={option}
-                  className={settingFilter.has(option) ? 'chip chip-on' : 'chip'}
-                  onClick={() => setSettingFilter((current) => toggle(current, option))}
+                  className={axisFilter.has(option) ? 'chip chip-on' : 'chip'}
+                  onClick={() => setAxisFilter((current) => toggle(current, option))}
                 >
                   {option}
                 </button>
               ))}
             </div>
           </div>
-        )}
 
-        {(axisFilter.size > 0 || settingFilter.size > 0) && (
-          <button
-            className="paper-link"
-            onClick={() => {
-              setAxisFilter(new Set())
-              setSettingFilter(new Set())
-            }}
-          >
-            clear filters
-          </button>
-        )}
+          {settingOptions.length > 0 && (
+            <div className="paper-filter">
+              <span className="paper-label">Setting</span>
+              <div className="chip-row">
+                {settingOptions.map((option) => (
+                  <button
+                    key={option}
+                    className={settingFilter.has(option) ? 'chip chip-on' : 'chip'}
+                    onClick={() => setSettingFilter((current) => toggle(current, option))}
+                  >
+                    {option}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
+          {(axisFilter.size > 0 || settingFilter.size > 0) && (
+            <button
+              className="paper-link"
+              onClick={() => {
+                setAxisFilter(new Set())
+                setSettingFilter(new Set())
+              }}
+            >
+              clear filters
+            </button>
+          )}
+
+        </PhoneFilters>
         {all && groups.length === 0 && <p className="paper-soft">No spells match — try a different search.</p>}
 
         {groups.map((group) => (
