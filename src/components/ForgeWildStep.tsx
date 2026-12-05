@@ -22,10 +22,11 @@ import {
   wildPSPPerLevel,
   wildProgress,
   wildTableName,
+  wildTablesNames,
   type WildSession,
 } from '../rules/wildTalent'
 import type { PlayerCharacter } from '../types/library'
-import { EditionChips } from './EditionChips'
+import { EditionChips, WildTablesChips } from './EditionChips'
 import { ForgeDice } from './ForgeDice'
 import { ForgeEmbers, ForgeFooter, ForgeHelpButton, ForgeHelpNote, ForgeImage } from './ForgeParts'
 import { PowerDetail, type PsionicPower } from './PowerDetail'
@@ -117,7 +118,7 @@ export function ForgeWildStep({
     setPending(null)
     setDice(null)
     setRollKey(0)
-    onSession({ ...newWildSession(session.edition), surgeon: session.surgeon })
+    onSession({ ...newWildSession(session.edition), tables: session.tables, surgeon: session.surgeon })
   }
 
   // Na Dark Sun o primeiro dado já é o da Tabela 12.
@@ -170,7 +171,7 @@ export function ForgeWildStep({
       {help && (
         <ForgeHelpNote ruleID="cpsih_ch01_wild_talents">
           One roll of d100 against your chance: 1%, plus bonuses for Wisdom, Constitution, Intelligence and level, halved for spellcasters and nonhumans. A 97 or higher goes terribly wrong.
-          A wild talent rolls on Table 12 (and perhaps 13), gets any prerequisite powers free, and has a small pool of PSPs of its own that grows {wildPSPPerLevel} per level. In a Dark Sun campaign no chance roll is needed.
+          A wild talent rolls on Table 12 (and perhaps 13) — or, with The Will and the Way, on Table I for the discipline and then on its table, at most three talents. It gets any prerequisite powers free, and has a small pool of PSPs of its own that grows {wildPSPPerLevel} per level. In a Dark Sun campaign no chance roll is needed.
         </ForgeHelpNote>
       )}
 
@@ -334,6 +335,15 @@ export function ForgeWildStep({
               <p className="th-hint">Each power once, plus four rounds of upkeep; {wildPSPPerLevel} more with every level to come.</p>
             </div>
           )}
+
+          <div className="mm-card">
+            <p className="mm-card-label">Power tables</p>
+            {session.events.length === 0 ? (
+              <WildTablesChips className="mm-chip" value={session.tables ?? 'cpsih'} onChange={(tables) => onSession({ ...session, tables })} />
+            ) : (
+              <p>{wildTablesNames[session.tables ?? 'cpsih']}</p>
+            )}
+          </div>
 
           <div className="mm-card">
             <p className="mm-card-label">Rules version</p>
