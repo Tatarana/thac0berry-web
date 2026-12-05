@@ -80,6 +80,7 @@ export function ForgeWeaponStep({
 }) {
   const [help, setHelp] = useState(false)
   const [search, setSearch] = useState('')
+  const [onlyChosen, setOnlyChosen] = useState(false)
   const [weapons, setWeapons] = useState<Weapon[] | null>(null)
   const [kit, setKit] = useState<Kit | null>(null)
   // As armas exigidas pelo kit entram uma vez só por kit; se o jogador tirar, não brigamos com ele.
@@ -157,8 +158,9 @@ export function ForgeWeaponStep({
       })
     })
 
-  const shownWeapons = weaponGroups.filter((g) => query === '' || g.label.toLowerCase().includes(query))
   const chosen = new Set(draft.weapons.map((w) => weaponProficiencyKey(w.name)).filter((k) => k !== ''))
+  const chosenCount = weaponGroups.filter((g) => chosen.has(g.key)).length
+  const shownWeapons = weaponGroups.filter((g) => (!onlyChosen || chosen.has(g.key)) && (query === '' || g.label.toLowerCase().includes(query)))
   const outside = weaponGroups.filter((g) => chosen.has(g.key) && !fits(g)).map((g) => g.label)
   // Com a classe restrita, abre com a seção que mais serve a ela; sem restrição, a ordem de sempre.
   const fitCount = (section: (typeof weaponSections)[number]) => weaponGroups.filter((g) => section.test(g) && fits(g)).length
@@ -230,10 +232,13 @@ export function ForgeWeaponStep({
 
       <div className="forge-search">
         <input aria-label="Search weapons" placeholder="Search the armory…" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <button type="button" className={onlyChosen ? 'method-pill method-active' : 'method-pill'} aria-pressed={onlyChosen} onClick={() => setOnlyChosen(!onlyChosen)}>
+          Chosen ({chosenCount})
+        </button>
       </div>
 
       {weapons === null && <p className="forge-panel-note">Opening the armory…</p>}
-      {weapons !== null && shownWeapons.length === 0 && <p className="forge-panel-note">No weapon matches.</p>}
+      {weapons !== null && shownWeapons.length === 0 && <p className="forge-panel-note">{onlyChosen && query === '' ? 'No weapon chosen yet.' : 'No weapon matches.'}</p>}
 
       {sections.map((section) => {
         const list = fitsFirst(shownWeapons.filter(section.test), fits)

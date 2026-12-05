@@ -29,7 +29,8 @@ import { ProficiencyDetail } from './ProficiencyDetail'
 // dos slots só avisa — o mestre decide. Vai para a ficha do mesmo jeito que
 // pelo seletor dela (proficiencyFromCompendium).
 
-type GroupFilter = 'mine' | 'all' | ProficiencyGroup
+/** 'chosen' = só as que o jogador escolheu, de qualquer grupo. */
+type GroupFilter = 'mine' | 'all' | 'chosen' | ProficiencyGroup
 
 const groupFilters: { key: GroupFilter; label: string }[] = [
   { key: 'mine', label: 'Your groups' },
@@ -115,6 +116,10 @@ export function ForgeSkillStep({
   const granted = (draft.proficiencies ?? []).filter((p) => p.grantedBy)
   const ownedIDs = new Set((draft.proficiencies ?? []).flatMap((p) => (p.matchedProficiencyID ? [p.matchedProficiencyID] : [])))
 
+  const chosenIDs = new Set((draft.proficiencies ?? []).flatMap((e) => (e.matchedProficiencyID && !e.grantedBy ? [e.matchedProficiencyID] : [])))
+  const onlyChosen = filter === 'chosen'
+  const chosenCount = (compendium ?? []).filter((p) => chosenIDs.has(p.id)).length
+
   const toggleSkill = (p: Proficiency, cost: number) =>
     mutate((c) => {
       const list = c.proficiencies ?? []
@@ -123,15 +128,16 @@ export function ForgeSkillStep({
     })
 
   const shownSkills = (compendium ?? [])
-    .filter((p) => settingAllows(p, settings))
+    .filter((p) => onlyChosen || settingAllows(p, settings))
     .filter((p) => {
+      if (filter === 'chosen') return chosenIDs.has(p.id)
       if (filter === 'all') return true
       if (filter === 'mine') return inCharacterGroups(p.mechanics.groups, groups)
       return proficiencyGroupsIn(p.mechanics.groups).has(filter)
     })
     .filter((p) => query === '' || p.name.toLowerCase().includes(query))
     .filter((p) => !granted.some((g) => g.matchedProficiencyID === p.id))
-  const visibleSkills = showAll || query !== '' ? shownSkills : shownSkills.slice(0, PREVIEW)
+  const visibleSkills = showAll || onlyChosen || query !== '' ? shownSkills : shownSkills.slice(0, PREVIEW)
   const open = skillTotal - skillUsed
 
   // Back / Next no topo e no fim da etapa (o mesmo rodapé).
@@ -231,6 +237,9 @@ export function ForgeSkillStep({
                 {label}
               </button>
             ))}
+            <button type="button" className={onlyChosen ? 'method-pill method-active' : 'method-pill'} aria-pressed={onlyChosen} onClick={() => setFilter(onlyChosen ? 'mine' : 'chosen')}>
+              Chosen ({chosenCount})
+            </button>
           </div>
 
           <div className="kit-grid">
@@ -269,14 +278,14 @@ export function ForgeSkillStep({
               )
             })}
           </div>
-          {!showAll && query === '' && shownSkills.length > PREVIEW && (
+          {!showAll && !onlyChosen && query === '' && shownSkills.length > PREVIEW && (
             <div className="method-row">
               <button type="button" className="method-pill" onClick={() => setShowAll(true)}>
                 Show all {shownSkills.length} skills
               </button>
             </div>
           )}
-          {shownSkills.length === 0 && <p className="forge-panel-note">No skill matches.</p>}
+          {shownSkills.length === 0 && <p className="forge-panel-note">{onlyChosen && query === '' ? 'No skill chosen yet.' : 'No skill matches.'}</p>}
         </>
       )}
 

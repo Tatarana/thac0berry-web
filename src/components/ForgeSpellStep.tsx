@@ -325,6 +325,7 @@ function ArcaneBook({
   const [circle, setCircle] = useState(1)
   const [filter, setFilter] = useState<string | null>(null)
   const [query, setQuery] = useState('')
+  const [onlyBook, setOnlyBook] = useState(false)
   const [selected, setSelected] = useState<string | null>(null)
   const [detail, setDetail] = useState<Spell | null>(null)
   const [reading, setReading] = useState<SpellIndexEntry | null>(null)
@@ -437,7 +438,7 @@ function ArcaneBook({
   const q = query.trim().toLowerCase()
   const rank = (s: BookSpell) => (state.book[s.id] ? 0 : spellVerdict(s, ctx, state, byID).ok ? 1 : state.failed[s.id] ? 3 : 2)
   const shelf = spells
-    .filter((s) => s.level === page && (!filter || s.schools.includes(filter)) && (!q || s.name.toLowerCase().includes(q)))
+    .filter((s) => s.level === page && (!onlyBook || !!state.book[s.id]) && (!filter || s.schools.includes(filter)) && (!q || s.name.toLowerCase().includes(q)))
     .sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name))
 
   const chosen = selected ? byID.get(selected) : undefined
@@ -662,6 +663,9 @@ function ArcaneBook({
                   </button>
                 )
               })}
+              <button type="button" className={onlyBook ? 'sp-sch sp-sch-all sp-sch-on' : 'sp-sch sp-sch-all'} aria-pressed={onlyBook} title="Only the spells of this circle already in your book" onClick={() => setOnlyBook(!onlyBook)}>
+                In book ({inked.length})
+              </button>
               <input className="sp-search" type="search" placeholder="Search the shelves…" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search spells" />
             </div>
             <div className="sp-shelf">
@@ -694,7 +698,15 @@ function ArcaneBook({
                 )
               })}
             </div>
-            <p className="sp-note">{shelf.length > 160 ? `Showing 160 of ${shelf.length} — search to narrow the shelves.` : `${shelf.length} spells on this shelf. Tap one to read it; tap it again to study it.`}</p>
+            <p className="sp-note">
+              {onlyBook && shelf.length === 0
+                ? inked.length === 0
+                  ? 'Nothing of this circle is in your book yet.'
+                  : 'No spell in your book matches.'
+                : shelf.length > 160
+                  ? `Showing 160 of ${shelf.length} — search to narrow the shelves.`
+                  : `${shelf.length} spells on this shelf. Tap one to read it; tap it again to study it.`}
+            </p>
           </div>
         </div>
       </div>

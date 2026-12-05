@@ -8034,6 +8034,9 @@ button.trail-done:hover .trail-label {
 .forge-search {
   display: flex;
   justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
 }
 
 .forge-search input {
@@ -10282,6 +10285,8 @@ button.sp-line {
 .sp-sch-all {
   width: auto;
   padding: 0 12px;
+  border-radius: 999px;
+  white-space: nowrap;
   color: #b8a690;
   font-size: 0.75rem;
 }
