@@ -21,6 +21,9 @@ Reúne também o que estava anotado só em outros arquivos. O detalhe fica no ar
 - App Store (CLAUDE.md de lá): ícone, política de privacidade, exclusão de conta no app, Apple Developer Program,
   "Entrar com Apple".
 
+### Multi-idioma (anotado em 2026-12-05; não implementar sem pedido)
+- Descrições em inglês e português, com traduções privadas. Plano, decisões e custo em `multi-idioma.md`.
+
 ### Arte
 - Combinações de Dark Sun (118).
 - Validação dos blocos de monstros pelo usuário (`arte-de-monstros.md`, "Pendências de validação").
