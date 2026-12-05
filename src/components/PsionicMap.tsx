@@ -32,7 +32,7 @@ import {
   type PowerTierFilter,
   type PsionicBook,
 } from '../rules/psionics'
-import { editionText, pspCostText, type PsionicEdition } from '../rules/psionicEditions'
+import { editionText, pspCostTag, pspCostText, type PsionicEdition } from '../rules/psionicEditions'
 import { matchRace } from '../rules/raceKit'
 import type { PlayerCharacter, Psionics } from '../types/library'
 import { ForgeImage, ForgeSlotSockets } from './ForgeParts'
@@ -197,7 +197,7 @@ export function PsionicMap({
     rings = [ringStyle(size / 2, 285)]
   } else {
     const outer = map.firstRing + map.depth * map.ringStep
-    size = Math.ceil(2 * (outer + 240))
+    size = Math.ceil(2 * (outer + 320))
     rings = Array.from({ length: map.depth + 1 }, (_, k) => ringStyle(size / 2, map.firstRing + k * map.ringStep))
   }
   const center = size / 2
@@ -403,7 +403,10 @@ export function PsionicMap({
                       const right = Math.cos(rad(n.angle)) >= 0
                       // As folhas leem para fora; um poder com ramos lê para dentro, deixando espaço para eles.
                       const outward = n.leaf ? right : !right
-                      const width = n.leaf ? 210 : 132
+                      const width = n.leaf ? 292 : 190
+                      const data = byID.get(p.id)?.data
+                      const cost = data ? pspCostTag(data, edition) : ''
+                      const fullCost = data ? pspCostText(data, edition) : ''
                       const anchor = 11
                       const style: CSSProperties = {
                         left: outward ? x - anchor : x - (width - anchor),
@@ -426,13 +429,17 @@ export function PsionicMap({
                           type="button"
                           className={cls}
                           style={style}
-                          aria-label={`${p.title}, ${p.science ? 'science' : 'devotion'}${learned ? ', learned' : ok ? '' : ', locked'}`}
+                          aria-label={`${p.title}, ${p.science ? 'science' : 'devotion'}${learned ? ', learned' : ok ? '' : ', locked'}${fullCost ? `, PSP cost ${fullCost}` : ''}`}
+                          title={fullCost ? `${p.title.replace(' (Psionic)', '')} · PSP cost ${fullCost}` : undefined}
                           aria-pressed={learned}
                           onClick={() => pick(p)}
                         >
                           <span className="mm-node-in" style={{ animationDelay: `${Math.min(i * 14, 700)}ms` }}>
                             <span className="mm-dot" />
-                            <span className="mm-label">{p.title.replace(' (Psionic)', '')}</span>
+                            <span className="mm-text">
+                              <span className="mm-label">{p.title.replace(' (Psionic)', '')}</span>
+                              {cost && <span className="mm-cost">{cost}</span>}
+                            </span>
                           </span>
                         </button>
                       )
@@ -456,6 +463,12 @@ export function PsionicMap({
               <i className="mm-lg-lit" />
               Learned
             </span>
+            {focus && (
+              <span>
+                <b className="mm-cost">7|4</b>
+                PSP initial | maintenance per round (/t turn, /h hour, /d day · C contact · * see the power)
+              </span>
+            )}
             {learnable && <span>Dim = not yet within reach — tap it to see why</span>}
           </div>
         </div>

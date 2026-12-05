@@ -32,6 +32,55 @@ export function pspCostText(p: EditionSource, edition: PsionicEdition): string {
   return parts.length ? parts.join(' · ') : p.pspCost.summary
 }
 
+const units: Record<string, string> = { round: '', rnd: '', rd: '', turn: '/t', hour: '/h', day: '/d', year: '/y' }
+
+/** Um valor de custo abreviado; null = não há. O "*" avisa que há condição: o texto completo está no painel. */
+function shortCost(text: string): string | null {
+  const t = text.toLowerCase().replace(/\(free\)/, '').trim()
+  if (!t || t === 'na' || t === 'n/a' || t === 'none') return null
+  if (t === 'varies' || t === 'variable') return 'var'
+  if (t === 'special') return 'sp'
+  const contact = /^contact(?:\s*\+\s*(\d+))?$/.exec(t)
+  if (contact) return contact[1] ? `C+${contact[1]}` : 'C'
+  if (t.startsWith('contact')) return 'C*'
+  const upTo = /^up to (\d+)\s*\/\s*(?:round|rnd)$/.exec(t)
+  if (upTo) return `≤${upTo[1]}`
+  // "9/18": dois valores, ambos números.
+  if (/^\d+\+?\/\d+\+?$/.test(t)) return t
+  const plain = /^(\d+)\s*(\+?)\s*(?:(?:\/|per )\s*(round|rnd|rd|turn|hour|day|year))?$/.exec(t)
+  if (plain) return `${plain[1]}${plain[2]}${units[plain[3] ?? 'round']}`
+  const marked = /^(\d+\+?)\*$/.exec(t)
+  if (marked) return `${marked[1]}*`
+  const leading = /^\d+\+?/.exec(t)
+  return leading ? `${leading[0]}*` : '*'
+}
+
+/** O resumo revisado, "inicial/manutenção" ou "inicial/unidade/manutenção", em duas partes. */
+function revisedParts(summary: string): [string, string] {
+  // "40/20 or 80/40": duas opções; mostra a primeira, marcada com "*".
+  if (/\s+or\s+/i.test(summary)) {
+    const [i, m = ''] = summary.split(/\s+or\s+/i)[0].split('/')
+    return [`${i}*`, m && `${m}*`]
+  }
+  const parts = summary.replace(/\s+per\s+(?=(?:round|turn|hour|day|year)\b)/i, '/').split('/')
+  if (parts.length < 3) return [parts[0], parts[1] ?? '']
+  const [initial, middle, ...rest] = parts
+  const last = rest.join('/').trim()
+  // Sem número no fim ("6/rd/target"), é um custo só, com condição.
+  if (!/^\d/.test(last)) return [`${initial}*`, '']
+  const unit = middle.trim().toLowerCase()
+  return unit in units ? [initial, `${last}/${unit}`] : [`${initial}*`, last]
+}
+
+/** Etiqueta curta do mapa: "7|4" (inicial|manutenção; por round fica implícito), "C|8", "40". */
+export function pspCostTag(p: EditionSource, edition: PsionicEdition): string {
+  const [first, second] = edition === 'revised' ? revisedParts(p.pspCost.summary) : [p.pspCost.initial, p.pspCost.maintenance ?? '']
+  const initial = shortCost(first)
+  const maintenance = shortCost(second)
+  if (!initial && !maintenance) return ''
+  return maintenance ? `${initial ?? '—'}|${maintenance}` : initial!
+}
+
 /** O primeiro número do custo inicial, para preencher o "Use a Power". */
 export function initialPSP(p: EditionSource, edition: PsionicEdition): number {
   const number = (text: string) => {

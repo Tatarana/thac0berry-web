@@ -9131,6 +9131,28 @@ button.trail-done:hover .trail-label {
   background: #140f0b;
 }
 
+.mm-text {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+}
+
+/* Custo em PSPs ao lado do nome: o nome encolhe, o custo aparece inteiro. */
+.mm-cost {
+  flex: none;
+  padding: 0 5px;
+  border-radius: 5px;
+  border: 1px solid rgb(165 139 255 / 0.4);
+  background: rgb(38 27 62 / 0.9);
+  color: #d9cbff;
+  font-size: 0.68rem;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
 .mm-label {
   font-size: 0.78rem;
   white-space: nowrap;
@@ -9156,12 +9178,20 @@ button.trail-done:hover .trail-label {
   background: rgb(165 139 255 / 0.18);
 }
 
-.mm-node.is-locked {
+/* Bloqueado: esmaece o ponto e o nome; o custo continua legível. */
+.mm-node.is-locked .mm-dot,
+.mm-node.is-locked .mm-label {
   opacity: 0.36;
 }
 
-.mm-node.is-locked:hover {
-  opacity: 0.75;
+.mm-node.is-locked .mm-cost {
+  opacity: 0.85;
+}
+
+.mm-node.is-locked:hover .mm-dot,
+.mm-node.is-locked:hover .mm-label,
+.mm-node.is-locked:hover .mm-cost {
+  opacity: 0.85;
 }
 
 .mm-node.is-learned .mm-label {

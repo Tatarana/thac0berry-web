@@ -89,8 +89,8 @@ export function powerMap(powers: PowerChoice[]): PowerMap {
     if (!changed) break
   }
 
-  const firstRing = Math.max(200, (minGap * total) / (2 * Math.PI))
-  const ringStep = 128
+  const firstRing = Math.max(256, (minGap * total) / (2 * Math.PI))
+  const ringStep = 186
   const nodes: MapNode[] = []
   const place = (p: PowerChoice, start: number, span: number) => {
     const d = depth.get(p.id) ?? 0
