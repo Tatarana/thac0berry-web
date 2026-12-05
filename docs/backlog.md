@@ -126,8 +126,9 @@ Pendências:
 - ~~Ícone do tile "Demihuman Kits" do Compêndio~~ **Feito (2026-11-29, v0.164.0)**: medalhão de bússola como os
   outros kits (arco élfico, machado anão, escudos de elfo, anão e halfling/gnomo); original em `forge-art/icons`.
 - ~~**Raças em dados**~~ **Feito (2026-11-20, v0.147.0)**, ver "Raças em dados" abaixo.
-- iPad: rodar `python Scripts/sync_data.py` no `thac0berry-ipad` (o CI de lá acusa a divergência); o iPad
-  ainda usa `bookOrder` fixo, então CWH/CBN/TOM/CBE não aparecem lá até isso mudar.
+- iPad: dados sincronizados em 2026-12-05 (v1.102, branch `n3/imagem-do-desenho`, CI verde), **falta testar no
+  iPad e juntar com a `main`**; o iPad ainda usa `bookOrder` fixo, então CWH/CBN/TOM/CBE não aparecem lá até isso
+  mudar.
 - ~~Os outros kits minerados fora do app~~ **Feito (2026-11-20, v0.148.0)**, ver "Kits que faltavam" abaixo.
 
 ## Raças em dados (2026-11-20, web v0.147.0)
