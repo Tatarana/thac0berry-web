@@ -22,6 +22,21 @@ Reúne também o que estava anotado só em outros arquivos. O detalhe fica no ar
 - App Store (CLAUDE.md de lá): ícone, política de privacidade, exclusão de conta no app, Apple Developer Program,
   "Entrar com Apple".
 
+### Tabelas citadas com consulta (aprovada em 2026-12-05; fazer depois das correções de impressão)
+Hoje o Forge cita tabelas sem oferecer consulta (só o "?" da etapa, com a regra inteira; o rótulo da tabela
+no Wild Talent nem é clicável).
+- Toda menção a uma tabela vira link para uma janela **só com aquela tabela**, sem sair da etapa, com a linha
+  do herói destacada quando der para saber (nível, classe, raça, Inteligência) e um botão para a regra completa.
+- Wild Talent: o rótulo acima do dado abre a tabela, e cada linha de "What the dice said" a abre com a faixa
+  sorteada marcada, usando as mesmas tabelas do código (CPsiH 12 e 13; Will and the Way I a VII).
+- Tabelas citadas no Forge: PHB 4, 7, 10–12, 17, 18, 24, 26–28, 34, 37, 43–46; Domains of Dread 92 e 104;
+  CPsiH 4, 5, 12 e 13; WatW I–VII. A maioria está estruturada em `rules.json`, o resto está no texto da regra.
+  A conferir: a tabela do Ranger parece numerada como 17 (seria 18); correção nos dados à parte, com "ok".
+- Duas entregas: primeiro o Forge (com o Wild Talent), depois a ficha e o combate (várias tabelas do DMG).
+- Junto, no Untutored One: a tela diz só "At most three new powers", o que sugere que viriam três. Trocar por
+  "One wild talent roll. Lucky rolls grant more, never more than three powers." Em aberto: o usuário pode
+  preferir três garantidos como regra da casa (o texto do kit dá um talento aleatório, com teto de três).
+
 ### Multi-idioma (anotado em 2026-12-05; não implementar sem pedido)
 - Descrições em inglês e português, com traduções privadas. Plano, decisões e custo em `multi-idioma.md`.
 
