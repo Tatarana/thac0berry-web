@@ -7,7 +7,7 @@ import { RecordPageTwo } from '../components/RecordPageTwo'
 import { recordPages } from '../components/recordPages'
 import { RecordSheet } from '../components/RecordSheet'
 import { gypsyKnownSpellsOnly } from '../rules/ravenloft'
-import { PageBeads } from '../components/SheetBits'
+import { AddLine, PageBeads, SectionTitle } from '../components/SheetBits'
 import { SpellSheetPage } from '../components/SpellSheetPage'
 import { WizardSpellbook } from '../components/WizardSpellbook'
 import { ActiveEffectsWindow, AttackNegationFloat } from '../components/ActiveEffects'
@@ -38,7 +38,7 @@ import { useBackTo } from '../lib/shieldBack'
 import { spellSheetBasis } from '../lib/roster'
 import { fillCatalogACBonuses } from '../rules/armorClass'
 import { spellUsageCounts, startSpellSheet } from '../rules/spellSheets'
-import { allClasses, hasClass, type ClassChoice, hasSpellSheetAny, isArcaneCasterAny, isDualClass, isMultiClass, recordSheetPages } from '../rules/multiclass'
+import { allClasses, hasClass, type ClassChoice, hasSpellSheetAny, isArcaneCasterAny, recordSheetPages } from '../rules/multiclass'
 import type { PlayerCharacter } from '../types/library'
 
 // Ficha de um personagem. Aba "Sheet": as páginas da ficha oficial do iPad
@@ -275,17 +275,17 @@ export function CharacterSheet() {
   }
 
   /**
-   * Troca de classe (ClassPicker.select do iPad) ou de multiclasse: quem passa
-   * a ter folha de magia, está numa campanha e ainda não tem nenhuma ganha a
-   * primeira ("First day"), na sessão ativa da campanha.
+   * A primeira folha de magia ("First day") de quem tem magias e ainda não tem
+   * nenhuma: na sessão ativa da campanha; sem campanha, folha solta (web primeiro,
+   * 2026-12-04; no iPad ela só nasce numa campanha).
    */
-  // Trava: a troca de classe e a abertura da ficha não criam dois "First day".
+  // Trava: a troca de classe, a abertura da ficha e o botão não criam dois "First day".
   const firstDayPending = useRef(false)
-  async function afterClassChange(classes: ClassChoice) {
-    if (!character || !sheets || sheets.length > 0 || !hasSpellSheetAny(classes) || !campaignID || firstDayPending.current) return
+  async function startFirstDay(classes: ClassChoice) {
+    if (!character || !sheets || sheets.length > 0 || !hasSpellSheetAny(classes) || firstDayPending.current) return
     firstDayPending.current = true
     try {
-      const sessionID = await activeSessionID(campaignID)
+      const sessionID = campaignID ? await activeSessionID(campaignID) : null
       setSheetError(null)
       await spellSheets.createSheet(await withCharacterItems(startSpellSheet(sheetBasis(character, classes), [], { sessionID, title: 'First day' }), character))
     } catch (reason) {
@@ -294,13 +294,16 @@ export function CharacterSheet() {
       firstDayPending.current = false
     }
   }
+  /** Troca de classe (ClassPicker.select do iPad) ou de multiclasse: em campanha, a primeira folha nasce sozinha. */
+  async function afterClassChange(classes: ClassChoice) {
+    if (campaignID) await startFirstDay(classes)
+  }
   /**
-   * Multiclasse que já tem classe conjuradora mas nenhuma folha (ficha de antes
-   * da MC3a, ou feita no iPad): ganha o "First day" ao abrir. Classe
-   * única segue o iPad (a folha só nasce na troca de classe ou na criação).
+   * Quem tem magias, está numa campanha e não tem folha nenhuma (druida vindo do
+   * iPad, multiclasse de antes da MC3a...) ganha o "First day" ao abrir. Sem
+   * campanha, a aba Spell Sheets oferece o botão.
    */
-  const needsFirstDay =
-    !!character && (isMultiClass(character) || isDualClass(character) || !!character.kitSpellcasting) && hasSpellSheetAny(character) && sheets?.length === 0 && !!campaignID
+  const needsFirstDay = !!character && hasSpellSheetAny(character) && sheets?.length === 0 && !!campaignID
   const firstDayTried = useRef<string | null>(null)
   const seedFirstDay = useEffectEvent(() => {
     // Uma tentativa por ficha (se falhar, o erro aparece e não repete a cada render).
@@ -528,7 +531,7 @@ export function CharacterSheet() {
               >
                 <NotebookIcon />
               </button>
-              {sheets && sheets.length > 0 && (
+              {sheets && (sheets.length > 0 || hasSpellSheetAny(character)) && (
                 <button
                   className={view === 'spells' ? 'paper-tab paper-tab-on' : 'paper-tab'}
                   title="Spell Sheets"
@@ -648,6 +651,14 @@ export function CharacterSheet() {
                 {page === '3' && <RecordPageThree character={character} portraitURL={portrait} portraitPending={portraitPending} edit={edit} onPortrait={changePortrait} />}
                 {page === '4' && <RecordPageFour character={character} />}
               </>
+            )}
+            {view === 'spells' && sheets && sheets.length === 0 && hasSpellSheetAny(character) && (
+              <section className="rec-section">
+                <SectionTitle>Spell Sheets</SectionTitle>
+                <p className="rec-soft">No spell sheet yet. Each sheet is one game day: the spells memorized and cast.</p>
+                {sheetError && <p className="rec-soft save-error">{sheetError}</p>}
+                <AddLine label="start the first day" onClick={() => void startFirstDay(character)} />
+              </section>
             )}
             {view === 'spells' && sheets && sheets.length > 0 && (() => {
               // Uma bolinha por dia, como as da Priest Spell Sheet do iPad;

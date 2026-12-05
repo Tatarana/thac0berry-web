@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { loadData } from '../../data/load'
 import { damageText, shortCastingTime, type SpellIndexEntry } from '../../data/spells'
 import { useSheetSpells } from '../../lib/useSheetSpells'
-import { casterLevel, hasClass, levelOf } from '../../rules/multiclass'
+import { casterLevel, hasClass, hasSpellSheetAny, levelOf } from '../../rules/multiclass'
 import { editionOf, pspCostText } from '../../rules/psionicEditions'
 import { powerScoreFor, psionicMaximum, pspMax, shortRange } from '../../rules/psionics'
 import { gypsyKnownSpellsOnly } from '../../rules/ravenloft'
@@ -68,6 +68,7 @@ export function MagicTab({ character: c, sheets }: { character: PlayerCharacter;
 
   return (
     <>
+      {!sheet && hasSpellSheetAny(c) && <p className="qv-hint">No spell sheet yet.</p>}
       {sheets.length > 1 && (
         <div className="qv-days" role="group" aria-label="Game day">
           {[...sheets].reverse().map((s) => (
