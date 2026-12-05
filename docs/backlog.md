@@ -202,3 +202,6 @@ Pendências (decisão do usuário):
     **Completado (v0.181.1):** as outras 113 páginas no mesmo formato (Dinosaur, Bird, Snake, Lizard, Spider, Beetle,
     Genie, Sprite, Slaad, Modron...); o compêndio passa a 2511 monstros. Ficam fora o quadro-resumo "Dragon (Mystara)"
     e as páginas de informação geral, que não trazem ficha. A mineração virou o repo `thac0berry-data-mining`.
+11. **Conferir no livro o Stunjelly** (Ooze/Slime/Jelly I; anotado em 2026-12-04, o usuário vê depois): a wiki traz
+    17 dados de vida; pelo THAC0 17 e XP 420, o provável é 4. Ficou como na wiki. Se corrigir: `MANUAL` em
+    `thac0berry-data/scripts/build_monsters.py` (mudança de dados, com "ok").
