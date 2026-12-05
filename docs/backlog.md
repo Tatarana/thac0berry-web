@@ -16,7 +16,8 @@ quando o usuário pedir.
 4. ~~Mapa de poderes psiônicos na ficha e no compêndio~~ **Feito (v0.171.0)**: `PsionicMap` (o do Forge); "power map"
    na aba Psionics (aprende e esquece pelas regras; esconder um livro não apaga poderes) e "List / Map" no compêndio,
    só consulta (Psionic Enhancements ficam só na lista).
-5. Modo visualização na web otimizado para celular, principalmente a ficha do personagem (hoje muito ruim).
+5. ~~Modo visualização na web otimizado para celular, principalmente a ficha do personagem.~~ **Feito (M1 a M4,
+   v0.177.0 a v0.183.0)**.
    Decisões (2026-12-04): foco em **consulta** (não é para jogar na mesa), só leitura; só a parte do jogador; no
    celular a ficha abre na consulta, com a ficha em papel a um toque.
    - ~~M1. Estrutura, Hero e Fight~~ **Feito (v0.177.0)**: `QuickView` até 640px (vitais fixos, abas embaixo, "quanto
@@ -64,16 +65,18 @@ quando o usuário pedir.
      (ficha, dia de magias mais recente, psiônicos, grimório e Imprimir / PDF) e `QrCode` na janela Share
      (`qrcode-generator`, aprovado); com o equipamento oculto, os itens que entram na CA aparecem como "Hidden item".
    - C. Opcional, **adiado** (2026-12-04): prévia no WhatsApp com rosto e nome (função pequena na AWS).
-8. Investigar **Fate Link**: a ficha aceitou como Clairsentience, a base diz Telepathy (e também o marca na categoria
-   Clairsentience). Mudança em `thac0berry-data` só com aprovação.
+8. **Fate Link** como Clairsentience. Investigado em 2026-12-05: a base está certa (Telepathy, corrigida em
+   2026-11-02 com outros poderes; a categoria Clairsentience é sobra da wiki e a web não a usa), nada a mudar em
+   `thac0berry-data`. A causa é a ficha, que grava disciplina e tipo no poder aprendido e não acompanha a correção.
+   Conserto na web proposto, aguardando "ok".
 
 ## Itens que lançam magias (power.uses), demais livros
 
 Feito (2026-10-24): `power.uses` nos itens do DMG (Rods/Staves/Wands, anéis e
-itens diversos; `scripts/add_magic_item_uses.py` no `thac0berry-data`). Falta:
-os itens dos outros livros (Encyclopedia Magica, revistas, cenários; mais de 5
-mil), por lotes. Item sem `power.uses` ainda entra na spell sheet se tiver o
-`power.spell` antigo.
+itens diversos; `scripts/add_magic_item_uses.py` no `thac0berry-data`). Os
+itens dos outros livros (Encyclopedia Magica, revistas, cenários) foram feitos
+nos lotes abaixo, **encerrados em 2026-11-29**. Item sem `power.uses` ainda entra
+na spell sheet se tiver o `power.spell` antigo.
 
 Lotes (curadoria em `thac0berry-data/scripts/magic_item_uses.json`, lista e dúvidas em
 `thac0berry-data/docs/usos-de-itens-magicos.md`; leitura dividida entre subagentes e revisada):
