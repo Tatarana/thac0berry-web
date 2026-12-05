@@ -3,6 +3,47 @@
 Ideias e pendências aprovadas para depois. Cada item vira uma entrega própria
 quando o usuário pedir.
 
+## Visão geral do que está aberto (revisão de 2026-12-05)
+
+Reúne também o que estava anotado só em outros arquivos. O detalhe fica no arquivo citado.
+
+### iPad (pausado desde 2026-11-21, salvo dados e schema)
+- Testar a v1.102 (dados) e juntar a branch `n3/imagem-do-desenho` com a `main` (o `TODO.md` diverge).
+- **Risco de perder dados:** campos e classes feitos na web que o iPad não conhece (companheiros, Psionicist vira
+  Fighter, multiclasse e classe dupla, Anchorite e Gypsy, `kitSpellcasting`, `raceAbilityChoice`, itens criados...).
+- Seções `PENDENTE iPad` do `TODO.md` da `main` de lá: campos que quebram backup antigo, ajuste de ladrão do
+  Half-Elf, consequências apagam modificadores de save, troca de raça acumula ajustes, resumo das regras com
+  asteriscos, página 4, proficiências bônus com origem, itens criados, slots por Inteligência, itens que lançam
+  magias, bônus de AC, caixa ARMOR, XP mínimo do nível.
+- Fora do `TODO.md`: `bookOrder` fixo (`grimorio-de-tabelas.md`) e 3º círculo no 19º nível em
+  `PriestTables` (`ravenloft.md`).
+- App Store (CLAUDE.md de lá): ícone, política de privacidade, exclusão de conta no app, Apple Developer Program,
+  "Entrar com Apple".
+
+### Arte
+- Combinações de Dark Sun (118).
+- Validação dos blocos de monstros pelo usuário (`arte-de-monstros.md`, "Pendências de validação").
+- Refazer ou retocar o que está em "Imagens que exigem atenção" (mesmo arquivo).
+- Monstros sem imagem: os genéricos (MC Annuals e Other Campaigns, pausados em 2026-11-26) e os incluídos no
+  compêndio em 2026-12-04 (v0.180.1 e v0.181.1).
+- Variantes que parecem outro monstro (Drider, Ogre Mage, Winter Wolf): pede imagem por variante no app.
+- Confirmar a tela cheia nativa com um clique real.
+
+### Regras e telas
+- Ravenloft (`ravenloft.md`): esferas do Anchorite na página 4 não recalculam se o alinhamento mudar; Turn Undead
+  do Anchorite (conferir no livro); pontos de ladrão do Gypsy por nível e regras centrais de Ravenloft (sem fonte).
+- Kit com restrição de gênero como campo nos dados (`criacao-de-personagem.md`).
+
+### Conteúdo ainda não extraído (`thac0berry-data-mining/AUDITORIA_COBERTURA.md`, anterior a entregas recentes)
+- NPCs das cartas (cerca de 1.000), módulo de classes, equipamento além do PHB, artigos "Heroes of X", capítulos
+  de cenário (Planescape, Dark Sun, Dragonlance, Forgotten Realms, históricos).
+- Qualidade: ids repetidos em magias de sacerdote, campos sempre vazios em itens mágicos, cartas em branco nos kits.
+
+### Ideias citadas e nunca aprovadas como entrega
+- Arte exclusiva para o banner da Home.
+- Dados das raças não jogáveis em um módulo do mestre.
+- Ferramentas do mestre otimizadas para celular (ficaram fora do M4).
+
 ## Pedidos de 2026-12-04 (aprovados, uma entrega por vez)
 
 1. ~~Wounds no PDF e PSPs ao subir de nível~~ **Feito (v0.166.0)**: Wounds vira faixa na largura toda (impressão e
@@ -163,8 +204,8 @@ raças escondidas: `thac0berry-data/docs/racas-divergencias-2026-11.md`.
   tem ⓘ/"About" com os dados e o texto do livro. Raça nova sem arte usa a imagem da raça-base ou o "Art coming".
 - `forgeArtRaces` (forgeCombos.ts): as raças com arte de combinação (e que entram no banner da Home); a raça nova
   entra ali quando a arte vier.
-- Pendências: o usuário decidir as "para decisão" (lista no relatório); `sync_data.py` do iPad passa a copiar `races.json`
-  (o app não o lê); regras especiais das raças novas ficam só em texto (drow, thri-kreen, mul…); arte das raças novas:
+- Pendências: o usuário decidir as "para decisão" (lista no relatório); `races.json` já está no iPad
+  (v1.102), mas o app não o lê; regras especiais das raças novas ficam só em texto (drow, thri-kreen, mul…); arte das raças novas:
   ~~retratos das 17 subraças Core~~ **feito (2026-11-29)**, 34 imagens (prompts em `docs/forge-arte.md`); combinações raça × classe
   × gênero: ~~Planescape (Nathri, Nethling) e Greyhawk (Half-Greyhawk Dragon), 22~~ **feito (2026-11-29, v0.165.0)**, as
   três raças entraram em `forgeArtRaces` (e no banner da Home); ~~Core, 122~~ **feito (2026-12-05, v0.184.0)**, as 17 subraças
@@ -199,7 +240,6 @@ Pendências (decisão do usuário):
 - ~~`Forester` duplicado~~ **Feito (2026-11-28)**: o do Demihumans of the Realms virou "Forester - Faerûn"; os 35 kits
   desse livro estavam marcados como Complete Handbooks e agora têm o livro certo e o cenário Forgotten Realms (com isso
   só aparecem no Forge em Forgotten Realms e perdem o aviso "só classe única" dos Complete Handbooks). Courier (avariel) escondido por raça enquanto Skywarden e Talon seguem visíveis.
-- iPad: `python Scripts/sync_data.py`.
 9. **Animal Companions** (2026-12-04): no AD&D 2e não é habilidade de classe do druida; vem de Animal Friendship, Find
     Companion ou dos seguidores do ranger. Decisão: espaço sempre em Druida e Ranger; outras classes acrescentam.
     - ~~A1. Ficha em papel e consulta no celular~~ **Feito (v0.180.0)**: aba Animal Companions (pata), animal do
