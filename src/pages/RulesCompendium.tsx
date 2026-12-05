@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
+import { PhoneFilters } from '../components/PhoneFilters'
 import { GroupSection } from '../components/GroupSection'
 import { RuleDetail } from '../components/RuleDetail'
 import { loadBooks } from '../data/books'
@@ -119,35 +120,37 @@ export function RulesCompendium() {
           onChange={(event) => setQuery(event.target.value)}
           aria-label="Search rules"
         />
-        {settings.length > 1 && (
+        <PhoneFilters active={(setting === null ? 0 : 1) + (book === null ? 0 : 1)}>
+          {settings.length > 1 && (
+            <div className="paper-filter">
+              <span className="paper-label">Setting</span>
+              <div className="chip-row">
+                {campaignSettings && (
+                  <button className={setting === CAMPAIGN ? 'chip chip-on' : 'chip'} onClick={() => pickSetting(CAMPAIGN)}>
+                    {campaignFilterLabel(campaignSettings)}
+                  </button>
+                )}
+                <button className={setting === null ? 'chip chip-on' : 'chip'} onClick={() => pickSetting(null)}>All</button>
+                {settings.map((name) => (
+                  <button key={name} className={setting === name ? 'chip chip-on' : 'chip'} onClick={() => pickSetting(name)}>
+                    {name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           <div className="paper-filter">
-            <span className="paper-label">Setting</span>
+            <span className="paper-label">Book</span>
             <div className="chip-row">
-              {campaignSettings && (
-                <button className={setting === CAMPAIGN ? 'chip chip-on' : 'chip'} onClick={() => pickSetting(CAMPAIGN)}>
-                  {campaignFilterLabel(campaignSettings)}
-                </button>
-              )}
-              <button className={setting === null ? 'chip chip-on' : 'chip'} onClick={() => pickSetting(null)}>All</button>
-              {settings.map((name) => (
-                <button key={name} className={setting === name ? 'chip chip-on' : 'chip'} onClick={() => pickSetting(name)}>
-                  {name}
+              <button className={book === null ? 'chip chip-on' : 'chip'} onClick={() => setBook(null)}>All</button>
+              {visibleBooks.map((b) => (
+                <button key={b.id} className={book === b.id ? 'chip chip-on' : 'chip'} title={b.title} onClick={() => setBook(b.id)}>
+                  {b.id}
                 </button>
               ))}
             </div>
           </div>
-        )}
-        <div className="paper-filter">
-          <span className="paper-label">Book</span>
-          <div className="chip-row">
-            <button className={book === null ? 'chip chip-on' : 'chip'} onClick={() => setBook(null)}>All</button>
-            {visibleBooks.map((b) => (
-              <button key={b.id} className={book === b.id ? 'chip chip-on' : 'chip'} title={b.title} onClick={() => setBook(b.id)}>
-                {b.id}
-              </button>
-            ))}
-          </div>
-        </div>
+        </PhoneFilters>
         {book && <p className="paper-soft">{books.find((b) => b.id === book)?.title}</p>}
 
         {searching && entries && results.length === 0 && <p className="paper-soft">No rules match — try a different search.</p>}

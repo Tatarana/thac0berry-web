@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
+import { PhoneFilters } from '../components/PhoneFilters'
 import { GroupSection } from '../components/GroupSection'
 import { ProficiencyDetail } from '../components/ProficiencyDetail'
 import { loadData } from '../data/load'
@@ -79,22 +80,24 @@ export function ProficiencyCompendium() {
           onChange={(event) => setQuery(event.target.value)}
           aria-label="Search proficiencies"
         />
-        {settingOptions.length > 0 && (
-          <div className="paper-filter">
-            <span className="paper-label">Setting</span>
-            <div className="chip-row">
-              {settingOptions.map((option) => (
-                <button
-                  key={option}
-                  className={settings.has(option) ? 'chip chip-on' : 'chip'}
-                  onClick={() => toggleSetting(option)}
-                >
-                  {option}
-                </button>
-              ))}
+        <PhoneFilters active={settings.size}>
+          {settingOptions.length > 0 && (
+            <div className="paper-filter">
+              <span className="paper-label">Setting</span>
+              <div className="chip-row">
+                {settingOptions.map((option) => (
+                  <button
+                    key={option}
+                    className={settings.has(option) ? 'chip chip-on' : 'chip'}
+                    onClick={() => toggleSetting(option)}
+                  >
+                    {option}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
-        )}
+          )}
+        </PhoneFilters>
         {all && groups.length === 0 && <p className="paper-soft">No proficiencies match — try a different search.</p>}
         {groups.map((entry) => (
           <GroupSection

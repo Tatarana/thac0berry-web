@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
+import { PhoneFilters } from '../components/PhoneFilters'
+import { useNarrow } from '../lib/useNarrow'
 import { DeityDetail } from '../components/DeityDetail'
 import { GroupSection } from '../components/GroupSection'
 import { deityBooks, deityLabel, duplicateNames, loadDeities, pantheonGroups, pantheonOf, rankGroup, rankOrder, type Deity } from '../data/deities'
@@ -11,6 +13,7 @@ import { useGroupToggle } from '../lib/useGroupToggle'
 // busca por nome, apelidos ou portfólio; grupos por posto divino. O compêndio
 // mostra todos; só o Forge esconde os de forgeSelectable false.
 export function DeityCompendium() {
+  const narrow = useNarrow()
   const [deities, setDeities] = useState<Deity[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [book, setBook] = useState<string | null>(null)
@@ -54,6 +57,18 @@ export function DeityCompendium() {
   const pantheons = useMemo(() => pantheonGroups(deities ?? []), [deities])
   const repeated = useMemo(() => duplicateNames(deities ?? []), [deities])
 
+  // No celular a busca vem antes do botão de filtros, como nos outros compêndios.
+  const search = (
+      <input
+        className="paper-search"
+        type="search"
+        placeholder="name, alias, pantheon or portfolio"
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+        aria-label="Search deities"
+      />
+  )
+
   return (
     <div className="paper-page">
       <div className="paper-sheet">
@@ -68,37 +83,33 @@ export function DeityCompendium() {
               ? `Could not load deities: ${error}`
               : 'Loading deities…'}
         </p>
-        <div className="chip-row">
-          <button className={book === null ? 'chip chip-on' : 'chip'} onClick={() => setBook(null)}>All</button>
-          {books.map((name) => (
-            <button key={name} className={book === name ? 'chip chip-on' : 'chip'} onClick={() => setBook(name)}>
-              {name}
-            </button>
-          ))}
-        </div>
-        <label className="paper-soft deity-pantheon">
-          Pantheon{' '}
-          <select value={pantheon} onChange={(event) => setPantheon(event.target.value)} aria-label="Filter by pantheon">
-            <option value="">All pantheons</option>
-            {pantheons.map((entry) => (
-              <optgroup key={entry.group} label={entry.group}>
-                {entry.pantheons.map((name) => (
-                  <option key={name} value={name}>
-                    {name}
-                  </option>
-                ))}
-              </optgroup>
+        {narrow && search}
+        <PhoneFilters active={(book === null ? 0 : 1) + (pantheon ? 1 : 0)}>
+          <div className="chip-row">
+            <button className={book === null ? 'chip chip-on' : 'chip'} onClick={() => setBook(null)}>All</button>
+            {books.map((name) => (
+              <button key={name} className={book === name ? 'chip chip-on' : 'chip'} onClick={() => setBook(name)}>
+                {name}
+              </button>
             ))}
-          </select>
-        </label>
-        <input
-          className="paper-search"
-          type="search"
-          placeholder="name, alias, pantheon or portfolio"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          aria-label="Search deities"
-        />
+          </div>
+          <label className="paper-soft deity-pantheon">
+            Pantheon{' '}
+            <select value={pantheon} onChange={(event) => setPantheon(event.target.value)} aria-label="Filter by pantheon">
+              <option value="">All pantheons</option>
+              {pantheons.map((entry) => (
+                <optgroup key={entry.group} label={entry.group}>
+                  {entry.pantheons.map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+          </label>
+        </PhoneFilters>
+        {!narrow && search}
         {deities && groups.length === 0 && <p className="paper-soft">No deities match — try a different search.</p>}
         {groups.map((entry) => (
           <GroupSection
