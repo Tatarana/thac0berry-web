@@ -43,6 +43,17 @@ export interface KitWeapons {
   specialization?: KitSpecializationData | null
 }
 
+/** Armaduras do kit (thac0berry-data, scripts/curate_kit_armor.py). Nomes de armor.json. */
+export interface KitArmorPicks {
+  /** O que o kit deixa ter na criação; null = regra da classe; [] = nada. */
+  body: string[] | null
+  shields: string[] | null
+  helms: string[] | null
+  required: string[]
+  recommended: string[]
+  discouraged: string[]
+}
+
 export interface Kit {
   id: string
   name: string
@@ -65,6 +76,7 @@ export interface Kit {
     turnUndead: { capable: boolean; mode: string; notes: string }
     startingCash?: string | null
     weapons?: KitWeapons | null
+    armor?: { picks?: KitArmorPicks | null } | null
     weaponSlots?: { initial?: number | null; additional?: number | null; nonproficiencyPenalty?: string | null } | null
     nonweaponSlots?: { initial?: number | null; bonus?: number | null; perLevels?: number | null; notes?: string | null } | null
     proficiencies?: KitProficiencies | null

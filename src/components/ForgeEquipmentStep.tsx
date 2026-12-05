@@ -23,6 +23,7 @@ import {
 import { weaponsForSettings } from '../rules/campaignFilter'
 import { classGear, fitsFirst, isSpecialtyKit, outsideRuleLine } from '../rules/classGear'
 import { allClasses } from '../rules/multiclass'
+import { kitArmorAllows, kitArmorBadge, kitArmorPick } from '../rules/kitArmor'
 import { kitWeaponPicks } from '../rules/kitRequirements'
 import { kitWeaponHints } from '../rules/proficiencyCost'
 import { kitSpecialization } from '../rules/specialization'
@@ -173,13 +174,16 @@ export function ForgeEquipmentStep({
     return true
   }
   const current = stalls.find((s) => s.id === stall)!
-  // As armas que o kit indica (e a munição delas).
+  const armorPicks = kit?.mechanics.armor?.picks
+  const kitAllows = (w: Ware) => kitArmorAllows(armorPicks, w)
+  // As armas que o kit indica (e a munição delas) e as armaduras dele.
   const picks = kitWeaponPicks(
     hints,
     kitSpecialization([kit?.features.weaponProficiencies, kit?.mechanics.weapons?.notes], wares.filter((w) => w.kind === 'weapon').map((w) => w.proficiency ?? ''), kit?.mechanics.weapons?.specialization).weapons,
   )
   const fromKit = (w: Ware) =>
-    (w.kind === 'weapon' && picks.has(w.proficiency ?? '')) || (w.kind === 'ammo' && (w.launchers ?? []).some((l) => picks.has(weaponProficiencyKey(l.name))))
+    (w.kind === 'weapon' && picks.has(w.proficiency ?? '')) || (w.kind === 'ammo' && (w.launchers ?? []).some((l) => picks.has(weaponProficiencyKey(l.name)))) ||
+    (w.stall === 'armorer' && kitArmorPick(armorPicks, w))
   const kitCount = wares.filter((w) => w.stall === stall && fromKit(w)).length
   const stallFilters = [
     ...current.filters.filter(([id]) => id !== 'class' || wares.some((w) => w.stall === stall && !fits(w))),
@@ -199,10 +203,11 @@ export function ForgeEquipmentStep({
     if (filter === 'gear' || filter === 'clothing') return w.kind === filter
     return true
   })
-  const shelf = fitsFirst(onShelf, fits)
+  const shelf = fitsFirst(onShelf, (w) => fits(w) && kitAllows(w))
 
   const cartWares = Object.entries(market.cart).flatMap(([key, qty]) => (byKey.get(key) ? [{ ware: byKey.get(key)!, qty }] : []))
   const outside = cartWares.filter((x) => !fits(x.ware)).map((x) => x.ware.name)
+  const outsideKit = cartWares.filter((x) => !kitAllows(x.ware)).map((x) => x.ware.name)
   const piece = (kind: Ware['kind']) => cartWares.find((x) => x.ware.kind === kind)?.ware ?? null
   const arms = cartWares.filter((x) => x.ware.kind === 'weapon').map((x) => x.ware.name)
   const ac = armorClassOf(market.cart, byKey, dexDefenseAdjustment(draft))
@@ -323,6 +328,7 @@ export function ForgeEquipmentStep({
             </p>
           ))}
           {outside.length > 0 && <p className="forge-warn-line">{outsideRuleLine(gear, outside)}</p>}
+          {outsideKit.length > 0 && <p className="forge-warn-line">! {draft.kit} does not start with: {outsideKit.join(', ')}. Talk to your DM.</p>}
           {data === null ? (
             <p className="mm-loading sp-loading">Opening the market…</p>
           ) : (
@@ -331,6 +337,8 @@ export function ForgeEquipmentStep({
                 const dear = !market.dice || w.price.cp > left
                 const owned = market.cart[w.key] ?? 0
                 const off = !fits(w)
+                const offKit = !kitAllows(w)
+                const armorBadge = w.stall === 'armorer' ? kitArmorBadge(armorPicks, w) : null
                 const facts = [
                   w.damage ? `${w.damage}` : '',
                   w.armorClass != null ? `AC ${w.armorClass}` : '',
@@ -338,7 +346,7 @@ export function ForgeEquipmentStep({
                   w.weight ? `${Math.round(w.weight * 10) / 10} lb` : '',
                 ].filter(Boolean)
                 return (
-                  <button key={w.key} type="button" className={`eq-ware${dear ? ' eq-ware-dear' : ''}${off ? ' eq-ware-outside' : ''}`} aria-label={`Buy ${w.name}, ${formatMoney(w.price.cp)}`} onClick={() => purchase(w, 1)}>
+                  <button key={w.key} type="button" className={`eq-ware${dear ? ' eq-ware-dear' : ''}${off || offKit ? ' eq-ware-outside' : ''}`} aria-label={`Buy ${w.name}, ${formatMoney(w.price.cp)}`} onClick={() => purchase(w, 1)}>
                     <span className="eq-tag">
                       {w.price.cp === 0 ? 'free' : formatMoney(w.price.cp)}
                       {w.price.per > 1 ? ` / ${w.price.per}` : ''}
@@ -349,6 +357,10 @@ export function ForgeEquipmentStep({
                         <span key={f}>{f}</span>
                       ))}
                       {off && <span className="eq-badge eq-badge-outside">Not for {gear.who}</span>}
+                      {offKit && <span className="eq-badge eq-badge-outside">Not for your kit</span>}
+                      {!offKit && armorBadge === 'requires' && <span className="eq-badge eq-badge-kit">Kit requires</span>}
+                      {!offKit && armorBadge === 'suggests' && <span className="eq-badge eq-badge-kit">Kit</span>}
+                      {!offKit && armorBadge === 'against' && <span className="eq-badge eq-badge-outside">Kit advises against</span>}
                       {w.kind === 'weapon' && trained.has(w.proficiency ?? '') && <span className="eq-badge">Trained</span>}
                       {w.kind === 'weapon' && picks.has(w.proficiency ?? '') && (
                         <span className="eq-badge eq-badge-kit">Kit</span>
