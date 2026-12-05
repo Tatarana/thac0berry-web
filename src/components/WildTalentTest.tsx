@@ -5,6 +5,7 @@ import { emptyPsionics, isUntutored } from '../rules/psionics'
 import { markEnhanced, newWildSession, parseRoll, rollText, wildChance, wildChoices, wildChoiceText, wildProgress, wildTableName, type WildEvent } from '../rules/wildTalent'
 import type { PlayerCharacter } from '../types/library'
 import { PaperModal } from './DetailBits'
+import { WildTablesChips } from './EditionChips'
 import type { PsionicPower } from './PowerDetail'
 import type { Edit } from './RecordSheet'
 import { InkInput, InkPicker } from './SheetBits'
@@ -80,7 +81,13 @@ export function WildTalentTest({ c, edit, powers, automatic, onClose }: { c: Pla
   }
 
   return createPortal(
-    <PaperModal title="Wild Talent" subtitle={`${c.name || 'This character'} · CPsiH, Chapter 1`} onClose={onClose}>
+    <PaperModal title="Wild Talent" subtitle={`${c.name || 'This character'} · ${session.tables === 'watw' ? 'The Will and the Way, Appendix C' : 'CPsiH, Chapter 1'}`} onClose={onClose}>
+      {stage !== 'failed' && session.events.length === 0 && (
+        <>
+          <p className="rec-soft">Power tables</p>
+          <WildTablesChips value={session.tables ?? 'cpsih'} onChange={(tables) => setSession({ ...session, tables })} />
+        </>
+      )}
       {stage === 'chance' &&
         (automatic ? (
           <>

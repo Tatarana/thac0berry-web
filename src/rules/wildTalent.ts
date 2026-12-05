@@ -1,8 +1,9 @@
 // Wild Talent (CPsiH cap. 1, "Wild Talents"; 2026-12-04): o potencial psiônico
 // de quem não é Psionicist. Chance de ter (1% mais os modificadores), rolagem
 // nas Tabelas 12 (devoções) e 13 (ciências), pré-requisitos de graça e PSPs
-// próprios. Só funções puras. Decisões do usuário: tabelas do CPsiH (as
-// revisadas do Will and the Way ficaram no backlog); a metade da chance vale
+// próprios. Só funções puras. Decisões do usuário: tabelas do CPsiH por padrão,
+// com as revisadas do Will and the Way como opção (wildTalentWatW.ts, que usa
+// as Tabelas I a VII no lugar da 12 e da 13); a metade da chance vale
 // para conjuradores arcanos e divinos, menos o druida, e para não humanos; em
 // campanha de Dark Sun o talento é automático.
 
@@ -12,6 +13,7 @@ import { editionPrerequisites, initialPSP, pspCostText, type EditionSource, type
 import { powerKey, powerPrerequisites, psionicBook } from './psionics.ts'
 import { isHumanRace, matchRace } from './raceKit.ts'
 import { canonicalClass, hasSpellSheet } from './rules.ts'
+import { watwNote, watwRoll, watwTalentLimit, watwTitles, type WatwRollTask, type WatwTableID, type WatwTask } from './wildTalentWatW.ts'
 
 export interface WildChance {
   chance: number
@@ -66,7 +68,11 @@ export interface WildChoice {
 /** [até este resultado, o que sai]: um poder, escolhas, rolar de novo ou ir à Tabela 13. */
 export type WildRow = [number, string | { choose?: WildChoice[]; again?: number; table13?: boolean }]
 
-export type WildTask = { kind: 'roll'; table: 12 | 13 } | ({ kind: 'choose' } & WildChoice)
+export type WildTask = { kind: 'roll'; table: 12 | 13 } | ({ kind: 'choose' } & WildChoice) | WatwTask
+
+/** Que tabelas o teste usa: as do CPsiH (padrão) ou as revisadas do Will and the Way. */
+export type WildTables = 'cpsih' | 'watw'
+export const wildTablesNames: Record<WildTables, string> = { cpsih: 'The Complete Psionics Handbook', watw: 'The Will and the Way' }
 
 export const wildDevotions: WildRow[] = [
   [1, 'All-Round Vision'],
@@ -205,7 +211,8 @@ export const wildSciences: WildRow[] = [
   [100, { choose: [{ tiers: ['Science'] }, { tiers: ['Science'] }, { tiers: ['Devotion'] }, { tiers: ['Devotion'] }, { tiers: ['Devotion'] }, { tiers: ['Devotion'] }] }],
 ]
 
-export const wildTableName = (table: 12 | 13) => (table === 12 ? 'Table 12: Wild Devotions' : 'Table 13: Wild Sciences')
+export const wildTableName = (table: 12 | 13 | WatwTableID) =>
+  table === 12 ? 'Table 12: Wild Devotions' : table === 13 ? 'Table 13: Wild Sciences' : `Table ${table}: ${watwTitles[table]}`
 
 /** Um resultado na tabela: o poder ganho (se houver) e o que ainda falta fazer. */
 export function wildRoll(table: 12 | 13, roll: number): { power: string | null; tasks: WildTask[] } {
@@ -292,6 +299,8 @@ export type WildEvent = { roll: number } | { pick: string }
 
 export interface WildSession {
   edition: PsionicEdition
+  /** Sem o campo (rascunhos antigos) = CPsiH. */
+  tables?: WildTables
   surgeon: boolean
   /** O d100 do teste (1–100); null = ainda não tentou. */
   attempt: number | null
@@ -323,6 +332,8 @@ export const untutoredLimit = 3
 
 export const rollText = (n: number) => (n === 100 ? '00' : String(n).padStart(2, '0'))
 
+const isWatwRoll = (task: Extract<WildTask, { kind: 'roll' }>): task is WatwRollTask => typeof task.table === 'string'
+
 export function wildProgress(
   session: WildSession,
   { chance, automatic, all, owned = [], untutored }: { chance: number; automatic: boolean; all: WildPower[]; owned?: string[]; untutored?: { chosen: string[] } },
@@ -335,7 +346,14 @@ export function wildProgress(
     adjusted = result.adjusted
     if (!result.success) return { ...none, stage: 'failed', adjusted, risk: result.risk }
   }
-  let tasks: WildTask[] = [{ kind: 'roll', table: 12 }]
+  const watw = session.tables === 'watw'
+  let tasks: WildTask[] = [watw ? { kind: 'roll', table: 'I' } : { kind: 'roll', table: 12 }]
+  /** Talentos rolados ou escolhidos (sem os pré-requisitos): o Will and the Way para em três. */
+  let talents = 0
+  const talent = (name: string): string => {
+    talents += 1
+    return gain(name)
+  }
   const log: WildProgress['log'] = []
   const powers: string[] = []
   const added: string[] = []
@@ -367,17 +385,28 @@ export function wildProgress(
   for (const event of session.events) {
     const [task, ...rest] = tasks
     if ('roll' in event && task?.kind === 'roll') {
-      const result = wildRoll(task.table, event.roll)
-      tasks = [...result.tasks, ...rest]
-      if (result.power) {
-        log.push({ roll: event.roll, text: `${result.power}${gain(result.power)}` })
+      if (!isWatwRoll(task)) {
+        const result = wildRoll(task.table, event.roll)
+        tasks = [...result.tasks, ...rest]
+        if (result.power) {
+          log.push({ roll: event.roll, text: `${result.power}${talent(result.power)}` })
+        } else {
+          log.push({ roll: event.roll, text: result.tasks.map((t) => (t.kind === 'roll' ? `roll on Table ${t.table}` : 'your choice')).join(', ') })
+        }
       } else {
-        log.push({ roll: event.roll, text: result.tasks.map((t) => (t.kind === 'roll' ? `roll on Table ${t.table}` : 'your choice')).join(', ') })
+        const result = watwRoll(task, event.roll)
+        if (result.ignored) {
+          log.push({ roll: event.roll, text: `does not count here: roll again` })
+          continue
+        }
+        tasks = [...result.tasks, ...rest]
+        log.push({ roll: event.roll, text: result.power ? `${result.power}${talent(result.power)}` : watwNote(result.tasks) })
       }
     } else if ('pick' in event && task?.kind === 'choose') {
       tasks = rest
-      log.push({ roll: null, text: `chose ${event.pick}${gain(event.pick)}` })
+      log.push({ roll: null, text: `chose ${event.pick}${talent(event.pick)}` })
     }
+    if (watw && talents >= watwTalentLimit) tasks = []
   }
   return { stage: 'powers', adjusted, risk: null, tasks, log, powers, added, enhanced, discarded, psp: wildPSP(powers, all, session.edition) }
 }
@@ -386,18 +415,20 @@ export function wildProgress(
 export function wildChoices<T extends WildPower & { sources: { book: string }[] }>(task: WildTask, all: T[], known: string[]): T[] {
   if (task.kind !== 'choose') return []
   const have = new Set(known.map(powerKey))
-  return all
-    .filter(
-      (p) =>
-        psionicBook(p.sources) === 'CPH' &&
-        (task.tiers as string[]).includes(p.powerTier) &&
-        (!task.discipline || p.discipline === task.discipline) &&
-        !have.has(powerKey(p.title)),
-    )
+  const listed = 'from' in task ? task.from.flatMap((name) => findWildPower(name, all) ?? []) : null
+  const pool =
+    listed ??
+    all.filter((p) => psionicBook(p.sources) === 'CPH' && (task.tiers as string[]).includes(p.powerTier) && (!('discipline' in task) || !task.discipline || p.discipline === task.discipline))
+  return pool
+    .filter((p) => !have.has(powerKey(p.title)))
     .sort((a, b) => a.discipline.localeCompare(b.discipline) || a.title.localeCompare(b.title))
 }
 
-export const wildChoiceText = (task: WildChoice) => `Choose any ${task.discipline ? `${task.discipline.toLowerCase()} ` : ''}${task.tiers.map((t) => t.toLowerCase()).join(' or ')}`
+export const wildChoiceText = (task: WildChoice | WatwTask) => {
+  if ('label' in task) return task.label
+  const { discipline, tiers } = task as WildChoice
+  return `Choose any ${discipline ? `${discipline.toLowerCase()} ` : ''}${tiers.map((t) => t.toLowerCase()).join(' or ')}`
+}
 
 export const wildFinished = (progress: WildProgress) => progress.stage === 'powers' && progress.tasks.length === 0
 

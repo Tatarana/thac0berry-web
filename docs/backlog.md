@@ -46,7 +46,11 @@ quando o usuário pedir.
      fora dos limites, PSPs somados ao poço psiônico (+4 por nível, junto com a Tabela 5); poder (ou pré-requisito) já
      escolhido vira "enhanced" (campo `enhanced` em `PsionicPowerEntry`); modos de defesa ocupam vaga de Telepatia.
      No Forge a etapa "The Wild Gift" vem depois dos poderes e é obrigatória; na ficha, "roll the wild talent".
-   - Depois, como opção: tabelas revisadas de wild talent do *Will and the Way* (o texto minerado precisa de limpeza).
+   - ~~D. Tabelas revisadas do *The Will and the Way* (apêndice C), como opção~~ **Feito (v0.182.0)**: escolha
+     "Power tables" no teste (ficha e Forge) antes da primeira rolagem; o padrão segue o CPsiH. Tabela I (disciplina),
+     II a VI (devoções), VII (ciências), no máximo 3 talentos (`src/rules/wildTalentWatW.ts`). Corrigidos erros do
+     texto minerado (nomes e as faixas sobrepostas da Tabela II); interpretação das notas: resultado fora do limite
+     não vale e se rola de novo, e o limite de uma rolagem repetida passa à tabela indicada pela I.
 
 7. **Compartilhar a ficha por link, sem login** (aprovado em 2026-12-04; o desenho para celular fica na entrega do
    item 5).
