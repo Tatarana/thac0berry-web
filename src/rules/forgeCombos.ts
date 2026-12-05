@@ -12,7 +12,7 @@ export type Gender = 'male' | 'female'
 /**
  * As raças com arte própria de combinação (ver docs/forge-arte.md): as 17 que o app
  * tinha em código; desde 2026-11-29, Nathri, Nethling e Half-Greyhawk Dragon; desde
- * 2026-12-05, as 17 subraças Core. Raça nova dos dados (Dark Sun…) entra aqui quando vier a arte; até lá usa a
+ * 2026-12-05, as 17 subraças Core e as 5 do Sea of Fallen Stars. Raça nova dos dados (Dark Sun…) entra aqui quando vier a arte; até lá usa a
  * imagem da raça-base e a genérica da classe. Também limita o banner da Home.
  */
 export const forgeArtRaces: readonly RaceName[] = [
@@ -23,6 +23,8 @@ export const forgeArtRaces: readonly RaceName[] = [
   'Aquatic Elf', 'Drow', 'Grey Elf', 'High Elf', 'Sylvan Elf', 'Deep Dwarf',
   'Duergar', 'Hill Dwarf', 'Mountain Dwarf', 'Sundered Dwarf', 'Forest Gnome', 'Rock Gnome',
   'Svirfneblin', 'Furchin', 'Hairfoot Halfling', 'Stout Halfling', 'Tallfellow Halfling',
+  // Sea of Fallen Stars (2026-12-05)
+  'Aquatic Elf (Sea of Fallen Stars)', 'Aquatic Half-Elf', 'Noble Malenti', 'Shalarin', 'Triton',
 ]
 
 export const forgeClasses = ['Fighter', 'Paladin', 'Ranger', 'Mage', 'Cleric', 'Druid', 'Thief', 'Bard', 'Ninja', 'Psionicist', 'Anchorite', 'Gypsy'] as const
