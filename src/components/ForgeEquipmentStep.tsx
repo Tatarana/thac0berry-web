@@ -23,7 +23,9 @@ import {
 import { weaponsForSettings } from '../rules/campaignFilter'
 import { classGear, fitsFirst, isSpecialtyKit, outsideRuleLine } from '../rules/classGear'
 import { allClasses } from '../rules/multiclass'
+import { kitWeaponPicks } from '../rules/kitRequirements'
 import { kitWeaponHints } from '../rules/proficiencyCost'
+import { kitSpecialization } from '../rules/specialization'
 import { matchRace } from '../rules/raceKit'
 import { formatStrength } from '../rules/exceptionalStrength'
 import { canonicalClass, classGroup, dexDefenseAdjustment, strengthRow, weaponProficiencyKey } from '../rules/rules'
@@ -171,13 +173,25 @@ export function ForgeEquipmentStep({
     return true
   }
   const current = stalls.find((s) => s.id === stall)!
-  const stallFilters = current.filters.filter(([id]) => id !== 'class' || wares.some((w) => w.stall === stall && !fits(w)))
+  // As armas que o kit indica (e a munição delas).
+  const picks = kitWeaponPicks(
+    hints,
+    kitSpecialization([kit?.features.weaponProficiencies, kit?.mechanics.weapons?.notes], wares.filter((w) => w.kind === 'weapon').map((w) => w.proficiency ?? ''), kit?.mechanics.weapons?.specialization).weapons,
+  )
+  const fromKit = (w: Ware) =>
+    (w.kind === 'weapon' && picks.has(w.proficiency ?? '')) || (w.kind === 'ammo' && (w.launchers ?? []).some((l) => picks.has(weaponProficiencyKey(l.name))))
+  const kitCount = wares.filter((w) => w.stall === stall && fromKit(w)).length
+  const stallFilters = [
+    ...current.filters.filter(([id]) => id !== 'class' || wares.some((w) => w.stall === stall && !fits(w))),
+    ...(kitCount > 0 ? [['kit', `From your kit (${kitCount})`]] : []),
+  ]
   const stallNotes = stall === 'smithy' ? gear.weaponNotes : stall === 'armorer' ? gear.armorNotes : []
   const q = query.trim().toLowerCase()
   const onShelf = wares.filter((w) => {
     if (w.stall !== stall) return false
     if (q && !w.name.toLowerCase().includes(q)) return false
     if (filter === 'class') return fits(w)
+    if (filter === 'kit') return fromKit(w)
     if (filter === 'trained') return w.kind === 'weapon' && trained.has(w.proficiency ?? '')
     if (filter === 'ammo') return w.kind === 'ammo'
     if (filter === 'armor') return w.kind === 'armor'
@@ -336,7 +350,7 @@ export function ForgeEquipmentStep({
                       ))}
                       {off && <span className="eq-badge eq-badge-outside">Not for {gear.who}</span>}
                       {w.kind === 'weapon' && trained.has(w.proficiency ?? '') && <span className="eq-badge">Trained</span>}
-                      {w.kind === 'weapon' && (hints.required.has(w.proficiency ?? '') || hints.recommended.has(w.proficiency ?? '')) && (
+                      {w.kind === 'weapon' && picks.has(w.proficiency ?? '') && (
                         <span className="eq-badge eq-badge-kit">Kit</span>
                       )}
                       {owned > 0 && <span className="eq-badge eq-badge-owned">{owned > 1 ? `×${owned}` : 'Owned'}</span>}

@@ -16,7 +16,7 @@ import {
   syncBonusProficiencies,
   type ProficiencyGroup,
 } from '../rules/proficiencyCost'
-import { kitProficiencyWarnings } from '../rules/kitRequirements'
+import { kitProficiencyPicks, kitProficiencyWarnings } from '../rules/kitRequirements'
 import { proficiencyFromCompendium } from '../rules/sheetEdits'
 import type { PlayerCharacter } from '../types/library'
 import { ForgeEmbers, ForgeFooter, ForgeHelpButton, ForgeHelpNote, ForgeSlotSockets } from './ForgeParts'
@@ -29,8 +29,8 @@ import { ProficiencyDetail } from './ProficiencyDetail'
 // dos slots só avisa — o mestre decide. Vai para a ficha do mesmo jeito que
 // pelo seletor dela (proficiencyFromCompendium).
 
-/** 'chosen' = só as que o jogador escolheu, de qualquer grupo. */
-type GroupFilter = 'mine' | 'all' | 'chosen' | ProficiencyGroup
+/** 'chosen' = só as que o jogador escolheu; 'kit' = as que o kit indica; as duas de qualquer grupo. */
+type GroupFilter = 'mine' | 'all' | 'chosen' | 'kit' | ProficiencyGroup
 
 const groupFilters: { key: GroupFilter; label: string }[] = [
   { key: 'mine', label: 'Your groups' },
@@ -120,6 +120,13 @@ export function ForgeSkillStep({
   const onlyChosen = filter === 'chosen'
   const chosenCount = (compendium ?? []).filter((p) => chosenIDs.has(p.id)).length
 
+  const grantedIDs = new Set((draft.proficiencies ?? []).flatMap((e) => (e.matchedProficiencyID && e.grantedBy ? [e.matchedProficiencyID] : [])))
+  const kitPicks = kitProficiencyPicks(kitRules)
+  const kitCount = (compendium ?? []).filter((p) => kitPicks.all.has(p.name.toLowerCase()) && !grantedIDs.has(p.id)).length
+  // Fora das abas de grupo: sem o corte inicial e sem depender do cenário.
+  const ownList = onlyChosen || filter === 'kit'
+  const kitFirst = (p: Proficiency) => (filter === 'kit' && kitPicks.required.has(p.name.toLowerCase()) ? 0 : 1)
+
   const toggleSkill = (p: Proficiency, cost: number) =>
     mutate((c) => {
       const list = c.proficiencies ?? []
@@ -128,16 +135,18 @@ export function ForgeSkillStep({
     })
 
   const shownSkills = (compendium ?? [])
-    .filter((p) => onlyChosen || settingAllows(p, settings))
+    .filter((p) => ownList || settingAllows(p, settings))
     .filter((p) => {
       if (filter === 'chosen') return chosenIDs.has(p.id)
+      if (filter === 'kit') return kitPicks.all.has(p.name.toLowerCase())
       if (filter === 'all') return true
       if (filter === 'mine') return inCharacterGroups(p.mechanics.groups, groups)
       return proficiencyGroupsIn(p.mechanics.groups).has(filter)
     })
     .filter((p) => query === '' || p.name.toLowerCase().includes(query))
     .filter((p) => !granted.some((g) => g.matchedProficiencyID === p.id))
-  const visibleSkills = showAll || onlyChosen || query !== '' ? shownSkills : shownSkills.slice(0, PREVIEW)
+    .sort((a, b) => kitFirst(a) - kitFirst(b))
+  const visibleSkills = showAll || ownList || query !== '' ? shownSkills : shownSkills.slice(0, PREVIEW)
   const open = skillTotal - skillUsed
 
   // Back / Next no topo e no fim da etapa (o mesmo rodapé).
@@ -237,6 +246,11 @@ export function ForgeSkillStep({
                 {label}
               </button>
             ))}
+            {kitCount > 0 && (
+              <button type="button" className={filter === 'kit' ? 'method-pill method-active' : 'method-pill'} aria-pressed={filter === 'kit'} onClick={() => setFilter(filter === 'kit' ? 'mine' : 'kit')}>
+                From your kit ({kitCount})
+              </button>
+            )}
             <button type="button" className={onlyChosen ? 'method-pill method-active' : 'method-pill'} aria-pressed={onlyChosen} onClick={() => setFilter(onlyChosen ? 'mine' : 'chosen')}>
               Chosen ({chosenCount})
             </button>
@@ -278,7 +292,7 @@ export function ForgeSkillStep({
               )
             })}
           </div>
-          {!showAll && !onlyChosen && query === '' && shownSkills.length > PREVIEW && (
+          {!showAll && !ownList && query === '' && shownSkills.length > PREVIEW && (
             <div className="method-row">
               <button type="button" className="method-pill" onClick={() => setShowAll(true)}>
                 Show all {shownSkills.length} skills
