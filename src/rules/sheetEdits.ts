@@ -5,6 +5,7 @@
 
 import type { AbilityScores, Page2EquipmentEntry, PlayerCharacter, ProficiencyEntry, WeaponEntry } from '../types/library.ts'
 import { temporaryHitPoints } from './effects.ts'
+import { specializationSeed } from './weaponAdjust.ts'
 
 const newID = () => crypto.randomUUID().toUpperCase()
 
@@ -63,20 +64,15 @@ export function clearWounds(c: Pick<PlayerCharacter, 'combat'>) {
 }
 
 /**
- * WeaponFormRow.toggleSpecialization (só guerreiro Fighter mostra o botão):
- * ligar preenche os ajustes vazios do livro: arco ou besta, "+2*" de acerto
- * (point-blank); corpo a corpo, +1 de acerto e +2 de dano.
+ * Liga ou desliga a especialização (só o botão do guerreiro). Os ajustes não
+ * são mais gravados: a ficha os calcula (weaponAdjust.ts). O que a versão
+ * antiga tinha semeado ("+1"/"+2", "+2*" no arco) sai dos campos.
  */
 export function toggleSpecialization(w: WeaponEntry) {
+  const seed = specializationSeed(w)
+  if (w.thac0 === seed.hit) w.thac0 = ''
+  if (seed.dmg && w.dmgAdj === seed.dmg) w.dmgAdj = null
   w.isSpecialized = !(w.isSpecialized ?? false)
-  if (!w.isSpecialized) return
-  const name = w.name.toLowerCase()
-  if (name.includes('bow') || name.includes('crossbow')) {
-    if (w.thac0 === '') w.thac0 = '+2*'
-  } else {
-    if (w.thac0 === '') w.thac0 = '+1'
-    if (!w.dmgAdj) w.dmgAdj = '+2'
-  }
 }
 
 /** Page2EquipmentForm.leastFilledColumn: o item novo vai para a coluna com menos itens. */

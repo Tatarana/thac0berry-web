@@ -15,7 +15,7 @@ Reúne também o que estava anotado só em outros arquivos. O detalhe fica no ar
   Fighter, multiclasse e classe dupla, Anchorite e Gypsy, `kitSpellcasting`, `raceAbilityChoice`, itens criados...).
 - Seções `PENDENTE iPad` do `TODO.md` da `main` de lá que ainda faltam (funcionalidades feitas primeiro na web):
   página 4, proficiências bônus com origem, itens criados, slots por Inteligência, itens que lançam magias,
-  bônus de AC, caixa ARMOR (a caixa pode descontar o bônus mágico duas vezes), XP mínimo do nível.
+  bônus de AC, Hit/Dmg Adj automático das armas (web v0.191.0: no iPad o campo vazio aparece vazio), caixa ARMOR (a caixa pode descontar o bônus mágico duas vezes), XP mínimo do nível.
 - Erros corrigidos na v1.103 (2026-12-05, falta o teste no iPad): backup antigo descartado, ladrão Half-Elf,
   consequências apagando modificadores de save, troca de raça acumulando ajustes (também na web, v0.185.2),
   asteriscos no resumo das regras, lista de livros fixa e 3º círculo no 19º nível.

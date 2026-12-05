@@ -3666,6 +3666,18 @@ button.slot-dot:hover {
 }
 
 /* Os dois campos de "Hit/Dmg Adj" e "Damage" dividem a célula ao meio. */
+.weapon-extra {
+  display: block;
+  font-size: 0.78em;
+  opacity: 0.75;
+}
+
+/* O calculado aparece como texto da ficha, não como campo por preencher. */
+.rec-weapons .ink-auto::placeholder {
+  color: inherit;
+  opacity: 0.75;
+}
+
 .rec-weapons .rec-pair .ink-input {
   width: calc(50% - 6px);
   padding: 1px 0;

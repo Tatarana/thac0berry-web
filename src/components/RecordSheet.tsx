@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { BlankPlay } from '../lib/blankPlay'
+import { inWeaponAdjust, weaponAdjust } from '../rules/weaponAdjust'
 import { createPortal } from 'react-dom'
 import type { CharacterClass, EquipmentItem, PlayerCharacter, ProficiencyGrant, SavingThrows } from '../types/library'
 import { loadSpellIndex } from '../data/spells'
@@ -1287,7 +1288,7 @@ function CombatModifiers({ c, edit }: { c: PlayerCharacter; edit?: Edit }) {
   return (
     <section className="rec-section">
       <div className="rec-modifier-grid">
-        <ModifierList title="To Hit Modifiers" items={c.toHitModifiers} field="toHitModifiers" edit={edit} auto={racial.toHit} />
+        <ModifierList title="To Hit Modifiers" items={c.toHitModifiers} field="toHitModifiers" edit={edit} auto={racial.toHit.map((m) => (inWeaponAdjust(m.label) ? { ...m, tag: 'race · in weapons', title: 'Already counted in the Hit Adj of those weapons below: do not add it again' } : m))} />
         <ModifierList title="Damage Modifiers" items={c.damageModifiers} field="damageModifiers" edit={edit} />
         <ModifierList title="AC Modifiers" items={c.acModifiers} field="acModifiers" edit={edit} auto={[...itemACModifiers(c), ...racial.ac]} />
       </div>
@@ -1334,13 +1335,33 @@ function WeaponSlotsLine({ c }: { c: PlayerCharacter }) {
   )
 }
 
-type WeaponKey = 'name' | 'attacks' | 'size' | 'weaponType' | 'speed' | 'thac0' | 'dmgAdj' | 'damageSmall' | 'damageLarge' | 'range'
+type WeaponKey = 'name' | 'attacks' | 'size' | 'weaponType' | 'speed' | 'damageSmall' | 'damageLarge' | 'range'
 // Opcionais no iPad: vazio volta a nil.
-const optionalWeaponKeys = new Set<WeaponKey>(['size', 'weaponType', 'speed', 'dmgAdj'])
+const optionalWeaponKeys = new Set<WeaponKey>(['size', 'weaponType', 'speed'])
 
 // Armas do compêndio para o seletor (carregadas uma vez).
 const loadWeapons = () => loadData<Weapon[]>('weapons.json')
 const loadProficiencies = () => loadData<Proficiency[]>('proficiencies.json')
+
+/** Hit/Dmg Adj: o campo vazio mostra o calculado (weaponAdjust.ts); o que se escreve prevalece. */
+function AdjustCell({ c, w, edit }: { c: PlayerCharacter; w: PlayerCharacter['weapons'][number]; edit?: Edit }) {
+  const a = weaponAdjust(c, w)
+  const set = (patch: { thac0?: string; dmgAdj?: string | null }) => edit?.((x) => void (x.weapons = x.weapons.map((y) => (y.id === w.id ? { ...y, ...patch } : y))))
+  const name = w.name || 'Weapon'
+  return (
+    <>
+      {edit ? (
+        <>
+          <InkInput className="ink-auto" value={a.typedHit} placeholder={a.autoHit} label={`${name} hit adjustment`} onChange={(v) => set({ thac0: v })} /> /{' '}
+          <InkInput className="ink-auto" value={a.typedDmg} placeholder={a.autoDmg} label={`${name} damage adjustment`} onChange={(v) => set({ dmgAdj: v === '' ? null : v })} />
+        </>
+      ) : (
+        `${a.typedHit || a.autoHit} / ${a.typedDmg || a.autoDmg}`
+      )}
+      {a.extra && <span className="weapon-extra">{a.extra}</span>}
+    </>
+  )
+}
 
 /** "×" de remover linha (RemoveRowButton do iPad). */
 function RowRemove({ label, onClick }: { label: string; onClick: () => void }) {
@@ -1456,7 +1477,7 @@ function Weapons({ c, edit, campaignSettings }: { c: PlayerCharacter; edit?: Edi
                 <td className="rec-value">{field(w, 'weaponType', 'type')}</td>
                 <td className="rec-value">{field(w, 'speed', 'speed')}</td>
                 <td className="rec-value rec-pair">
-                  {field(w, 'thac0', 'hit adjustment')} / {field(w, 'dmgAdj', 'damage adjustment')}
+                  <AdjustCell c={c} w={w} edit={edit} />
                 </td>
                 <td className="rec-value rec-pair">
                   {field(w, 'damageSmall', 'damage S/M')} / {field(w, 'damageLarge', 'damage L')}
