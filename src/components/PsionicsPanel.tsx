@@ -7,7 +7,7 @@ import { supabase } from '../lib/supabase'
 import { abilityEffect, abilityStats } from '../rules/effects'
 import { classLevels, dualClassRestriction, isDualClass, isMultiClass, levelOf } from '../rules/multiclass'
 import { canonicalClass } from '../rules/rules'
-import { defenseModes, disciplines, emptyPsionics, powerCounts, countedPowers, learnContext, powerScoreFor, progression, psionicMaximum, psionicXP, pspMax, shortRange, untutoredBonus } from '../rules/psionics'
+import { defenseModes, disciplines, emptyPsionics, powerCounts, countedPowers, untakenDisciplines, learnContext, powerScoreFor, progression, psionicMaximum, psionicXP, pspMax, shortRange, untutoredBonus } from '../rules/psionics'
 import { findWildPower } from '../rules/wildTalent'
 import { editionNames, editionOf, editionText, initialPSP, pspCostText, type PsionicEdition } from '../rules/psionicEditions'
 import { EditionChips } from './EditionChips'
@@ -271,6 +271,7 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
   const wild = context.wild ?? []
   const bonus = untutoredBonus(c)
   const counts = powerCounts(countedPowers(p, context))
+  const untaken = untakenDisciplines(p, context)
   const calculated = psionicMaximum(c, level)
   const stored = pspMax(p, calculated)
   const max = stored === null ? null : Math.max(0, stored)
@@ -496,6 +497,11 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
           ))}
         </div>
         {owned.length > limits.disciplines && <p className="paper-soft psi-over">More disciplines than Table 4 allows at this level.</p>}
+        {edit && untaken.length > 0 && (
+          <p className="paper-soft psi-over">
+            You know powers from {untaken.join(' and ')}, not among your disciplines. Take {untaken.length > 1 ? 'them' : 'it'} up or remove those powers.
+          </p>
+        )}
       </SheetBlock>
 
       <SheetBlock
@@ -509,8 +515,9 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
             { label: 'Devotions', isTier: (t: string | null | undefined) => t !== 'Science', count: counts.devotions, limit: limits.devotions },
           ] as const
         ).map((section) => {
-          // Só das disciplinas que o personagem tem, na ordem delas (o ícone ao lado do poder diz qual é).
-          const inSection = owned.flatMap((d) => known.filter((k) => k.discipline === d && section.isTier(k.tier)))
+          // Na ordem das disciplinas do personagem; o que é de outra (ou sem disciplina) vem depois, sem sumir.
+          const place = (d: string | null | undefined) => (owned.includes(d ?? '') ? owned.indexOf(d ?? '') : owned.length)
+          const inSection = known.filter((k) => section.isTier(k.tier)).sort((a, b) => place(a.discipline) - place(b.discipline))
           return (
             <section key={section.label} className="psi-tier-section">
               <h4 className={section.count > section.limit ? 'psi-tier-title psi-over' : 'psi-tier-title'}>

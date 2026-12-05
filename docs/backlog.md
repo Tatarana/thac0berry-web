@@ -65,10 +65,11 @@ quando o usuário pedir.
      (ficha, dia de magias mais recente, psiônicos, grimório e Imprimir / PDF) e `QrCode` na janela Share
      (`qrcode-generator`, aprovado); com o equipamento oculto, os itens que entram na CA aparecem como "Hidden item".
    - C. Opcional, **adiado** (2026-12-04): prévia no WhatsApp com rosto e nome (função pequena na AWS).
-8. **Fate Link** como Clairsentience. Investigado em 2026-12-05: a base está certa (Telepathy, corrigida em
-   2026-11-02 com outros poderes; a categoria Clairsentience é sobra da wiki e a web não a usa), nada a mudar em
-   `thac0berry-data`. A causa é a ficha, que grava disciplina e tipo no poder aprendido e não acompanha a correção.
-   Conserto na web proposto, aguardando "ok".
+8. ~~**Fate Link** como Clairsentience.~~ **Feito (2026-12-05, v0.185.1)**: a base estava certa (Telepathy, corrigida
+   em 2026-11-02 com outros poderes; a categoria Clairsentience é sobra da wiki e a web não a usa). A ficha gravava
+   disciplina e tipo no poder aprendido: agora, ao abrir (também a compartilhada), o poder acompanha a base
+   (`syncPowerEntries`), e vai no próximo salvamento. Disciplinas assumidas não mudam: a ficha avisa, e poder de
+   disciplina não assumida deixou de sumir da lista.
 
 ## Itens que lançam magias (power.uses), demais livros
 

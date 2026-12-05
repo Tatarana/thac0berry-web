@@ -9,6 +9,7 @@ import { ProficiencyDetail } from '../components/ProficiencyDetail'
 import { SharedFullSheet } from '../components/SharedFullSheet'
 import { SpellDetail } from '../components/SpellDetail'
 import { loadData } from '../data/load'
+import { currentPsionics } from '../lib/currentPsionics'
 import type { Proficiency } from '../data/proficiencies'
 import { loadMonsterIndex, type MonsterIndexEntry } from '../data/monsters'
 import { findSpellEntry, type SpellIndexEntry } from '../data/spells'
@@ -453,14 +454,16 @@ export function SharedSheet() {
 
   useEffect(() => {
     let cancelled = false
-    void fetchShared(token).then(
-      (shared) => {
-        if (!cancelled) setState({ token, loaded: shared && { shared, character: sharedCharacter(shared, blankCharacter(null)) }, error: null, done: true })
-      },
-      (reason: unknown) => {
-        if (!cancelled) setState({ token, loaded: null, error: reason instanceof Error ? reason.message : String(reason), done: true })
-      },
-    )
+    void fetchShared(token)
+      .then(async (shared) => shared && { shared, character: await currentPsionics(sharedCharacter(shared, blankCharacter(null))) })
+      .then(
+        (loaded) => {
+          if (!cancelled) setState({ token, loaded, error: null, done: true })
+        },
+        (reason: unknown) => {
+          if (!cancelled) setState({ token, loaded: null, error: reason instanceof Error ? reason.message : String(reason), done: true })
+        },
+      )
     return () => {
       cancelled = true
     }

@@ -55,3 +55,22 @@ test('mudar de nível leva os PSPs gravados (atuais e máximo à mão)', () => {
   // Sabedoria fora da tabela: não mexe.
   assert.deepEqual(P.followPSPLevel(p, 2, 3, 14), p)
 })
+
+test('poder aprendido acompanha a disciplina e o tipo da base (Fate Link)', () => {
+  const base = [{ id: 'fate_link', discipline: 'Telepathy', powerTier: 'Science' }]
+  const psi = {
+    ...P.emptyPsionics(),
+    disciplines: ['Clairsentience'],
+    primaryDiscipline: 'Clairsentience',
+    powers: [
+      { id: '1', powerID: 'fate_link', name: 'Fate Link', discipline: 'Clairsentience', tier: 'Science', enhanced: true },
+      { id: '2', powerID: null, name: 'Homebrew', discipline: 'Clairsentience', tier: 'Devotion' },
+    ],
+  }
+  const next = P.syncPowerEntries(psi, base)
+  assert.deepEqual(next.powers[0], { ...psi.powers[0], discipline: 'Telepathy' })
+  assert.equal(next.powers[1], psi.powers[1])
+  assert.deepEqual(next.disciplines, ['Clairsentience'])
+  assert.deepEqual(P.untakenDisciplines(next), ['Telepathy'])
+  assert.equal(P.syncPowerEntries(next, base), next)
+})

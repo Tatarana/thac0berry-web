@@ -328,6 +328,31 @@ export function disciplineCounts(powers: PsionicPowerEntry[]): Record<string, Ti
   return out
 }
 
+/**
+ * A ficha grava disciplina e tipo no poder aprendido; quando a base é corrigida
+ * (ex.: Fate Link, de Clairsentience para Telepathy), o poder gravado acompanha.
+ * Só os ligados à base (powerID): os escritos à mão ficam como estão. Sem
+ * nada a mudar, devolve o mesmo bloco.
+ */
+export function syncPowerEntries(psi: Psionics, base: { id: string; discipline: string; powerTier: string }[]): Psionics {
+  const byID = new Map(base.map((p) => [p.id, p]))
+  let changed = false
+  const powers = (psi.powers ?? []).map((k) => {
+    const data = k.powerID ? byID.get(k.powerID) : undefined
+    if (!data || (data.discipline === k.discipline && data.powerTier === k.tier)) return k
+    changed = true
+    return { ...k, discipline: data.discipline, tier: data.powerTier }
+  })
+  return changed ? { ...psi, powers } : psi
+}
+
+/** Disciplinas de poderes que ocupam vaga e o personagem não assumiu (o wild talent fica à parte). */
+export function untakenDisciplines(psi: Psionics, context: LearnContext = {}): string[] {
+  const taken = new Set(psi.disciplines ?? [])
+  const used = new Set(countedPowers(psi, context).map((k) => k.discipline))
+  return disciplines.filter((d) => used.has(d) && !taken.has(d))
+}
+
 /** Os poderes (e modos de defesa) já conhecidos, pela chave do nome. */
 export function knownPowerKeys(psi: Psionics): Set<string> {
   return new Set([...(psi.powers ?? []).map((k) => powerKey(k.name)), ...(psi.defenseModes ?? []).map(powerKey)])
