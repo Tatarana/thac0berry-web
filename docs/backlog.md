@@ -156,13 +156,14 @@ raças escondidas: `thac0berry-data/docs/racas-divergencias-2026-11.md`.
   para a ficha: antes a lista mostrava tudo e só avisava; agora a raça de cenário fora da campanha só aparece se a campanha
   não restringir cenários. Aviso de cenário (`raceSettingWarning`, `settingFit`) continua para fichas já existentes. Cada raça
   tem ⓘ/"About" com os dados e o texto do livro. Raça nova sem arte usa a imagem da raça-base ou o "Art coming".
-- `forgeArtRaces` (forgeCombos.ts): só as 17 de antes têm arte de combinação (e entram no banner da Home); a raça nova
+- `forgeArtRaces` (forgeCombos.ts): as raças com arte de combinação (e que entram no banner da Home); a raça nova
   entra ali quando a arte vier.
 - Pendências: o usuário decidir as "para decisão" (lista no relatório); `sync_data.py` do iPad passa a copiar `races.json`
   (o app não o lê); regras especiais das raças novas ficam só em texto (drow, thri-kreen, mul…); arte das raças novas:
   ~~retratos das 17 subraças Core~~ **feito (2026-11-29)**, 34 imagens (prompts em `docs/forge-arte.md`); combinações raça × classe
   × gênero: ~~Planescape (Nathri, Nethling) e Greyhawk (Half-Greyhawk Dragon), 22~~ **feito (2026-11-29, v0.165.0)**, as
-  três raças entraram em `forgeArtRaces` (e no banner da Home); faltam Core 122, Dark Sun 118 e Forgotten Realms 52.
+  três raças entraram em `forgeArtRaces` (e no banner da Home); ~~Core, 122~~ **feito (2026-12-05, v0.184.0)**, as 17 subraças
+  entraram em `forgeArtRaces`; faltam Dark Sun 118 e Forgotten Realms 52.
 - ~~Stout/Tallfellow Halfling "+1 DEX or CON/WIS"~~ **Feito (2026-11-28, v0.155.0)**: `abilityScoreAdjustmentChoice`
   no `races.json` (DEX é o padrão) e `raceAbilityChoice` na ficha; o jogador escolhe no Forge (etapa da raça) e na
   ficha, ao lado da Raça; trocar desfaz o +1 de antes (`setRaceAbilityChoice`). Ficha sem o campo = DEX. O iPad
