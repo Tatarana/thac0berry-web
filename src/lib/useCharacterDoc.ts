@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { PlayerCharacter } from '../types/library'
+import { currentPsionics } from './currentPsionics'
 import { loadValidators } from './libraryImport'
 import { subscribeRows, uuidFilter } from './realtime'
 import { supabase } from './supabase'
@@ -73,8 +74,10 @@ export function useCharacterDoc(id: string | undefined, userID: string | null) {
         portrait_attachment: string | null
         updated_at: string
       }
+      const character = await currentPsionics(row.data)
+      if (cancelled) return
       version.current = row.version
-      setDoc({ character: row.data, campaignID: row.campaign_id, portraitAttachment: row.portrait_attachment })
+      setDoc({ character, campaignID: row.campaign_id, portraitAttachment: row.portrait_attachment })
       setSave({ kind: 'saved', at: row.updated_at })
     })()
     return () => {
@@ -107,10 +110,11 @@ export function useCharacterDoc(id: string | undefined, userID: string | null) {
           updated_at: string
           deleted_at: string | null
         }
+        const character = await currentPsionics(fresh.data)
         // Algo foi editado aqui enquanto relia: fica a edição daqui.
-        if (draft.current || inFlight.current || fresh.deleted_at) return
+        if (cancelled || draft.current || inFlight.current || fresh.deleted_at) return
         version.current = fresh.version
-        setDoc({ character: fresh.data, campaignID: fresh.campaign_id, portraitAttachment: fresh.portrait_attachment })
+        setDoc({ character, campaignID: fresh.campaign_id, portraitAttachment: fresh.portrait_attachment })
         setSave({ kind: 'saved', at: fresh.updated_at })
         setRemoteChange(fresh.updated_at)
       })()
