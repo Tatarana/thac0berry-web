@@ -11,8 +11,10 @@ Anotado em 2026-12-05. **Guardado no backlog; nada implementado.** Cada fase só
   nomes de regra); traduzem-se só quando estão no meio de texto descritivo corrido. **Sigla nunca se traduz**
   (THAC0, AC, XP, HP, PSP...).
 - **Tabelas:** traduzir cabeçalhos e frases; manter nomes e números.
-- **Traduções privadas:** não vão para repositório público nem para o site público.
-- Em aberto: quem pode ler as traduções e a ordem das ondas.
+- **Traduções privadas:** não vão para repositório público nem para o site público. **Qualquer pessoa com
+  login pode ler** (sem lista de contas autorizadas); quem não está logado vê só inglês.
+- Em aberto: a ordem das ondas. Sugestão apresentada: a da tabela abaixo; monstros sobem se o usuário
+  consultar mais como mestre.
 
 ## Volume (medido em 2026-12-05, sem o texto bruto de wiki)
 
@@ -43,6 +45,7 @@ Anotado em 2026-12-05. **Guardado no backlog; nada implementado.** Cada fase só
   `pt-BR/` com a mesma estrutura de `public/data/` e os envia a um bucket privado (Supabase Storage). A web
   baixa com a sessão do usuário, só para quem escolher português. Nada disso passa pelo build público
   do GitHub Pages. Criar repositório, bucket e política de acesso (migração em produção) pede "ok" próprio.
+- **Acesso:** política do bucket liberando leitura a qualquer usuário autenticado.
 - **Na tela:** Settings → `Descriptions: English / Português`, botão para ver o original e marca de
   tradução automática. Sem login, só inglês.
 
