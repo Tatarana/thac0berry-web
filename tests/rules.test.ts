@@ -179,7 +179,7 @@ test('perícias de ladrão: Destreza e raça', () => {
   assert.deepEqual(R.allThievingSkills, fixtures.thieving.allSkills)
 })
 
-test('Half-Elf usa a linha de Half-Elf, não a de Elf (correção em relação ao iPad)', () => {
+test('Half-Elf usa a linha de Half-Elf, não a de Elf', () => {
   const table = fixtures.tables['ThievingSkillsTable.racialAdjustments']['Half-Elf']
   for (const skill of R.allThievingSkills) assert.equal(R.racialAdjustment(skill, 'Half-Elf'), table[skill] ?? 0, skill)
 })

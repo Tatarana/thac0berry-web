@@ -8,10 +8,6 @@
 // Paridade: tests/rules.test.ts compara cada função com os valores que o
 // Swift calculou (o mesmo rules-fixtures.json). Mudou algo aqui, rode
 // `npm test`.
-//
-// Única diferença intencional: racialAdjustment testa Half-Elf antes de Elf
-// (no iPad, a ordem depende de um dicionário e muda a cada execução; bug
-// registrado no TODO.md de lá).
 
 import { normalize } from '../lib/search.ts'
 import type { AbilityScores, CharacterClass, ClassLevel, EncumbranceTable, LevelChangesTable, QuantifiedItem, SavingThrows } from '../types/library.ts'
@@ -603,7 +599,7 @@ export function thievingBaseScore(skill: string, value: CharacterClass | string)
 /**
  * Ajuste racial (Tabela 27). O campo Race é texto livre ("Hill Dwarf"), então
  * casa por trecho do nome. Testa do nome mais longo para o mais curto, para
- * "Half-Elf" não cair em "Elf" (diferença intencional do iPad, ver topo).
+ * "Half-Elf" não cair em "Elf" (o iPad faz o mesmo desde a v1.103).
  */
 /** PWH, "Planar Races: Racial Adjustment for Thieves" (as raças planares que mudam algo). */
 const planarThiefAdjustments: Record<string, Record<string, number>> = {

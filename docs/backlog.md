@@ -8,15 +8,16 @@ quando o usuário pedir.
 Reúne também o que estava anotado só em outros arquivos. O detalhe fica no arquivo citado.
 
 ### iPad (pausado desde 2026-11-21, salvo dados e schema)
-- Testar a v1.102 (dados) e juntar a branch `n3/imagem-do-desenho` com a `main` (o `TODO.md` diverge).
+- Testar a v1.103 (dados da v1.102 e correção dos erros pendentes; branch `fix/v1.103-erros`, por cima da
+  `n3/imagem-do-desenho`) e juntar com a `main` (o `TODO.md` diverge).
 - **Risco de perder dados:** campos e classes feitos na web que o iPad não conhece (companheiros, Psionicist vira
   Fighter, multiclasse e classe dupla, Anchorite e Gypsy, `kitSpellcasting`, `raceAbilityChoice`, itens criados...).
-- Seções `PENDENTE iPad` do `TODO.md` da `main` de lá: campos que quebram backup antigo, ajuste de ladrão do
-  Half-Elf, consequências apagam modificadores de save, troca de raça acumula ajustes, resumo das regras com
-  asteriscos, página 4, proficiências bônus com origem, itens criados, slots por Inteligência, itens que lançam
-  magias, bônus de AC, caixa ARMOR, XP mínimo do nível.
-- Fora do `TODO.md`: `bookOrder` fixo (`grimorio-de-tabelas.md`) e 3º círculo no 19º nível em
-  `PriestTables` (`ravenloft.md`).
+- Seções `PENDENTE iPad` do `TODO.md` da `main` de lá que ainda faltam (funcionalidades feitas primeiro na web):
+  página 4, proficiências bônus com origem, itens criados, slots por Inteligência, itens que lançam magias,
+  bônus de AC, caixa ARMOR (a caixa pode descontar o bônus mágico duas vezes), XP mínimo do nível.
+- Erros corrigidos na v1.103 (2026-12-05, falta o teste no iPad): backup antigo descartado, ladrão Half-Elf,
+  consequências apagando modificadores de save, troca de raça acumulando ajustes (também na web, v0.185.2),
+  asteriscos no resumo das regras, lista de livros fixa e 3º círculo no 19º nível.
 - App Store (CLAUDE.md de lá): ícone, política de privacidade, exclusão de conta no app, Apple Developer Program,
   "Entrar com Apple".
 

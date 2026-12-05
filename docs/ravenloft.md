@@ -77,9 +77,7 @@ maldições, as Brumas, os domínios) nem tabelas roláveis além da Vistani Anc
   no 19º nível; a Tabela 24 do PHB e o Domains of Dread têm 8. Decisão do
   usuário: corrigir só dados e web. `thac0berry-data/scripts/fix_rules_fixtures.py`
   corrige os fixtures (52 valores, no formato do Swift); a web lê de lá
-  (v0.59.1). **Pendente no iPad:** a linha do 19º em `Models/Character.swift`
-  continua com 9; até ela ser corrigida, o workflow "Regras (valores de
-  referência)" do iPad acusa DIFERE, e o iPad mostra 9 na ficha.
+  (v0.59.1). **Corrigido no iPad na v1.103 (2026-12-05)**; os fixtures voltaram a ser o gerado pelo Swift.
 - **Kits do "Champions of the Mists"** (15 kits de Ravenloft: Accursed, Cold
   One, Fugitive, Ghostwatcher, Monster Hunter, Psychic, Redeemed, Pistoleer,
   Green Hand, Order of the Guardian, Invisible, Knight of the Shadows, Eremit,

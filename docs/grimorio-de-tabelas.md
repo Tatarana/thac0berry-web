@@ -126,7 +126,7 @@ entregas e pendências. Atualizar a cada entrega.
   - Table Grimoire usa os mesmos livros e cenários (56 tabelas de Dark Sun);
   - **ordem de merge**: o PR do thac0berry-data primeiro (o CI da web baixa o
     `main` de lá); depois, `sync_data.py` no iPad (arquivo novo em `data/`);
-  - pendente no iPad: trocar `RulesCompendiumView.bookOrder` pelo `books.json`;
+  - feito no iPad na v1.103 (2026-12-05): trocar `RulesCompendiumView.bookOrder` pelo `books.json`;
   - testes: 116 (2 novos arquivos de teste: livros e dados reais).
 - 2026-10-08, regras dos suplementos legíveis (web v0.42.1, thac0berry-data PR #3):
   - achado do usuário na ficha Psionic Combat (DSC): tabelas como texto com
