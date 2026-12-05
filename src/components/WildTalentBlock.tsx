@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useContext, useEffect, useState } from 'react'
+import { BlankPlay } from '../lib/blankPlay'
 import { createPortal } from 'react-dom'
 import { loadData } from '../data/load'
 import { editionNames, editionText, initialPSP, pspCostText, type PsionicEdition } from '../rules/psionicEditions'
@@ -22,6 +23,7 @@ export function WildTalentBlock({ c, edit, campaignSettings = null }: { c: Playe
   const [powers, setPowers] = useState<PsionicPower[] | null>(null)
   const [testing, setTesting] = useState(false)
   const [reading, setReading] = useState<PsionicPower | null>(null)
+  const blank = useContext(BlankPlay)
   const [used, setUsed] = useState('')
   const [cost, setCost] = useState(0)
   const talent = c.wildTalent ?? empty
@@ -90,7 +92,7 @@ export function WildTalentBlock({ c, edit, campaignSettings = null }: { c: Playe
                   </button>
                 </>
               ) : (
-                <span className="rec-value">{current}</span>
+                <span className={blank ? 'rec-value play-blank' : 'rec-value'}>{blank ? '' : current}</span>
               )}
             </div>
             )}

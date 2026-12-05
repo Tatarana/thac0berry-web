@@ -35,6 +35,8 @@ export function PrintDialog({
   const [companions, setCompanions] = useState(true)
   const [psionics, setPsionics] = useState(false)
   const [spellbook, setSpellbook] = useState(false)
+  // Quem imprime costuma querer jogar no papel: vem marcado.
+  const [blank, setBlank] = useState(true)
 
   const toggleDay = (id: string) =>
     setDays((current) => {
@@ -91,7 +93,11 @@ export function PrintDialog({
           </li>
         )}
       </ul>
-      <button className="consequence-apply" disabled={nothing} onClick={() => onPrint({ record, companions: withCompanions, sheets: chosenSheets, psionics, spellbook })}>
+      <label className="print-blank">
+        <input type="checkbox" checked={blank} onChange={(e) => setBlank(e.target.checked)} /> Leave play values blank
+        <span className="paper-soft">Current HP, wounds, current PSPs, spent spells and coins, to write on paper.</span>
+      </label>
+      <button className="consequence-apply" disabled={nothing} onClick={() => onPrint({ record, companions: withCompanions, sheets: chosenSheets, psionics, spellbook, blank })}>
         Print
       </button>
     </PaperModal>
