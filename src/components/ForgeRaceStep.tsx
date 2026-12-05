@@ -9,7 +9,7 @@ import {
   raceLabel,
   racesForGender,
   raceSettingWarning,
-  replaceRace,
+  applyRace,
   selectableRaces,
   chosenRaceAbility,
   setRaceAbilityChoice,
@@ -25,7 +25,7 @@ import { RaceDetail } from './RaceDetail'
 // raça de cenário em construção nunca entra), agrupadas por origem (PHB,
 // subraças, cada cenário); a
 // imagem é a do gênero escolhido. Escolher troca a raça desfazendo a anterior
-// (replaceRace) e mostra os seis atributos já ajustados. Avisos de faixa de
+// (applyRace) e mostra os seis atributos já ajustados. Avisos de faixa de
 // atributo e de cenário aparecem, mas nunca bloqueiam (o mestre decide).
 
 const abilityOrder: { key: keyof AbilityScores; abbr: string }[] = [
@@ -121,7 +121,7 @@ export function ForgeRaceStep({
                   chosen={current === race}
                   dimmed={!!current && current !== race}
                   flag={warnings.length > 0 ? warnings.join(' ') : undefined}
-                  onClick={() => mutate((c) => replaceRace(c, race))}
+                  onClick={() => mutate((c) => applyRace(c, race))}
                 >
                   <span className="adj-pills">
                     {choice && (

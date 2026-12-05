@@ -386,13 +386,17 @@ export function matchRace(text: string): RaceName | null {
 }
 
 /**
- * RaceOption.apply: grava a raça, soma os ajustes de atributo (que, como
- * qualquer mudança de atributo, passam pelo motor de consequências), grava a
- * resistência a magia da raça (ou apaga, se ela não tem) e preenche as
- * habilidades raciais e o movimento base só se estiverem vazios.
+ * RaceOption.apply: desfaz os ajustes da raça anterior (e as habilidades raciais
+ * e o movimento base que ela preencheu, se ainda forem os dela), grava a nova,
+ * soma os ajustes de atributo (que, como qualquer mudança de atributo, passam
+ * pelo motor de consequências), grava a resistência a magia (ou apaga, se a raça
+ * não tem) e preenche habilidades raciais e movimento base só se estiverem
+ * vazios. Escolher a mesma raça de novo não soma os ajustes outra vez.
  */
 export function applyRace(c: PlayerCharacter, race: RaceName) {
+  const previous = matchRace(c.race)
   ensureConsequenceSnapshot(c)
+  if (previous) removeRace(c, previous)
   c.race = race
   // Ajuste à escolha: a escolha gravada vale se é uma opção desta raça; senão volta ao padrão.
   const choice = raceAbilityChoice(race)
@@ -464,23 +468,13 @@ export function setRaceAbilityChoice(c: PlayerCharacter, ability: AbilityName) {
   clearExceptionalIfDisqualified(c)
 }
 
-/**
- * Troca de raça para o construtor (The Forge), onde se escolhe e troca à
- * vontade: desfaz os ajustes da raça anterior — e as habilidades raciais e o
- * movimento base que ela preencheu, se ainda forem os dela — antes de aplicar
- * a nova. O `applyRace` puro soma por cima (comportamento da ficha, igual ao iPad).
- */
-export function replaceRace(c: PlayerCharacter, race: RaceName) {
-  const previous = matchRace(c.race)
-  if (previous === race) return
-  if (previous) {
-    const abilities = { ...c.abilities }
-    for (const [name, delta] of adjustmentsOf(previous, c.raceAbilityChoice)) (abilities[abilityKey[name]] as number) -= delta
-    c.abilities = abilities
-    if (c.racialAbilities && c.racialAbilities === specialAbilities(previous)) c.racialAbilities = null
-    if (c.page2Movement && c.page2Movement.base === baseMovement(previous)) c.page2Movement = { ...c.page2Movement, base: '' }
-  }
-  applyRace(c, race)
+/** Tira da ficha o que a raça pôs: ajustes de atributo e, se ainda forem os dela, habilidades e movimento. */
+function removeRace(c: PlayerCharacter, race: RaceName) {
+  const abilities = { ...c.abilities }
+  for (const [name, delta] of adjustmentsOf(race, c.raceAbilityChoice)) (abilities[abilityKey[name]] as number) -= delta
+  c.abilities = abilities
+  if (c.racialAbilities && c.racialAbilities === specialAbilities(race)) c.racialAbilities = null
+  if (c.page2Movement && c.page2Movement.base === baseMovement(race)) c.page2Movement = { ...c.page2Movement, base: '' }
 }
 
 // --- Combinações de classe (multiclass.ts) -----------------------------------------------

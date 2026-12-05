@@ -48,7 +48,9 @@ function objectBody(node, indent) {
   const required = new Set(node.required ?? [])
   const inner = indent + '  '
   const lines = Object.entries(node.properties).map(([key, prop]) => {
-    const optional = required.has(key) ? '' : '?'
+    // `default` = o iPad tolera a chave ausente (backup antigo); a web preenche ao
+    // importar (src/rules/backupDefaults.ts) e trata o campo como sempre presente.
+    const optional = required.has(key) || 'default' in prop ? '' : '?'
     return `${doc(prop, inner)}${inner}${key}${optional}: ${tsType(prop, inner)}`
   })
   return `{\n${lines.join('\n')}\n${indent}}`

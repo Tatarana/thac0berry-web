@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { matchRace, raceForGender, replaceRace } from '../rules/raceKit'
+import { matchRace, raceForGender, applyRace } from '../rules/raceKit'
 import type { PlayerCharacter } from '../types/library'
 import { forgeImage, genderOf, type Gender } from '../lib/forgeImages'
 import { ForgeCard, ForgeEmbers, ForgeFooter, ForgeHelpButton, ForgeHelpNote } from './ForgeParts'
@@ -41,7 +41,7 @@ export function ForgeIdentityStep({
     mutate((c) => {
       c.sex = next === 'male' ? 'Male' : 'Female'
       const race = matchRace(c.race)
-      if (race && raceForGender(race, next) !== race) replaceRace(c, raceForGender(race, next))
+      if (race && raceForGender(race, next) !== race) applyRace(c, raceForGender(race, next))
     })
 
   const suggest = () => {

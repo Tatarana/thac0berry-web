@@ -190,13 +190,13 @@ test('hill dwarf mineirado em duplicata não vira raça', () => {
 
 test('troca de raça no Forge desfaz a anterior também com raças novas', () => {
   const c = char()
-  K.replaceRace(c, 'Mul')
+  K.applyRace(c, 'Mul')
   assert.deepEqual([c.abilities.strength, c.abilities.constitution, c.abilities.intelligence, c.abilities.charisma], [12, 11, 9, 8])
   assert.equal(c.page2Movement?.base, '12"')
-  K.replaceRace(c, 'Hill Dwarf')
+  K.applyRace(c, 'Hill Dwarf')
   assert.deepEqual([c.abilities.strength, c.abilities.constitution, c.abilities.intelligence, c.abilities.charisma], [10, 11, 10, 9])
   assert.equal(c.page2Movement?.base, '6"')
-  K.replaceRace(c, 'Human')
+  K.applyRace(c, 'Human')
   assert.deepEqual(c.abilities, { strength: 10, dexterity: 10, constitution: 10, intelligence: 10, wisdom: 10, charisma: 10 })
 })
 
@@ -239,11 +239,11 @@ test('ajuste à escolha na ficha: aplicar, trocar, trocar de raça; ficha sem o 
   K.setRaceAbilityChoice(c, 'Wisdom')
   assert.deepEqual([c.abilities.dexterity, c.abilities.constitution, c.abilities.wisdom], [10, 11, 10])
   // Forge: trocar de raça desfaz o +1 CON e o −1 STR; Tallfellow volta ao padrão DEX.
-  K.replaceRace(c, 'Tallfellow Halfling')
+  K.applyRace(c, 'Tallfellow Halfling')
   assert.equal(c.raceAbilityChoice, 'DEX')
   assert.deepEqual([c.abilities.strength, c.abilities.dexterity, c.abilities.constitution], [9, 11, 10])
   // Raça sem escolha: o campo some.
-  K.replaceRace(c, 'Dwarf')
+  K.applyRace(c, 'Dwarf')
   assert.equal(c.raceAbilityChoice, null)
   // Ficha antiga (Stout aplicado antes, sem o campo): conta como DEX.
   const old = char()

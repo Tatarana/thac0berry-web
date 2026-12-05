@@ -29,9 +29,14 @@ test('aplicar raça: ajustes de atributo, resistência a magia, habilidades e mo
   assert.match(c.racialAbilities ?? '', /^Infravision 60 ft/)
   assert.equal(c.page2Movement?.base, '12"')
   assert.equal(c.lastAppliedAbilities?.dexterity, 16)
+  // Escolher de novo a mesma raça não soma outra vez.
+  K.applyRace(c, 'Elf')
+  assert.deepEqual([c.abilities.dexterity, c.abilities.constitution], [17, 8])
+  // Trocar desfaz os ajustes e o que a raça anterior preencheu.
   K.applyRace(c, 'Human')
+  assert.deepEqual([c.abilities.dexterity, c.abilities.constitution], [16, 9])
   assert.equal(c.saves.spellResistance, null)
-  assert.match(c.racialAbilities ?? '', /^Infravision/)
+  assert.ok(!c.racialAbilities)
   assert.equal(c.page2Movement?.base, '12"')
 })
 
@@ -45,28 +50,28 @@ test('ajustes da raça, um por atributo', () => {
 
 test('trocar de raça no construtor desfaz a anterior antes de aplicar a nova', () => {
   const c = base()
-  K.replaceRace(c, 'Dwarf')
+  K.applyRace(c, 'Dwarf')
   assert.deepEqual([c.abilities.constitution, c.abilities.charisma], [10, 9])
   assert.equal(c.page2Movement?.base, '6"')
   assert.match(c.racialAbilities ?? '', /stonework traps/)
-  K.replaceRace(c, 'Elf')
+  K.applyRace(c, 'Elf')
   assert.equal(c.race, 'Elf')
   assert.deepEqual(c.abilities, { strength: 12, dexterity: 17, constitution: 8, intelligence: 10, wisdom: 10, charisma: 10 })
   assert.equal(c.page2Movement?.base, '12"')
   assert.match(c.racialAbilities ?? '', /^Infravision 60 ft\. 90% resistance/)
-  K.replaceRace(c, 'Elf')
+  K.applyRace(c, 'Elf')
   assert.equal(c.abilities.dexterity, 17)
-  K.replaceRace(c, 'Human')
+  K.applyRace(c, 'Human')
   assert.deepEqual(c.abilities, { strength: 12, dexterity: 16, constitution: 9, intelligence: 10, wisdom: 10, charisma: 10 })
   assert.equal(c.racialAbilities, null)
 })
 
 test('trocar de raça preserva o que o jogador escreveu à mão', () => {
   const c = base()
-  K.replaceRace(c, 'Dwarf')
+  K.applyRace(c, 'Dwarf')
   c.racialAbilities = 'Minhas anotações'
   c.page2Movement = { ...c.page2Movement!, base: '9"' }
-  K.replaceRace(c, 'Gnome')
+  K.applyRace(c, 'Gnome')
   assert.equal(c.racialAbilities, 'Minhas anotações')
   assert.equal(c.page2Movement?.base, '9"')
 })

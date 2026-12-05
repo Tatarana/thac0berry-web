@@ -1,5 +1,6 @@
 import Ajv2020 from 'ajv/dist/2020'
 import { loadData } from '../data/load'
+import { withBackupDefaults } from '../rules/backupDefaults'
 import type { Campaign, Library, NotebookEntry, PlayerCharacter, SpellSheet } from '../types/library'
 import { uploadAttachment } from './attachments'
 import { supabase } from './supabase'
@@ -96,7 +97,7 @@ export async function planImport(text: string): Promise<ImportPlan> {
   }
   const { campaign, character } = await loadValidators()
   const campaigns = (library.campaigns ?? []) as unknown[]
-  const characters = (library.characters ?? []) as unknown[]
+  const characters = ((library.characters ?? []) as unknown[]).map(withBackupDefaults)
   if (campaigns.length === 0 && characters.length === 0) {
     throw new ImportError('This backup has no campaigns or characters.')
   }
