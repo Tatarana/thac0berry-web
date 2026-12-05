@@ -8,8 +8,9 @@ quando o usuário pedir.
 Reúne também o que estava anotado só em outros arquivos. O detalhe fica no arquivo citado.
 
 ### iPad (pausado desde 2026-11-21, salvo dados e schema)
-- Testar a v1.103 (dados da v1.102 e correção dos erros pendentes; branch `fix/v1.103-erros`, por cima da
-  `n3/imagem-do-desenho`) e juntar com a `main` (o `TODO.md` diverge).
+- Testar a v1.104 (v1.102: dados; v1.103: erros pendentes; v1.104: armaduras dos kits nos dados; branch
+  `data/v1.104-armaduras`, por cima de `fix/v1.103-erros` e `n3/imagem-do-desenho`) e juntar com a `main`
+  (o `TODO.md` diverge).
 - **Risco de perder dados:** campos e classes feitos na web que o iPad não conhece (companheiros, Psionicist vira
   Fighter, multiclasse e classe dupla, Anchorite e Gypsy, `kitSpellcasting`, `raceAbilityChoice`, itens criados...).
 - Seções `PENDENTE iPad` do `TODO.md` da `main` de lá que ainda faltam (funcionalidades feitas primeiro na web):
