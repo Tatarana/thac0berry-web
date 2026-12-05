@@ -5,7 +5,7 @@ import { loadData } from '../data/load'
 import { forgeImage } from '../lib/forgeImages'
 import { classGear, fitsFirst, isSpecialtyKit, outsideRuleLine } from '../rules/classGear'
 import { weaponProficiencySlots } from '../rules/multiclass'
-import { kitWeaponWarnings } from '../rules/kitRequirements'
+import { kitWeaponPicks, kitWeaponWarnings } from '../rules/kitRequirements'
 import { kitWeaponHints } from '../rules/proficiencyCost'
 import { weaponsForSettings } from '../rules/campaignFilter'
 import { weaponProficiencyKey, weaponSlotsSpent } from '../rules/rules'
@@ -80,7 +80,8 @@ export function ForgeWeaponStep({
 }) {
   const [help, setHelp] = useState(false)
   const [search, setSearch] = useState('')
-  const [onlyChosen, setOnlyChosen] = useState(false)
+  /** Só as armas escolhidas, só as que o kit indica, ou todas. */
+  const [only, setOnly] = useState<'chosen' | 'kit' | null>(null)
   const [weapons, setWeapons] = useState<Weapon[] | null>(null)
   const [kit, setKit] = useState<Kit | null>(null)
   // As armas exigidas pelo kit entram uma vez só por kit; se o jogador tirar, não brigamos com ele.
@@ -160,8 +161,16 @@ export function ForgeWeaponStep({
 
   const chosen = new Set(draft.weapons.map((w) => weaponProficiencyKey(w.name)).filter((k) => k !== ''))
   const chosenCount = weaponGroups.filter((g) => chosen.has(g.key)).length
-  const shownWeapons = weaponGroups.filter((g) => (!onlyChosen || chosen.has(g.key)) && (query === '' || g.label.toLowerCase().includes(query)))
   const outside = weaponGroups.filter((g) => chosen.has(g.key) && !fits(g)).map((g) => g.label)
+  const picks = kitWeaponPicks(hints, kitSpec.weapons)
+  const kitCount = weaponGroups.filter((g) => picks.has(g.key)).length
+  const listed = only === 'chosen' ? chosen : only === 'kit' ? picks : null
+  const shownWeapons = weaponGroups.filter((g) => (!listed || listed.has(g.key)) && (query === '' || g.label.toLowerCase().includes(query)))
+  const filterPill = (id: 'chosen' | 'kit', label: string) => (
+    <button type="button" className={only === id ? 'method-pill method-active' : 'method-pill'} aria-pressed={only === id} onClick={() => setOnly(only === id ? null : id)}>
+      {label}
+    </button>
+  )
   // Com a classe restrita, abre com a seção que mais serve a ela; sem restrição, a ordem de sempre.
   const fitCount = (section: (typeof weaponSections)[number]) => weaponGroups.filter((g) => section.test(g) && fits(g)).length
   const sections = weaponGroups.every(fits) ? weaponSections : [...weaponSections].sort((a, b) => fitCount(b) - fitCount(a))
@@ -232,13 +241,12 @@ export function ForgeWeaponStep({
 
       <div className="forge-search">
         <input aria-label="Search weapons" placeholder="Search the armory…" value={search} onChange={(e) => setSearch(e.target.value)} />
-        <button type="button" className={onlyChosen ? 'method-pill method-active' : 'method-pill'} aria-pressed={onlyChosen} onClick={() => setOnlyChosen(!onlyChosen)}>
-          Chosen ({chosenCount})
-        </button>
+        {kitCount > 0 && filterPill('kit', `From your kit (${kitCount})`)}
+        {filterPill('chosen', `Chosen (${chosenCount})`)}
       </div>
 
       {weapons === null && <p className="forge-panel-note">Opening the armory…</p>}
-      {weapons !== null && shownWeapons.length === 0 && <p className="forge-panel-note">{onlyChosen && query === '' ? 'No weapon chosen yet.' : 'No weapon matches.'}</p>}
+      {weapons !== null && shownWeapons.length === 0 && <p className="forge-panel-note">{only === 'chosen' && query === '' ? 'No weapon chosen yet.' : 'No weapon matches.'}</p>}
 
       {sections.map((section) => {
         const list = fitsFirst(shownWeapons.filter(section.test), fits)

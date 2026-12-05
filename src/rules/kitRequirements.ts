@@ -56,3 +56,24 @@ export function kitWeaponWarnings(
   }
   return warnings
 }
+
+/**
+ * Proficiências nonweapon que o kit indica (exigidas, "uma de" e recomendadas, sem as
+ * proibidas), em minúsculas. `required` são as exigidas e as de "uma de", que vêm primeiro.
+ */
+export function kitProficiencyPicks(rules: KitProficiencies | null | undefined): { required: Set<string>; all: Set<string> } {
+  const lower = (names: string[]) => names.map((n) => n.toLowerCase())
+  const forbidden = new Set(lower(rules?.forbidden ?? []))
+  const keep = (names: string[]) => new Set(lower(names).filter((n) => !forbidden.has(n)))
+  const required = [...(rules?.required ?? []), ...(rules?.requiredChoices ?? []).flat()]
+  return { required: keep(required), all: keep([...required, ...(rules?.recommended ?? [])]) }
+}
+
+/** Chaves de arma que o kit indica: exigidas, "uma de", recomendadas e as de especialização, sem as proibidas. */
+export function kitWeaponPicks(
+  hints: { required: Set<string>; recommended: Set<string>; choices: Set<string>[]; forbidden: Set<string> },
+  specialize: Iterable<string> = [],
+): Set<string> {
+  const picks = [...hints.required, ...hints.recommended, ...hints.choices.flatMap((g) => [...g]), ...specialize]
+  return new Set(picks.filter((key) => !hints.forbidden.has(key)))
+}
