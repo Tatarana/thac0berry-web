@@ -6,6 +6,7 @@ import { itemACParts } from '../../rules/armorClass'
 import { abilityEffect, componentSummary, temporaryHitPoints } from '../../rules/effects'
 import { classLabel, hasClass, hasSpellSheetAny, isMultiClass, levelLabel, multiClassThiefArmorRule, rogueClass } from '../../rules/multiclass'
 import { matchRace, racialCombatModifiers } from '../../rules/raceKit'
+import { inWeaponAdjust, weaponAdjustText } from '../../rules/weaponAdjust'
 import { hasWildTalent } from '../../rules/wildTalent'
 import { backstabMultiplier, canonicalClass, finalArmorClass, rearArmorClass, shieldlessArmorClass, thievingSkillsShown } from '../../rules/rules'
 import { scareChecks } from '../../rules/ravenloft'
@@ -35,6 +36,7 @@ const icons: Record<Tab, string> = {
 
 const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0')
 const filled = (v: string | null | undefined) => (v?.trim() ? v : '—')
+const adjustLine = (a: { hit: string; dmg: string; extra: string | null }) => `${a.hit} / ${a.dmg}${a.extra ? ` · ${a.extra}` : ''}`
 
 /** Há o que mostrar na aba Magic? */
 const hasMagic = (c: PlayerCharacter, sheets: SpellSheet[]) =>
@@ -154,7 +156,7 @@ function FightTab({ c }: { c: PlayerCharacter }) {
   const items = itemACParts(c.page2MagicItems, c).map((p) => ({ label: p.ignored ? `${p.name} (${p.ignored})` : p.name, value: p.ignored ? '—' : signed(-p.bonus) }))
   const typed = (list: PlayerCharacter['toHitModifiers']) => (list ?? []).filter((m) => m.name.trim() || m.note.trim()).map((m) => ({ label: m.name || '—', value: m.note || '—' }))
   const modifiers = [
-    ['To hit', [...racial.toHit, ...typed(c.toHitModifiers)]],
+    ['To hit', [...racial.toHit.map((m) => (inWeaponAdjust(m.label) ? { ...m, label: `${m.label} (already in the weapons)` } : m)), ...typed(c.toHitModifiers)]],
     ['Damage', typed(c.damageModifiers)],
     ['Armor Class', [...items, ...racial.ac, ...typed(c.acModifiers)]],
   ] as const
@@ -194,7 +196,7 @@ function FightTab({ c }: { c: PlayerCharacter }) {
             <Pairs
               rows={[
                 ['Attacks', filled(w.attacks)],
-                ['Hit / Dmg adj', `${filled(w.thac0)} / ${filled(w.dmgAdj)}`],
+                ['Hit / Dmg adj', adjustLine(weaponAdjustText(c, w))],
                 ['Damage S-M / L', `${filled(w.damageSmall)} / ${filled(w.damageLarge)}`],
                 ['Speed', filled(w.speed)],
                 ['Range', filled(w.range)],

@@ -27,6 +27,7 @@ import { psionicMaximum, pspMax } from '../rules/psionics'
 import { matchRace } from '../rules/raceKit'
 import { canonicalClass, finalArmorClass } from '../rules/rules'
 import { preparedSpells, sharedCharacter, type SharedPayload } from '../rules/sharedCharacter'
+import { weaponAdjustText } from '../rules/weaponAdjust'
 import { findWildPower, hasWildTalent } from '../rules/wildTalent'
 import type { PlayerCharacter } from '../types/library'
 
@@ -240,8 +241,11 @@ function Hero({ loaded }: { loaded: Loaded }) {
                       {w.isSpecialized && <span className="sh-mark"> ★ specialized</span>}
                     </td>
                     <td>{nonzero(w.attacks)}</td>
-                    <td>{nonzero(w.thac0)}</td>
-                    <td>{nonzero(w.dmgAdj)}</td>
+                    <td>
+                      {weaponAdjustText(c, w).hit}
+                      {weaponAdjustText(c, w).extra && <span className="weapon-extra">{weaponAdjustText(c, w).extra}</span>}
+                    </td>
+                    <td>{weaponAdjustText(c, w).dmg}</td>
                     <td>
                       {nonzero(w.damageSmall)} / {nonzero(w.damageLarge)}
                     </td>

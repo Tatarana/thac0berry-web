@@ -45,15 +45,16 @@ test('reset de PV: volta ao máximo, mais os PV temporários dos efeitos em curs
   assert.equal(plain.hitPointsCurrent, 10)
 })
 
-test('especialização: corpo a corpo +1/+2, arco +2* só no acerto, sem sobrescrever o que já tem', () => {
+test('especialização: ligar não grava ajustes (a ficha calcula) e tira o que a versão antiga semeou', () => {
   const sword = E.emptyWeapon('Long sword')
   E.toggleSpecialization(sword)
-  assert.deepEqual([sword.isSpecialized, sword.thac0, sword.dmgAdj], [true, '+1', '+2'])
-  const bow = { ...E.emptyWeapon('Long bow'), thac0: '+1' }
+  assert.deepEqual([sword.isSpecialized, sword.thac0, sword.dmgAdj ?? null], [true, '', null])
+  const old = { ...E.emptyWeapon('Long sword'), thac0: '+1', dmgAdj: '+2', isSpecialized: true }
+  E.toggleSpecialization(old)
+  assert.deepEqual([old.isSpecialized, old.thac0, old.dmgAdj], [false, '', null])
+  const bow = { ...E.emptyWeapon('Long bow'), thac0: '+3', isSpecialized: true }
   E.toggleSpecialization(bow)
-  assert.deepEqual([bow.thac0, bow.dmgAdj ?? null], ['+1', null])
-  E.toggleSpecialization(bow)
-  assert.equal(bow.isSpecialized, false)
+  assert.equal(bow.thac0, '+3')
 })
 
 test('equipamento novo vai para a coluna com menos itens', () => {
