@@ -4,7 +4,7 @@ import { genderOf, heroImages } from '../../lib/forgeImages'
 import { expectsCompanion } from '../../rules/companions'
 import { itemACParts } from '../../rules/armorClass'
 import { abilityEffect, componentSummary, temporaryHitPoints } from '../../rules/effects'
-import { classLabel, hasClass, isMultiClass, levelLabel, multiClassThiefArmorRule, rogueClass } from '../../rules/multiclass'
+import { classLabel, hasClass, hasSpellSheetAny, isMultiClass, levelLabel, multiClassThiefArmorRule, rogueClass } from '../../rules/multiclass'
 import { matchRace, racialCombatModifiers } from '../../rules/raceKit'
 import { hasWildTalent } from '../../rules/wildTalent'
 import { backstabMultiplier, canonicalClass, finalArmorClass, rearArmorClass, shieldlessArmorClass, thievingSkillsShown } from '../../rules/rules'
@@ -38,7 +38,7 @@ const filled = (v: string | null | undefined) => (v?.trim() ? v : '—')
 
 /** Há o que mostrar na aba Magic? */
 const hasMagic = (c: PlayerCharacter, sheets: SpellSheet[]) =>
-  sheets.length > 0 || (c.wizardSpellbook ?? []).length > 0 || Object.keys(c.sphereAccess ?? {}).length > 0 || hasClass(c, 'Psionicist') || hasWildTalent(c.wildTalent)
+  sheets.length > 0 || hasSpellSheetAny(c) || (c.wizardSpellbook ?? []).length > 0 || Object.keys(c.sphereAccess ?? {}).length > 0 || hasClass(c, 'Psionicist') || hasWildTalent(c.wildTalent)
 
 function HeroTab({ c, portraits, own }: { c: PlayerCharacter; portraits: string[]; own: boolean }) {
   const [open, setOpen] = useState<string | null>(null)
