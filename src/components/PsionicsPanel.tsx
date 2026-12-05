@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { BlankPlay } from '../lib/blankPlay'
 import { createPortal } from 'react-dom'
 import { loadData } from '../data/load'
 import { normalize } from '../lib/search'
@@ -243,6 +244,7 @@ const enhancedRule = 'Enhanced (Untutored One): a successful power check has the
 
 // Sem `edit` (impressão): só leitura — valores, as disciplinas e modos escolhidos, sem botões.
 export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edit?: Edit; campaignID: string | null }) {
+  const blank = useContext(BlankPlay)
   const [powers, setPowers] = useState<PowerData[] | null>(null)
   const [picking, setPicking] = useState(false)
   const [reportSession, setReportSession] = useState<string | null | undefined>(undefined)
@@ -418,7 +420,7 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
                 </button>
               </>
             ) : (
-              <span className="rec-value">{current}</span>
+              <span className={blank ? 'rec-value play-blank' : 'rec-value'}>{blank ? '' : current}</span>
             )}
           </div>
         </div>

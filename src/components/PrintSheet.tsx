@@ -1,7 +1,9 @@
 import { useEffect, useEffectEvent, useRef } from 'react'
 import { createPortal } from 'react-dom'
+import { BlankPlay } from '../lib/blankPlay'
 import type { ServerSheet } from '../lib/useSpellSheets'
 import { allClasses } from '../rules/multiclass'
+import { blankSheetPlay } from '../rules/printBlank'
 import { Companions } from './Companions'
 import { PsionicsPanel } from './PsionicsPanel'
 import { RecordPageFour } from './RecordPageFour'
@@ -26,10 +28,13 @@ export interface PrintChoice {
   sheets: ServerSheet[]
   psionics: boolean
   spellbook: boolean
+  /** Valores que mudam na mesa (PV atuais, ferimentos, PSPs, moedas, gastos) em branco. */
+  blank: boolean
 }
 
-// Altura útil da folha A4 (297 mm menos as margens de 10 mm do @page), com folga.
-const pageHeightMM = 297 - 2 * 10 - 6
+// Altura útil com folga. Conta pela folha mais baixa, a Letter (279 mm; a A4 tem
+// 297), menos as margens de 10 mm do @page: o iPad nem sempre respeita o @page.
+const pageHeightMM = 279 - 2 * 10 - 6
 const px = (mm: number) => (mm * 96) / 25.4
 /** Menor zoom de uma parte que pode continuar na folha seguinte (letra legível). */
 const flowMinZoom = 0.65
@@ -137,6 +142,7 @@ export function PrintSheet({
   }, [])
 
   return createPortal(
+    <BlankPlay value={choice.blank}>
     <div className="print-root paper-sheet" ref={root}>
       {choice.record && (
         <>
@@ -165,7 +171,7 @@ export function PrintSheet({
       )}
       {choice.sheets.map((sheet) => (
         <section key={sheet.id} className="print-page print-flow">
-          <SpellSheetPage sheet={sheet} characterName={character.name} classes={allClasses(character)} character={character} collapsible={false} />
+          <SpellSheetPage sheet={choice.blank ? blankSheetPlay(sheet) : sheet} characterName={character.name} classes={allClasses(character)} character={character} collapsible={false} />
         </section>
       ))}
       {choice.psionics && (
@@ -178,7 +184,8 @@ export function PrintSheet({
           <WizardSpellbook c={character} />
         </section>
       )}
-    </div>,
+    </div>
+    </BlankPlay>,
     document.body,
   )
 }

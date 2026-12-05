@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { BlankPlay } from '../lib/blankPlay'
 import { createPortal } from 'react-dom'
 import type { CharacterClass, EquipmentItem, PlayerCharacter, ProficiencyGrant, SavingThrows } from '../types/library'
 import { loadSpellIndex } from '../data/spells'
@@ -942,6 +943,7 @@ function ItemsACNotice({ c, itemsAC, edit }: { c: PlayerCharacter; itemsAC: numb
 }
 
 function Combat({ c, edit }: { c: PlayerCharacter; edit?: Edit }) {
+  const blank = useContext(BlankPlay)
   const k = c.combat ?? {}
   type CombatKey = Exclude<keyof NonNullable<PlayerCharacter['combat']>, 'wounds' | 'hitDiceType'>
   // Linha de combate: texto livre; vazio volta a nil, como os opcionais do iPad.
@@ -1041,13 +1043,13 @@ function Combat({ c, edit }: { c: PlayerCharacter; edit?: Edit }) {
               </>
             ) : (
               <>
-                <span className="rec-value rec-hp-current">{c.hitPointsCurrent}</span>
+                <span className={blank ? 'rec-value rec-hp-current play-blank' : 'rec-value rec-hp-current'}>{blank ? '' : c.hitPointsCurrent}</span>
                 <span className="rec-soft">/</span>
                 <span className="rec-value">{c.hitPointsMax}</span>
               </>
             )}
             {/* PV temporários (já somados aos atuais; podem passar do máximo). */}
-            {temporaryHitPoints(c) > 0 && (
+            {!blank && temporaryHitPoints(c) > 0 && (
               <span className="rec-hp-temp" title="Temporary hit points from an active effect, already counted in the current HP">
                 +{temporaryHitPoints(c)} temp
               </span>
@@ -1076,7 +1078,7 @@ function Combat({ c, edit }: { c: PlayerCharacter; edit?: Edit }) {
           <span className="rec-cell-label">Wounds</span>
           <div className="rec-wounds-row">
             <div className="rec-wounds-box">
-              {wounds.length === 0 ? <span className="rec-soft">—</span> : wounds.map((w, i) => <span key={i} className="rec-value">− {w}</span>)}
+              {blank ? null : wounds.length === 0 ? <span className="rec-soft">—</span> : wounds.map((w, i) => <span key={i} className="rec-value">− {w}</span>)}
             </div>
             {edit && <WoundControls hasWounds={wounds.length > 0} edit={edit} />}
           </div>

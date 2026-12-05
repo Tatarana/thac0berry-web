@@ -2,7 +2,8 @@ import type { EncumbranceRow, LevelChangeRow, LevelChangesTable, MovementRates, 
 import { dash } from '../lib/format'
 import { defaultEncumbranceTable, levelChanges, xpNeededForNextLevel, xpNote } from '../rules/rules'
 import { classProgress, isMultiClass } from '../rules/multiclass'
-import { useEffect, useEffectEvent, useState } from 'react'
+import { useContext, useEffect, useEffectEvent, useState } from 'react'
+import { BlankPlay } from '../lib/blankPlay'
 import { createPortal } from 'react-dom'
 import { useAuth } from '../auth/context'
 import {
@@ -797,12 +798,13 @@ function TextList({ title, items, field, edit }: { title: string; items: string[
 type CoinKey = 'platinum' | 'gold' | 'electrum' | 'silver' | 'copper'
 
 function Treasure({ c, edit }: { c: PlayerCharacter; edit?: Edit }) {
+  const blank = useContext(BlankPlay)
   const t = c.treasure
   const coin = (label: string, key: CoinKey) =>
     edit ? (
       <NumberCell label={label} value={t[key]} min={0} onChange={(v) => edit((x) => void (x.treasure = { ...x.treasure, [key]: v }))} />
     ) : (
-      <Cell label={label} value={t[key]} />
+      <Cell label={label} value={blank ? '' : t[key]} />
     )
   return (
     <SheetBlock title="Treasure" trailing="coins">

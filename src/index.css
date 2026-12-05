@@ -6590,6 +6590,23 @@ button.slot-dot:hover {
   box-shadow: none;
 }
 
+.print-options + .print-blank {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 8px;
+  margin: 4px 0 14px;
+}
+
+.print-blank .paper-soft {
+  grid-column: 2;
+}
+
+/* Campo deixado em branco no papel: o espaço para escrever. */
+.play-blank {
+  display: inline-block;
+  min-width: 3.5em;
+}
+
 .print-root .rec-sheet {
   background: none;
   padding: 16px;
@@ -8654,6 +8671,20 @@ button.trail-done:hover .trail-label {
 
   .print-page {
     break-after: page;
+  }
+
+  /* Caixa com rolagem é impressa fatiada: a quebra passava no meio de uma linha
+     (armas de um guerreiro, no iPad). No papel não há rolagem. */
+  body.printing .print-root .rec-scroll {
+    overflow: visible;
+  }
+
+  /* Se uma parte ainda não couber na folha (o iPad usa outras margens), nada é
+     cortado ao meio: a linha, ou a seção inteira, passa para a seguinte. */
+  .print-page tr,
+  .print-page:not(.print-flow) .rec-section,
+  .print-page:not(.print-flow) .sheet-block {
+    break-inside: avoid;
   }
 
   .print-page:last-child {

@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useContext, useState } from 'react'
+import { BlankPlay } from '../lib/blankPlay'
 import { createPortal } from 'react-dom'
 import { loadMonster, loadMonsterIndex, type Monster, type MonsterIndexEntry } from '../data/monsters'
 import { blankCompanion, companionFromMonster, defaultOrigin, friendshipLimit, friendshipUsed, hitDiceValue, originLabels, tricksAllowed, type CompanionOrigin } from '../rules/companions'
@@ -18,6 +19,7 @@ const number = (text: string) => (/^-?\d+$/.test(text.trim()) ? Number(text.trim
 type Texts = 'name' | 'species' | 'movement' | 'attacks' | 'damage' | 'specialAttacks' | 'specialDefenses' | 'size' | 'intelligence'
 
 function CompanionCard({ x, set, remove, onAbout }: { x: Companion; set?: (patch: Partial<Companion>) => void; remove?: () => void; onAbout?: () => void }) {
+  const blank = useContext(BlankPlay)
   const [removing, setRemoving] = useState(false)
   const field = (label: string, key: Texts) =>
     set ? (
@@ -70,7 +72,7 @@ function CompanionCard({ x, set, remove, onAbout }: { x: Companion; set?: (patch
           </>
         ) : (
           <>
-            <Cell label="Hit Points" value={x.hitPointsCurrent} />
+            <Cell label="Hit Points" value={blank ? '' : x.hitPointsCurrent} />
             <Cell label="Max HP" value={x.hitPointsMax} />
           </>
         )}
