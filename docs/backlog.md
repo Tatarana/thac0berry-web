@@ -199,5 +199,6 @@ Pendências (decisão do usuário):
 10. ~~Compêndio de monstros sem alguns animais comuns (urso, leão, cavalo, raposa...)~~ Feito (v0.180.1, 2026-12-04):
     os valores estavam numa tabela da página e o extrator as descartava; entraram 12 páginas (Bear, Great Cat, Horse,
     Camel, Elephant e os grupos de mamíferos). A escolha de companheiro também busca pelos apelidos.
-    **Pendente:** outras ~110 páginas no mesmo formato (Dinosaur, Bird, Snake, Lizard, Spider, Beetle, Genie, Sprite,
-    Slaad, Modron...) seguem fora; entram se o usuário pedir.
+    **Completado (v0.181.1):** as outras 113 páginas no mesmo formato (Dinosaur, Bird, Snake, Lizard, Spider, Beetle,
+    Genie, Sprite, Slaad, Modron...); o compêndio passa a 2511 monstros. Ficam fora o quadro-resumo "Dragon (Mystara)"
+    e as páginas de informação geral, que não trazem ficha. A mineração virou o repo `thac0berry-data-mining`.
