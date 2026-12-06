@@ -22,6 +22,15 @@ Reúne também o que estava anotado só em outros arquivos. O detalhe fica no ar
 - App Store (CLAUDE.md de lá): ícone, política de privacidade, exclusão de conta no app, Apple Developer Program,
   "Entrar com Apple".
 
+### Lembrar o usuário: testes no iPad (pedido em 2026-12-05, "não dá pra testar agora")
+- **App iPad v1.105** (branch `data/v1.104-armaduras`, pacote `dist/THAC0berry-v1.105.zip`; inclui v1.102 a v1.104):
+  abrir e ver os personagens; erros da v1.103 (backup antigo, ladrão Half-Elf, modificadores de save nas
+  consequências, troca de raça repetida, asteriscos no resumo das regras, lista de livros, 3º círculo no 19º);
+  kits abrem; "Table 18" no Ranger. Só então o merge na `main` do iPad (com o "ok").
+- **Impressão da web no iPad** (v0.193.1): linhas cortadas ao meio na quebra de página, nas proficiências
+  (print do usuário). Causa provável: o WebKit não quebra página dentro de coluna flex; a folha impressa passou a
+  ser de blocos. Conferido só no Chrome: falta o usuário gerar o PDF no iPad.
+
 ### Tabelas citadas com consulta (aprovada em 2026-12-05)
 - **Primeira entrega feita (v0.192.0): Forge e Wild Talent.** A citação vira link para uma janela só com a tabela,
   com a linha ou coluna do herói marcada e o link para a regra completa. No Wild Talent, o rótulo acima do dado
