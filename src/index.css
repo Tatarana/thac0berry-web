@@ -6724,8 +6724,32 @@ button.slot-dot:hover {
   display: none;
 }
 
+/* O WebKit (iPad) não sabe quebrar página dentro de uma coluna flex: fatia o
+   conteúdo no meio de uma linha. Na folha as colunas viram blocos comuns (aqui, e
+   não só no @media print, para a medição do fitPages ver o mesmo layout). */
+.print-root .rec-sheet,
+.print-root .spell-sheet,
+.print-root .sheet-block-body,
+.print-root .ref-block {
+  display: block;
+}
+
+.print-root .rec-sheet > * + *,
+.print-root .spell-sheet > * + * {
+  margin-top: 16px;
+}
+
+.print-root .sheet-block-body > * + * {
+  margin-top: 6px;
+}
+
+.print-root .ref-block > * + * {
+  margin-top: 4px;
+}
+
 /* Um companheiro não se parte entre duas folhas. */
 .print-root .companions .sheet-block {
+  page-break-inside: avoid;
   break-inside: avoid;
 }
 
@@ -8736,6 +8760,7 @@ button.trail-done:hover .trail-label {
   }
 
   .print-page {
+    page-break-after: always;
     break-after: page;
   }
 
@@ -8747,13 +8772,18 @@ button.trail-done:hover .trail-label {
 
   /* Se uma parte ainda não couber na folha (o iPad usa outras margens), nada é
      cortado ao meio: a linha, ou a seção inteira, passa para a seguinte. */
+  /* page-break-inside: o Safari não obedece só ao break-inside. */
   .print-page tr,
   .print-page:not(.print-flow) .rec-section,
-  .print-page:not(.print-flow) .sheet-block {
+  .print-page:not(.print-flow) .sheet-block,
+  .print-page:not(.print-flow) .rec-sheet > *,
+  .print-page .rec-prof-columns {
+    page-break-inside: avoid;
     break-inside: avoid;
   }
 
   .print-page:last-child {
+    page-break-after: auto;
     break-after: auto;
   }
 
@@ -8762,6 +8792,7 @@ button.trail-done:hover .trail-label {
   .print-flow tr,
   .print-flow li,
   .print-flow .ref-block {
+    page-break-inside: avoid;
     break-inside: avoid;
   }
 }
