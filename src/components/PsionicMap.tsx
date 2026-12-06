@@ -38,6 +38,7 @@ import type { PlayerCharacter, Psionics } from '../types/library'
 import { ForgeImage, ForgeSlotSockets } from './ForgeParts'
 import { EditionChips } from './EditionChips'
 import { PowerDetail, type PsionicPower } from './PowerDetail'
+import { TableRef, TableText } from './TableRef'
 
 type Branch = (typeof disciplines)[number] | 'Defense'
 const branches: Branch[] = [...disciplines, 'Defense']
@@ -482,11 +483,17 @@ export function PsionicMap({
                 </span>
                 <div>
                   <b>Psionicist, level {level}</b>
-                  <span>What this level lets you hold (CPH Table 4)</span>
+                  <span>
+                    What this level lets you hold <span style={{ whiteSpace: 'nowrap' }}><TableText>(CPsiH Table 4)</TableText></span>
+                  </span>
                 </div>
                 <div className="mm-psp" title={psp === null ? 'CPH Table 5 only covers Wisdom 15–18: write your maximum on the sheet.' : 'Psionic strength points (CPH Table 5)'}>
                   <b>{psp ?? '—'}</b>
-                  <span>PSPs</span>
+                  <span>
+                    <TableRef book="CPsiH" tables={['5']} title="CPsiH Table 5">
+                      PSPs
+                    </TableRef>
+                  </span>
                 </div>
               </div>
               <div className="slot-pools mm-pools">

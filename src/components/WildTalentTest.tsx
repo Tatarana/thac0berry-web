@@ -2,12 +2,13 @@ import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { editionOf, initialPSP } from '../rules/psionicEditions'
 import { emptyPsionics, isUntutored } from '../rules/psionics'
-import { markEnhanced, newWildSession, parseRoll, rollText, wildChance, wildChoices, wildChoiceText, wildProgress, wildTableName, type WildEvent } from '../rules/wildTalent'
+import { handChoices, markEnhanced, newWildSession, parseRoll, rollText, wildChance, wildChoices, wildChoiceText, wildProgress, wildTableName, type WildEvent } from '../rules/wildTalent'
 import type { PlayerCharacter } from '../types/library'
 import { PaperModal } from './DetailBits'
 import { WildTablesChips } from './EditionChips'
 import type { PsionicPower } from './PowerDetail'
 import type { Edit } from './RecordSheet'
+import { TableRef } from './TableRef'
 import { InkInput, InkPicker } from './SheetBits'
 
 const d100 = () => 1 + Math.floor(Math.random() * 100)
@@ -57,7 +58,12 @@ export function WildTalentTest({ c, edit, powers, automatic, onClose }: { c: Pla
         : `${rolled}, needed ${chance} or less: no wild talent.`
       : rolled && `${rolled}: you are a wild talent!`
 
-  const choices = task ? wildChoices(task, powers, [...owned, ...chosen, ...progress.powers]) : []
+  const hand = session.byHand && task ? handChoices(powers, session.tables ?? 'cpsih', [...owned, ...chosen], progress) : []
+  const choices = session.byHand
+    ? hand.filter((h) => h.slots <= 3 - progress.powers.length).map((h) => h.power)
+    : task
+      ? wildChoices(task, powers, [...owned, ...chosen, ...progress.powers])
+      : []
 
   const save = () => {
     edit((x) => {
@@ -95,6 +101,17 @@ export function WildTalentTest({ c, edit, powers, automatic, onClose }: { c: Pla
             <button className="consequence-apply" onClick={() => setDetermining(true)}>
               Determine powers
             </button>
+            {untutored && (
+              <button
+                className="paper-link"
+                onClick={() => {
+                  setSession((s) => ({ ...s, byHand: true, sealed: false, events: [] }))
+                  setDetermining(true)
+                }}
+              >
+                Rolled at the table? Pick by hand
+              </button>
+            )}
           </>
         ) : (
           <>
@@ -129,25 +146,42 @@ export function WildTalentTest({ c, edit, powers, automatic, onClose }: { c: Pla
           {outcome && <p>{outcome}</p>}
           {task?.kind === 'roll' && (
             <>
-              <h4 className="psi-tier-title">{wildTableName(task.table)}</h4>
+              <h4 className="psi-tier-title">
+                <TableRef book={typeof task.table === 'string' ? 'WatW' : 'CPsiH'} tables={[String(task.table)]} title={wildTableName(task.table)}>
+                  {wildTableName(task.table)} — see the table
+                </TableRef>
+              </h4>
               <Dice label={wildTableName(task.table)} onRoll={(n) => push({ roll: n })} />
             </>
           )}
           {task?.kind === 'choose' && (
             <>
-              <h4 className="psi-tier-title">{wildChoiceText(task)}</h4>
+              <h4 className="psi-tier-title">{session.byHand ? 'Mark what your dice gave you' : wildChoiceText(task)}</h4>
               <InkPicker
                 value=""
                 label="Choose a wild power"
-                options={[{ value: '', label: 'choose a power…' }, ...choices.map((p) => ({ value: p.title, label: p.title, hint: `${p.discipline} · ${initialPSP(p, session.edition)} PSP` }))]}
+                options={[{ value: '', label: 'choose a power…' }, ...choices.map((p) => ({ value: p.title, label: p.title, hint: `${p.discipline} · ${initialPSP(p, session.edition)} PSP${hand.find((h) => h.power === p)?.yours ? ' · yours: becomes enhanced' : ''}` }))]}
                 onChange={(v) => v && push({ pick: v })}
               />
+              {session.byHand && (
+                <button className="paper-link" disabled={session.events.length === 0} onClick={() => setSession((s) => ({ ...s, sealed: true }))}>
+                  Done: that is all
+                </button>
+              )}
             </>
           )}
           {progress.log.length > 0 && (
             <ul className="wild-log">
               {progress.log.map((line, i) => (
-                <li key={i}>{line.roll === null ? line.text : `${rollText(line.roll)} → ${line.text}`}</li>
+                <li key={i}>
+                  {line.roll === null || line.table === undefined ? (
+                    line.text
+                  ) : (
+                    <TableRef book={typeof line.table === 'string' ? 'WatW' : 'CPsiH'} tables={[String(line.table)]} roll={line.roll} title={wildTableName(line.table)}>
+                      {rollText(line.roll)} → {line.text}
+                    </TableRef>
+                  )}
+                </li>
               ))}
             </ul>
           )}

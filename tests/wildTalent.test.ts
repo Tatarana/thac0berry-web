@@ -118,3 +118,15 @@ test('passo a passo: escolha livre, repetido e Dark Sun sem teste', () => {
   assert.equal(W.parseRoll('00'), 100)
   assert.equal(W.parseRoll('101'), null)
 })
+
+test('Untutored One marcado na mão: até três, com pré-requisitos; repetir um escolhido aprimora', () => {
+  const power = (title: string, prerequisites: string[] = []) => ({ id: title, title, discipline: 'Telepathy', powerTier: 'Devotion', pspCost: { initial: '1' }, parameters: { prerequisites }, sources: [{ book: 'The Complete Psionics Handbook' }] })
+  const all = ['ESP', 'Awe', 'Empathy', 'Daydream'].map((t) => power(t)) as never
+  const session = { edition: 'original' as const, surgeon: false, attempt: null, byHand: true, events: [{ pick: 'ESP' }] }
+  const context = { chance: 1, automatic: true, all, untutored: { chosen: ['Awe'] } }
+  const open = W.wildProgress(session, context)
+  assert.deepEqual([open.powers, open.tasks.length], [['ESP'], 1])
+  assert.equal(W.wildProgress({ ...session, sealed: true }, context).tasks.length, 0)
+  const full = W.wildProgress({ ...session, events: [{ pick: 'ESP' }, { pick: 'Awe' }, { pick: 'Empathy' }] }, context)
+  assert.deepEqual([full.powers, full.enhanced, full.tasks.length], [['ESP', 'Empathy'], ['Awe'], 0])
+})

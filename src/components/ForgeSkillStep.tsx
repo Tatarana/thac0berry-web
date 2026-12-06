@@ -166,7 +166,7 @@ export function ForgeSkillStep({
       {help && (
         <ForgeHelpNote ruleID="phb_ch05_proficiencies">
           Your class and level give the slots (PHB Table 34); a high Intelligence adds more. A skill from one of your class&rsquo;s groups — or
-          General — costs the slots in the book; from any other group it costs one slot more (Table 37). What your kindred or kit grants comes
+          General — costs the slots in the book; from any other group it costs one slot more (PHB Table 37). What your kindred or kit grants comes
           free. Going over your slots only warns you.
         </ForgeHelpNote>
       )}

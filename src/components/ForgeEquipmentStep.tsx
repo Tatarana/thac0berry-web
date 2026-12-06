@@ -34,6 +34,7 @@ import { leastFilledColumn } from '../rules/sheetEdits'
 import type { Page2EquipmentEntry, PlayerCharacter } from '../types/library'
 import { ForgeDice, type DieKind } from './ForgeDice'
 import { ForgeEmbers, ForgeFooter, ForgeHelpButton, ForgeHelpNote, ForgeImage } from './ForgeParts'
+import { TableText } from './TableRef'
 
 // Etapa "Fill Your Pack" do The Forge (protótipo "Step 9 · Equipment" no
 // canvas): rola a bolsa (PHB Tabela 43, ou o kit) com os dados na mesa, e o
@@ -234,7 +235,7 @@ export function ForgeEquipmentStep({
       {help && (
         <ForgeHelpNote ruleID="phb_ch06_starting_money">
           Your purse comes from your class group (PHB Table 43) — or from your kit, when it says otherwise. A multi-class hero rolls the best of their
-          classes. Starting above 1st level, your DM may add more gold. Prices are the PHB’s (Tables 44–46).
+          classes. Starting above 1st level, your DM may add more gold. Prices are the PHB’s equipment lists; armor ratings are in PHB Table 46.
         </ForgeHelpNote>
       )}
 
@@ -446,7 +447,9 @@ export function ForgeEquipmentStep({
           <div className="mm-card">
             <p className="mm-card-label">Laws of the market</p>
             <ul className="sp-rules">
-              <li>Your purse comes from your class group (PHB Table 43) — or from your kit, when it says otherwise.</li>
+              <li>
+                <TableText>Your purse comes from your class group (PHB Table 43) — or from your kit, when it says otherwise.</TableText>
+              </li>
               <li>Arrows, quarrels and bullets come by the dozen or half-dozen; the price is per bundle.</li>
               <li>One suit of armor, one shield, one helmet. Buying another swaps it.</li>
               <li>Carry more than your Strength allows and you slow down; the sheet keeps the full count.</li>

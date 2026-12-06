@@ -45,6 +45,7 @@ import type { PlayerCharacter, WizardSchool } from '../types/library'
 import { ForgeDice, type DieSpec } from './ForgeDice'
 import { ForgeEmbers, ForgeFooter, ForgeHelpButton, ForgeHelpNote, ForgeImage, ForgeSlotSockets } from './ForgeParts'
 import { SpellDetail } from './SpellDetail'
+import { TableText } from './TableRef'
 
 // Etapa de magias do The Forge (protótipo "Step 9 · Spells" no canvas). Mago e
 // bardo: o grimório inicial — escola, o jeito do DMG de encher o livro, a
@@ -227,7 +228,7 @@ export function ForgeSpellStep({
             {casting.divine && isWarriorCaster(casting.divine)
               ? warriorText[casting.divine].help
               : casting.divine === 'Anchorite'
-                ? 'Domains of Dread gives each anchorite of Ezra the spheres of their alignment (Table 92): lawful good, lawful neutral or true neutral. Wards, Law and Chaos come from the Tome of Magic.'
+                ? 'Domains of Dread gives each anchorite of Ezra the spheres of their alignment (Domains of Dread, Table 92): lawful good, lawful neutral or true neutral. Wards, Law and Chaos come from the Tome of Magic.'
                 : 'Clerics and druids reach a fixed set of spheres (PHB chapter 3). A specialty priest of a particular god has spheres of their own — set them here.'}
           </ForgeHelpNote>
         ))}
@@ -355,7 +356,9 @@ function ArcaneBook({
   if (!learning) {
     return (
       <div className="sp-empty">
-        <p className="hint">Intelligence {intelligence} is too low to learn wizard spells (PHB Table 4 starts at 9).</p>
+        <p className="hint">
+          <TableText>Intelligence {intelligence} is too low to learn wizard spells (PHB Table 4 starts at 9).</TableText>
+        </p>
       </div>
     )
   }
@@ -721,7 +724,9 @@ function ArcaneBook({
               <b>
                 {mage ? (school ? wizardSchools.find((w) => w.name === school)!.specialist : 'Mage') : cls}, level {level}
               </b>
-              <span>Intelligence {intelligence} (PHB Table 4)</span>
+              <span>
+                <TableText>Intelligence {intelligence} (PHB Table 4)</TableText>
+              </span>
             </div>
           </div>
           <div className="sp-stats">
@@ -948,9 +953,11 @@ function SphereSky({
         )}
         {anchorite && !alignment && (
           <p className="sp-provisional">
-            Ezra’s anchorites are lawful good, lawful neutral or true neutral, and the alignment decides which spheres they reach (Domains of Dread,
-            Table 92). {draft.alignment ? `${draft.alignment} isn’t one of them` : 'You haven’t chosen one yet'} — go back to Weigh Your Soul (step 4)
-            and choose to light your spheres.
+            <TableText>
+              Ezra’s anchorites are lawful good, lawful neutral or true neutral, and the alignment decides which spheres they reach (Domains of Dread,
+              Table 92). {draft.alignment ? `${draft.alignment} isn’t one of them` : 'You haven’t chosen one yet'} — go back to Weigh Your Soul (step 4)
+              and choose to light your spheres.
+            </TableText>
           </p>
         )}
         <div className="sp-sky" ref={box} style={{ height: S * scale }}>
@@ -1018,11 +1025,13 @@ function SphereSky({
                 {cls}, level {level}
               </b>
               <span>
-                {warrior
-                  ? castable === 0
-                    ? `Spells begin at ${start}th level (${warriorCasters[warrior].table})`
-                    : `Casting level ${warriorCastingLevel(warrior, level)}, spells up to level ${castable} (${warriorCasters[warrior].table})`
-                  : `Prays for spells up to level ${castable} (PHB Table 24)`}
+                <TableText>
+                  {warrior
+                    ? castable === 0
+                      ? `Spells begin at ${start}th level (${warriorCasters[warrior].table})`
+                      : `Casting level ${warriorCastingLevel(warrior, level)}, spells up to level ${castable} (${warriorCasters[warrior].table})`
+                    : `Prays for spells up to level ${castable} (PHB Table 24)`}
+                </TableText>
               </span>
             </div>
           </div>
@@ -1047,13 +1056,15 @@ function SphereSky({
             <p className="mm-card-label">{access[sphere] ? `${access[sphere]} access` : 'no access'}</p>
             <h3 className="sp-sphere-name">{sphere}</h3>
             <p className="sp-hint">
-              {custom
-                ? 'Tap the orb again to change its access: none → minor → major.'
-                : access[sphere]
-                  ? anchorite
-                    ? `Granted to a ${alignment?.toLowerCase()} anchorite (Domains of Dread, Table 92).`
-                    : `Granted by your calling as a ${cls.toLowerCase()}.`
-                  : `Not granted to ${anchorite ? (alignment ? `a ${alignment.toLowerCase()} anchorite` : 'an anchorite without an alignment') : `a ${cls.toLowerCase()}`}.${warrior || anchorite ? '' : ' A specialty priest may differ.'}`}
+              <TableText>
+                {custom
+                  ? 'Tap the orb again to change its access: none → minor → major.'
+                  : access[sphere]
+                    ? anchorite
+                      ? `Granted to a ${alignment?.toLowerCase()} anchorite (Domains of Dread, Table 92).`
+                      : `Granted by your calling as a ${cls.toLowerCase()}.`
+                    : `Not granted to ${anchorite ? (alignment ? `a ${alignment.toLowerCase()} anchorite` : 'an anchorite without an alignment') : `a ${cls.toLowerCase()}`}.${warrior || anchorite ? '' : ' A specialty priest may differ.'}`}
+              </TableText>
             </p>
             <div className="sp-levels">
               {levels.map((l) => (
@@ -1071,13 +1082,15 @@ function SphereSky({
           <div className="mm-card">
             <p className="mm-card-label">Your calling</p>
             <p className="sp-hint">
-              {warrior
-                ? `A ${warrior.toLowerCase()} reaches ${warriorText[warrior].spheres}. Tap one to see its spells.${castable === 0 ? ` Your first spell comes at ${start}th level.` : ''}`
-                : anchorite
-                  ? alignment
-                    ? `The spheres of a ${alignment.toLowerCase()} anchorite of Ezra (Table 92). Tap one to see the spells it grants.`
-                    : 'Your alignment decides your spheres — choose it on the Weigh Your Soul step.'
-                  : `These are the spheres every ${cls.toLowerCase()} reaches (PHB chapter 3). Tap one to see the spells it grants. A specialty priest of a particular god? Turn on “set my own spheres” and tap the orbs.`}
+              <TableText>
+                {warrior
+                  ? `A ${warrior.toLowerCase()} reaches ${warriorText[warrior].spheres}. Tap one to see its spells.${castable === 0 ? ` Your first spell comes at ${start}th level.` : ''}`
+                  : anchorite
+                    ? alignment
+                      ? `The spheres of a ${alignment.toLowerCase()} anchorite of Ezra (Domains of Dread, Table 92). Tap one to see the spells it grants.`
+                      : 'Your alignment decides your spheres — choose it on the Weigh Your Soul step.'
+                    : `These are the spheres every ${cls.toLowerCase()} reaches (PHB chapter 3). Tap one to see the spells it grants. A specialty priest of a particular god? Turn on “set my own spheres” and tap the orbs.`}
+              </TableText>
             </p>
           </div>
         )}

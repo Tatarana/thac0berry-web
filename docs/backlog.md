@@ -22,20 +22,16 @@ Reúne também o que estava anotado só em outros arquivos. O detalhe fica no ar
 - App Store (CLAUDE.md de lá): ícone, política de privacidade, exclusão de conta no app, Apple Developer Program,
   "Entrar com Apple".
 
-### Tabelas citadas com consulta (aprovada em 2026-12-05; fazer depois das correções de impressão)
-Hoje o Forge cita tabelas sem oferecer consulta (só o "?" da etapa, com a regra inteira; o rótulo da tabela
-no Wild Talent nem é clicável).
-- Toda menção a uma tabela vira link para uma janela **só com aquela tabela**, sem sair da etapa, com a linha
-  do herói destacada quando der para saber (nível, classe, raça, Inteligência) e um botão para a regra completa.
-- Wild Talent: o rótulo acima do dado abre a tabela, e cada linha de "What the dice said" a abre com a faixa
-  sorteada marcada, usando as mesmas tabelas do código (CPsiH 12 e 13; Will and the Way I a VII).
-- Tabelas citadas no Forge: PHB 4, 7, 10–12, 17, 18, 24, 26–28, 34, 37, 43–46; Domains of Dread 92 e 104;
-  CPsiH 4, 5, 12 e 13; WatW I–VII. A maioria está estruturada em `rules.json`, o resto está no texto da regra.
-  A conferir: a tabela do Ranger parece numerada como 17 (seria 18); correção nos dados à parte, com "ok".
-- Duas entregas: primeiro o Forge (com o Wild Talent), depois a ficha e o combate (várias tabelas do DMG).
-- Junto, no Untutored One: a tela diz só "At most three new powers", o que sugere que viriam três. Trocar por
-  "One wild talent roll. Lucky rolls grant more, never more than three powers." Em aberto: o usuário pode
-  preferir três garantidos como regra da casa (o texto do kit dá um talento aleatório, com teto de três).
+### Tabelas citadas com consulta (aprovada em 2026-12-05)
+- **Primeira entrega feita (v0.192.0): Forge e Wild Talent.** A citação vira link para uma janela só com a tabela,
+  com a linha ou coluna do herói marcada e o link para a regra completa. No Wild Talent, o rótulo acima do dado
+  abre a tabela e cada linha de "What the dice said" a abre com a faixa sorteada marcada. Registro das tabelas em
+  `src/rules/tableRefs.ts`.
+- Untutored One (decidido pelo usuário): fica como no livro (um talento aleatório, teto de três), com a opção de
+  marcar os poderes na mão para quem rolou com dados reais (Forge e ficha).
+- **Falta a segunda entrega:** as citações da ficha e do combate (várias tabelas do DMG).
+- Correção de dados pendente de "ok" (`thac0berry-data`): a tabela de magias do Ranger está rotulada "Table 17"
+  (seria 18); por ora a web distingue as duas pelo título.
 
 ### Multi-idioma (anotado em 2026-12-05; não implementar sem pedido)
 - Descrições em inglês e português, com traduções privadas. Plano, decisões e custo em `multi-idioma.md`.
