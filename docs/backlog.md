@@ -8,8 +8,8 @@ quando o usuário pedir.
 Reúne também o que estava anotado só em outros arquivos. O detalhe fica no arquivo citado.
 
 ### iPad (pausado desde 2026-11-21, salvo dados e schema)
-- Testar a v1.104 (v1.102: dados; v1.103: erros pendentes; v1.104: armaduras dos kits nos dados; branch
-  `data/v1.104-armaduras`, por cima de `fix/v1.103-erros` e `n3/imagem-do-desenho`) e juntar com a `main`
+- Testar a v1.105 (v1.102: dados; v1.103: erros pendentes; v1.104: armaduras dos kits nos dados; v1.105: Table 18
+  do Ranger; branch `data/v1.104-armaduras`, por cima de `fix/v1.103-erros` e `n3/imagem-do-desenho`) e juntar com a `main`
   (o `TODO.md` diverge).
 - **Risco de perder dados:** campos e classes feitos na web que o iPad não conhece (companheiros, Psionicist vira
   Fighter, multiclasse e classe dupla, Anchorite e Gypsy, `kitSpellcasting`, `raceAbilityChoice`, itens criados...).
@@ -41,7 +41,7 @@ Reúne também o que estava anotado só em outros arquivos. O detalhe fica no ar
 - **Segunda entrega feita (v0.193.0): ficha e combate.** Salvamentos e consequências, painel psiônico, páginas de
   referência, Vistani, avisos de classe e raça, e no combate moral, surpresa, distância, reação, salvamento do
   monstro e XP. Citação sem o livro usa o da tela (`TableText book=...`).
-- Tabela do Ranger corrigida nos dados para "Table 18" (2026-12-05); falta sincronizar a cópia do iPad.
+- Tabela do Ranger corrigida nos dados para "Table 18" (2026-12-05); a cópia do iPad já foi sincronizada (v1.105).
 
 ### Multi-idioma (anotado em 2026-12-05; não implementar sem pedido)
 - Descrições em inglês e português, com traduções privadas. Plano, decisões e custo em `multi-idioma.md`.
