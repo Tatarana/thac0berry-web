@@ -51,7 +51,7 @@ test('jogáveis novas por cenário', () => {
 test('as 17 de antes vêm primeiro e abrem a lista das que têm arte própria', () => {
   assert.deepEqual(K.allRaces.slice(0, 17), forgeArtRaces.slice(0, 17))
   assert.deepEqual(forgeArtRaces.slice(17, 20), ['Nathri', 'Nethling', 'Half-Greyhawk Dragon'])
-  assert.equal(forgeArtRaces.length, 42) // + 17 subraças Core e 5 do Sea of Fallen Stars
+  assert.equal(forgeArtRaces.length, 52) // + 17 subraças Core, 5 do Sea of Fallen Stars e 10 de Dark Sun
 })
 
 test('humanoides, cenários fora do Forge e duplicatas nunca são jogáveis nem casam com o texto da ficha', () => {

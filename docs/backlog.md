@@ -47,7 +47,7 @@ Reúne também o que estava anotado só em outros arquivos. O detalhe fica no ar
 - Descrições em inglês e português, com traduções privadas. Plano, decisões e custo em `multi-idioma.md`.
 
 ### Arte
-- Combinações de Dark Sun (118).
+- ~~Combinações de Dark Sun (118)~~ **feito (2026-12-06, v0.194.0)**; as 10 raças entraram em `forgeArtRaces`. Com isso, todas as combinações de raça × classe × gênero com prompt estão publicadas.
 - Validação dos blocos de monstros pelo usuário (`arte-de-monstros.md`, "Pendências de validação").
 - Refazer ou retocar o que está em "Imagens que exigem atenção" (mesmo arquivo).
 - Monstros sem imagem: os genéricos (MC Annuals e Other Campaigns, pausados em 2026-11-26) e os incluídos no
@@ -235,7 +235,7 @@ raças escondidas: `thac0berry-data/docs/racas-divergencias-2026-11.md`.
   ~~retratos das 17 subraças Core~~ **feito (2026-11-29)**, 34 imagens (prompts em `docs/forge-arte.md`); combinações raça × classe
   × gênero: ~~Planescape (Nathri, Nethling) e Greyhawk (Half-Greyhawk Dragon), 22~~ **feito (2026-11-29, v0.165.0)**, as
   três raças entraram em `forgeArtRaces` (e no banner da Home); ~~Core, 122~~ **feito (2026-12-05, v0.184.0)**, as 17 subraças
-  entraram em `forgeArtRaces`; ~~Forgotten Realms, 52~~ **feito (2026-12-05, v0.185.0)**, as 5 raças do Sea of Fallen Stars; falta Dark Sun 118.
+  entraram em `forgeArtRaces`; ~~Forgotten Realms, 52~~ **feito (2026-12-05, v0.185.0)**, as 5 raças do Sea of Fallen Stars; ~~Dark Sun, 118~~ **feito (2026-12-06, v0.194.0)**, as 10 raças entraram em `forgeArtRaces`.
 - ~~Stout/Tallfellow Halfling "+1 DEX or CON/WIS"~~ **Feito (2026-11-28, v0.155.0)**: `abilityScoreAdjustmentChoice`
   no `races.json` (DEX é o padrão) e `raceAbilityChoice` na ficha; o jogador escolhe no Forge (etapa da raça) e na
   ficha, ao lado da Raça; trocar desfaz o +1 de antes (`setRaceAbilityChoice`). Ficha sem o campo = DEX. O iPad
