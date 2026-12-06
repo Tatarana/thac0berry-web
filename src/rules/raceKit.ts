@@ -39,8 +39,8 @@ export const singleClassBonus: Partial<Record<RaceName, number>> = {}
 /** CBH Tabela 13: demi-bardos (semi-humanos só são bardos com estes kits, até este nível). */
 export const demiBardKits: Partial<Record<RaceName, Record<string, number>>> = {}
 
-/** As 12 classes do app: só elas entram nos limites de nível e combinações (as outras ficam no dado). */
-const appClasses = ['Fighter', 'Paladin', 'Ranger', 'Mage', 'Cleric', 'Druid', 'Thief', 'Bard', 'Ninja', 'Psionicist', 'Anchorite', 'Gypsy']
+/** As 13 classes do app: só elas entram nos limites de nível e combinações (as outras ficam no dado). */
+const appClasses = ['Fighter', 'Paladin', 'Ranger', 'Mage', 'Cleric', 'Druid', 'Thief', 'Bard', 'Ninja', 'Psionicist', 'Anchorite', 'Gypsy', 'Gladiator']
 /** Nas combinações entra também o Illusionist (Mage da escola Illusion/Phantasm). */
 const comboClasses = new Set([...appClasses, 'Illusionist'])
 
@@ -332,8 +332,11 @@ export function levelLimitWarning(race: RaceName, characterClass: CharacterClass
   const limit = levelLimit(race, characterClass)
   const cls = canonicalClass(characterClass)
   if (limit === 'unlimited') return null
-  // Anchorite e Gypsy (Domains of Dread): as raças vêm do livro.
-  if (limit === 'forbidden') return `${race} cannot normally be a ${cls} (${cls === 'Anchorite' || cls === 'Gypsy' ? 'Domains of Dread' : raceSource(race)}).`
+  // Anchorite e Gypsy (Domains of Dread) e Gladiator (Dark Sun): as raças vêm do livro da classe.
+  if (limit === 'forbidden') {
+    const book = cls === 'Anchorite' || cls === 'Gypsy' ? 'Domains of Dread' : cls === 'Gladiator' ? 'Dark Sun Campaign Setting' : raceSource(race)
+    return `${race} cannot normally be a ${cls} (${book}).`
+  }
   // Aasimar e tiefling: o limite da tabela + 2 (de uma classe só, o caso comum; o aviso diz a regra).
   const bonus = singleClassBonus[race] ?? 0
   const note = bonus ? `; ${bonus} more if single-classed` : ''

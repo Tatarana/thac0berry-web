@@ -312,6 +312,8 @@ export function multiClassWarnings(c: WithClasses & Pick<PlayerCharacter, 'race'
     return cls === 'Mage' && c.wizardSchool === 'Illusion/Phantasm' && isRaceOf(race, 'gnome') ? 'Illusionist' : cls
   })
   if (new Set(names).size !== names.length) warnings.push('The same class appears twice.')
+  // CGH cap. 2: o gladiador nunca é multiclasse (sem tempo para estudar outra coisa).
+  if (names.includes('Gladiator')) warnings.push('Gladiators can never be multi-classed (CGH, Gladiator Abilities).')
   // CNH: ninja semi-humano não pode ser multiclasse.
   if (names.includes('Ninja')) warnings.push('Demihuman ninja cannot be multi-classed (CNH, The Ninja Class).')
   const bard = race ? bardCombo(race, names) : null

@@ -1,4 +1,4 @@
-import { allRaces, levelLimit, raceGender, type RaceName } from './raceKit.ts'
+import { allRaces, levelLimit, raceCampaignSetting, raceGender, type RaceName } from './raceKit.ts'
 import { ravenloftWarnings } from './ravenloft.ts'
 import { canonicalClass } from './rules.ts'
 
@@ -30,7 +30,7 @@ export const forgeArtRaces: readonly RaceName[] = [
   'Half-Giant', 'Mul', 'Pterran', 'Thri-Kreen',
 ]
 
-export const forgeClasses = ['Fighter', 'Paladin', 'Ranger', 'Mage', 'Cleric', 'Druid', 'Thief', 'Bard', 'Ninja', 'Psionicist', 'Anchorite', 'Gypsy'] as const
+export const forgeClasses = ['Fighter', 'Paladin', 'Ranger', 'Mage', 'Cleric', 'Druid', 'Thief', 'Bard', 'Ninja', 'Psionicist', 'Anchorite', 'Gypsy', 'Gladiator'] as const
 
 const bestAbilities = { strength: 18, dexterity: 18, constitution: 18, intelligence: 18, wisdom: 18, charisma: 18 }
 
@@ -66,6 +66,8 @@ export function comboAllowed(race: RaceName, characterClass: string): boolean {
 export function comboName(race: RaceName, characterClass: string, gender: Gender | null): string | null {
   const cls = canonicalClass(characterClass)
   if (!comboAllowed(race, cls)) return null
+  // Gladiator (Dark Sun): arte própria só para as raças do cenário; as outras usam a genérica da classe.
+  if (cls === 'Gladiator' && raceCampaignSetting(race) !== 'Dark Sun') return null
   const name = `combo-${forgeSlug(race)}-${forgeSlug(cls)}`
   if (raceGender(race) || race === 'Modron') return name
   return gender ? `${name}-${gender}` : null

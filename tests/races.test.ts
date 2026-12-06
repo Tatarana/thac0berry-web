@@ -111,13 +111,14 @@ test('Dark Sun: ajustes, faixa, movimento e só as classes do app nos limites', 
   assert.deepEqual(K.abilityWarnings('Thri-Kreen', { ...c.abilities, strength: 5, dexterity: 16 }), ['Strength 5 is outside the 8–20 range Thri-Kreen requires (Dark Sun Campaign Setting).'])
   assert.deepEqual(K.raceLevelLimits('Thri-Kreen'), [
     { characterClass: 'Fighter', limit: 16 },
+    { characterClass: 'Gladiator', limit: 15 },
     { characterClass: 'Ranger', limit: 12 },
     { characterClass: 'Cleric', limit: 12 },
     { characterClass: 'Druid', limit: 16 },
     { characterClass: 'Psionicist', limit: 'unlimited' },
   ])
   assert.equal(K.levelLimit('Thri-Kreen', 'Mage'), 'forbidden')
-  // Gladiator não existe no app: fica fora das combinações; sobram as das classes do app.
+  // Gladiator nunca é multiclasse (CGH): fica fora das combinações; sobram as das outras classes.
   assert.deepEqual(M.combosFor('Mul'), [['Fighter', 'Thief'], ['Fighter', 'Cleric'], ['Fighter', 'Psionicist'], ['Cleric', 'Psionicist'], ['Cleric', 'Thief'], ['Psionicist', 'Thief'], ['Fighter', 'Thief', 'Psionicist'], ['Fighter', 'Thief', 'Cleric']])
   assert.equal(K.raceSettingWarning('Pterran', ['Forgotten Realms']) !== null, true)
   assert.equal(K.raceSettingWarning('Pterran', ['Dark Sun']), null)

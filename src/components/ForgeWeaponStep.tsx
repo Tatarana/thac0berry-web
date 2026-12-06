@@ -118,6 +118,7 @@ export function ForgeWeaponStep({
   // Especialização (regra única, a mesma da ficha): src/rules/specialization.ts.
   const canSpecialize = (name: string) => canSpecializeWeapon(draft, name)
   const multiClassNote = specializationRule(draft).multiClassNote
+  const multipleSpec = !!specializationRule(draft).multiple
   const specializations = new Set(draft.weapons.filter((w) => w.isSpecialized).map((w) => weaponProficiencyKey(w.name))).size
 
   // Arma de cenário fora dos cenários da mesa some, menos a que já está na ficha.
@@ -213,7 +214,7 @@ export function ForgeWeaponStep({
         <ForgeSlotSockets label="Weapon slots" used={weaponUsed} total={weaponTotal} />
       </div>
       {weaponUsed > weaponTotal && <p className="forge-warn-line">! {weaponUsed - weaponTotal} weapon slot(s) over what your class and level give.</p>}
-      {specializations > 1 && <p className="forge-warn-line">! Only one weapon specialization is allowed at character creation (PHB, Chapter 5).</p>}
+      {specializations > 1 && !multipleSpec && <p className="forge-warn-line">! Only one weapon specialization is allowed at character creation (PHB, Chapter 5).</p>}
       {multiClassNote && <p className="forge-warn-line">! {multiClassSpecializationNote}</p>}
       {kitSpecWarning && <p className="forge-warn-line">! {kitSpecWarning}</p>}
       {kitWarnings.map((line) => (

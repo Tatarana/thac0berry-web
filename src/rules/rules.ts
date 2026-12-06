@@ -75,7 +75,7 @@ function swiftInt(text: string | undefined): number | null {
 
 // --- Classes -----------------------------------------------------------------------
 
-export type CanonicalClass = 'Fighter' | 'Paladin' | 'Ranger' | 'Mage' | 'Cleric' | 'Druid' | 'Thief' | 'Bard' | 'Ninja' | 'Psionicist' | 'Anchorite' | 'Gypsy'
+export type CanonicalClass = 'Fighter' | 'Paladin' | 'Ranger' | 'Mage' | 'Cleric' | 'Druid' | 'Thief' | 'Bard' | 'Ninja' | 'Psionicist' | 'Anchorite' | 'Gypsy' | 'Gladiator'
 
 const legacyClassNames: Record<string, CanonicalClass> = {
   Guerreiro: 'Fighter',
@@ -87,7 +87,7 @@ const legacyClassNames: Record<string, CanonicalClass> = {
   Ladino: 'Thief',
   Bardo: 'Bard',
 }
-const canonicalClasses: CanonicalClass[] = ['Fighter', 'Paladin', 'Ranger', 'Mage', 'Cleric', 'Druid', 'Thief', 'Bard', 'Ninja', 'Psionicist', 'Anchorite', 'Gypsy']
+const canonicalClasses: CanonicalClass[] = ['Fighter', 'Paladin', 'Ranger', 'Mage', 'Cleric', 'Druid', 'Thief', 'Bard', 'Ninja', 'Psionicist', 'Anchorite', 'Gypsy', 'Gladiator']
 
 /** Como o CharacterClass.init(from:) do iPad: nome antigo em português vira o atual; desconhecido vira Fighter. */
 export function canonicalClass(value: CharacterClass | string): CanonicalClass {
@@ -103,6 +103,7 @@ export function classGroup(value: CharacterClass | string): ClassGroup {
     case 'Fighter':
     case 'Paladin':
     case 'Ranger':
+    case 'Gladiator':
       return 'Warrior'
     case 'Mage':
       return 'Wizard'
@@ -511,9 +512,13 @@ export function resolveRule(key: RuleKey, ctx: RuleContext): RuleValue | null {
 
 export function xpRequired(level: number, value: CharacterClass | string): number | null {
   const cls = canonicalClass(value)
-  // Gypsy: a Tabela 96 do Domains of Dread é a do ladrão.
+  // Gypsy: a Tabela 96 do Domains of Dread é a do ladrão. Gladiator: a do paladino/ranger (PHB Tabela 14).
   const row =
-    cls === 'Psionicist' ? psionicistXP : cls === 'Anchorite' ? anchoriteXP : cls === 'Gypsy' ? rulesData.experience.thresholds.Thief : rulesData.experience.thresholds[cls]
+    cls === 'Psionicist' ? psionicistXP : cls === 'Anchorite' ? anchoriteXP : cls === 'Gypsy'
+          ? rulesData.experience.thresholds.Thief
+          : cls === 'Gladiator'
+            ? rulesData.experience.thresholds.Paladin
+            : rulesData.experience.thresholds[cls]
   if (level < 1 || level > 20 || !row || row.length < level) return null
   return row[level - 1]
 }
@@ -556,6 +561,8 @@ export function proficiencyRow(value: CharacterClass | string): ProficiencyRow |
 }
 
 export function nonProficiencyPenalty(value: CharacterClass | string): string {
+  // Gladiator (Dark Sun): proficiente em todas as armas, nunca leva a penalidade.
+  if (canonicalClass(value) === 'Gladiator') return '0'
   return proficiencyRow(value)?.penalty ?? '-2'
 }
 

@@ -107,7 +107,7 @@ export const subclassOrder: Record<ClassGroup, string[]> = {
   Priest: ['Cleric', 'Druid', 'Any Priest', 'Specialty Priest', 'Mystic'],
   // 'Ravenloft': kits do Dragon Magazine Annual 1998 (Denizens of Dread), antes fora da lista.
   Wizard: ['Wizard', 'Ravenloft'],
-  // 'Gladiator': kits da classe Gladiator de Dark Sun (Complete Gladiator's Handbook; a classe não existe no app).
+  // 'Gladiator': kits da classe Gladiator de Dark Sun (Complete Gladiator's Handbook).
   Warrior: ['Fighter', 'Paladin', 'Ranger', 'Barbarian', 'Gladiator', 'Ravenloft'],
   // 'Tradesman': classe do Masque of the Red Death (kits escondidos).
   Rogue: ['Thief', 'Bard', 'Ninja', 'Tradesman', 'Ravenloft'],

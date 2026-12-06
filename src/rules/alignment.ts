@@ -38,6 +38,7 @@ const except = (out: AlignmentCode[]) => all.filter((a) => !out.includes(a))
 /** O que cada classe aceita, com o motivo em uma linha (null = qualquer). */
 export const classAlignments: Record<string, { allowed: AlignmentCode[]; rule: string } | null> = {
   Fighter: null,
+  Gladiator: null,
   Mage: null,
   Cleric: null,
   Paladin: { allowed: ['LG'], rule: 'lawful good only' },
