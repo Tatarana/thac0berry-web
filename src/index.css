@@ -3678,7 +3678,7 @@ button.slot-dot:hover {
   opacity: 0.75;
 }
 
-.table-ref {
+.cite-ref {
   display: inline;
   font: inherit;
   color: inherit;
@@ -3690,15 +3690,19 @@ button.slot-dot:hover {
   text-underline-offset: 3px;
 }
 
-.table-ref:hover {
+.cite-ref:hover {
   text-decoration-style: solid;
 }
 
-.rule-table td.rule-mark,
+/* Linha ou coluna marcada. Os seletores precisam ganhar do zebrado das linhas pares
+   e, na janela de leitura, do fundo da primeira coluna fixa. */
 .rule-table th.rule-mark,
-.rule-table tr.rule-mark-row td {
-  background: rgb(214 158 46 / 0.35);
+.rule-table tbody tr:nth-child(n) td.rule-mark,
+.rule-table tbody tr.rule-mark-row:nth-child(n) td,
+.reading-area .rule-table tbody tr.rule-mark-row:nth-child(n) td:first-child {
+  background-image: linear-gradient(rgb(214 158 46 / 0.5), rgb(214 158 46 / 0.5));
   color: #1c140a;
+  font-weight: 700;
 }
 
 .wm-hand {
@@ -6711,7 +6715,11 @@ button.slot-dot:hover {
 /* Orientação de tela não vai para o papel: botões ("?" das regras, remover,
    adicionar) e o "No portrait" do quadro vazio (fica o quadro para desenhar).
    O nome da magia memorizada é um botão com cara de texto: fica. */
-.print-root button:not(.memorized-link),
+.print-root button.cite-ref {
+  text-decoration: none;
+}
+
+.print-root button:not(.memorized-link, .cite-ref),
 .print-root .rec-sketch-frame > .rec-soft {
   display: none;
 }

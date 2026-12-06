@@ -21,6 +21,7 @@ import type { Edit } from './RecordSheet'
 import { DisciplineIcon } from './DisciplineIcon'
 import { PowerDetail, type PsionicPower } from './PowerDetail'
 import { InkNumber, InkPicker, SheetBlock } from './SheetBits'
+import { TableText } from './TableRef'
 
 // Aba Psionics do Psionicist (Complete Psionics Handbook, cap. 1), feita
 // primeiro na web (2026-10-06): PSPs (máximo pela Tabela 5, com ajuste à mão,
@@ -87,7 +88,7 @@ function PowerPicker({
         ))}
       </div>
       <p className={room.left < 0 ? 'rec-soft psi-over' : 'rec-soft'}>
-        {tierLabels[tier]}: {Math.max(0, room.left)} of {room.limit} left at this level (Table 4)
+        {tierLabels[tier]}: {Math.max(0, room.left)} of {room.limit} left at this level (<TableText book="CPsiH">Table 4</TableText>)
       </p>
       <label className="slot-write">
         <span className="rec-cell-label rec-left-label">Search</span>
@@ -230,7 +231,7 @@ function PsionicReport({ c, sessionID, onClose }: { c: PlayerCharacter; sessionI
           </p>
         )}
         <p className="paper-soft report-xp-note">
-          CPsiH Table 3, optional and up to the DM: 10 XP per PSP for a power used to overcome a foe or problem (the rate used here), 15 XP per
+          <TableText>CPsiH Table 3</TableText>, optional and up to the DM: 10 XP per PSP for a power used to overcome a foe or problem (the rate used here), 15 XP per
           PSP to avoid combat, nothing for trivial uses. Defeating a psionic opponent (100 XP per level) and creating psionic items are not
           tracked. Add the XP to the sheet yourself.
         </p>
@@ -372,7 +373,7 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
         )}
       </SheetBlock>
 
-      <SheetBlock title="Psionic Strength Points" trailing="CPsiH Tables 5 & 6">
+      <SheetBlock title="Psionic Strength Points" trailing={<TableText>CPsiH Tables 5 & 6</TableText>}>
         <div className="psi-psp">
           <label className="psi-field">
             <span className="rec-cell-label">Maximum</span>
@@ -388,13 +389,15 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
               <span className="rec-value">{max ?? 0}</span>
             )}
             <span className="rec-soft">
-              {calculated === null
-                ? 'Table 5 covers ability scores 15–18 only: write the maximum by hand.'
-                : p.pspMaxOverride != null
-                  ? `by hand (Table 5 gives ${calculated})`
-                  : bonus > 0
-                    ? `from Table 5, plus ${bonus} from the wild talent`
-                    : 'from Table 5'}
+              <TableText book="CPsiH">
+                {calculated === null
+                  ? 'Table 5 covers ability scores 15–18 only: write the maximum by hand.'
+                  : p.pspMaxOverride != null
+                    ? `by hand (Table 5 gives ${calculated})`
+                    : bonus > 0
+                      ? `from Table 5, plus ${bonus} from the wild talent`
+                      : 'from Table 5'}
+              </TableText>
             </span>
             {edit && calculated !== null && p.pspMaxOverride != null && (
               <button className="paper-link" onClick={() => change((x) => void (x.pspMaxOverride = null))}>
@@ -469,7 +472,7 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
         </SheetBlock>
       )}
 
-      <SheetBlock title="Disciplines" trailing={`${owned.length} of ${limits.disciplines} at level ${level} (Table 4)`}>
+      <SheetBlock title="Disciplines" trailing={<TableText book="CPsiH">{`${owned.length} of ${limits.disciplines} at level ${level} (Table 4)`}</TableText>}>
         <div className="chip-row">
           {(edit ? disciplines : owned).map((d) => (
             <span key={d} className="psi-discipline">
@@ -498,7 +501,7 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
             </span>
           ))}
         </div>
-        {owned.length > limits.disciplines && <p className="paper-soft psi-over">More disciplines than Table 4 allows at this level.</p>}
+        {owned.length > limits.disciplines && <p className="paper-soft psi-over"><TableText book="CPsiH">More disciplines than Table 4 allows at this level.</TableText></p>}
         {edit && untaken.length > 0 && (
           <p className="paper-soft psi-over">
             You know powers from {untaken.join(' and ')}, not among your disciplines. Take {untaken.length > 1 ? 'them' : 'it'} up or remove those powers.
@@ -649,7 +652,7 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
           </section>
         )}
         <p className={`rec-soft${over(counts.sciences, limits.sciences)}${over(counts.devotions, limits.devotions)}`}>
-          {counts.sciences > limits.sciences || counts.devotions > limits.devotions ? 'More powers than Table 4 allows at this level. ' : ''}
+          <TableText book="CPsiH">{counts.sciences > limits.sciences || counts.devotions > limits.devotions ? 'More powers than Table 4 allows at this level. ' : ''}</TableText>
         </p>
         <div className="psi-power-actions">
           {edit && (
@@ -678,7 +681,7 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
               ))}
           {!edit && (p.defenseModes ?? []).length === 0 && <span className="rec-soft">—</span>}
         </div>
-        {!context.untutored && (p.defenseModes ?? []).length > limits.defenseModes && <p className="paper-soft psi-over">More defense modes than Table 4 allows at this level.</p>}
+        {!context.untutored && (p.defenseModes ?? []).length > limits.defenseModes && <p className="paper-soft psi-over"><TableText book="CPsiH">More defense modes than Table 4 allows at this level.</TableText></p>}
       </SheetBlock>
 
       {picking && powers && (

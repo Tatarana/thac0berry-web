@@ -13,6 +13,7 @@ import {
   type InitiativeModifier,
 } from '../rules/combat'
 import { PaperModal } from './DetailBits'
+import { TableText } from './TableRef'
 
 // Teste de moral do Combat Tracker (CT3, docs/controle-de-combate.md): 2d10
 // contra a moral (do livro ou da Tabela 49), com os modificadores da Tabela 50
@@ -95,7 +96,9 @@ export function MoraleWindow({
           </div>
         ) : (
           <div className="paper-filter">
-            <span className="paper-label">No morale rating · pick one (Table 49)</span>
+            <span className="paper-label">
+              <TableText book="DMG">No morale rating · pick one (Table 49)</TableText>
+            </span>
             <div className="chip-row">
               {ratings.map((r) => (
                 <button
@@ -163,7 +166,9 @@ export function MoraleWindow({
 
         {modifiers.length > 0 && (
           <div className="paper-filter">
-            <span className="paper-label">Modifiers (Table 50)</span>
+            <span className="paper-label">
+              <TableText book="DMG">Modifiers (Table 50)</TableText>
+            </span>
             <div className="chip-row">
               {modifiers.map((m) => {
                 const a = auto.find((x) => x.label === m.label)

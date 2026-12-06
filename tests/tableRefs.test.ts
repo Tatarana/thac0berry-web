@@ -61,3 +61,36 @@ test('cada tabela citada existe nos dados e marca a linha do herói', () => {
   assert.equal(marked('CPsiH', '5'), '16')
   assert.equal(marked('DoD', '104'), '4-6')
 })
+
+test('ficha e combate: citação sem o livro, e as linhas que valem para o herói', () => {
+  const parts = (text: string) => splitCitations(text, 'DMG').flatMap((p) => (typeof p === 'string' ? [] : [`${p.book} ${p.tables.join(',')}`]))
+  assert.deepEqual(parts('first morale check gets −2 (Table 50); DMG Tables 49 and 50'), ['DMG 50', 'DMG 49,50'])
+  assert.deepEqual(cited('(CBH, Table 13); CPsiH Tables 5 & 6; PHB Table 27/33'), ['CBH 13', 'CPsiH 5,6', 'PHB 27,33'])
+
+  const source = resolve(process.env.DATA_DIR ?? join(import.meta.dirname, '..', '..', 'thac0berry-data', 'data'))
+  const rules = JSON.parse(readFileSync(join(source, 'rules.json'), 'utf8')) as RuleEntry[]
+  const find = (book: TableBook, n: string) =>
+    tableSources(book, n).flatMap((s) => {
+      if (s.kind === 'wild') return [wildTable(s.table)]
+      const rule = rules.find((r) => r.id === s.ruleID)!
+      return s.kind === 'rule' ? rule.tables.filter(s.match) : parseRuleContent(rule.content, rule.tables).flatMap((b) => (b.kind === 'table' && s.title.test(b.table.title) ? [b.table] : []))
+    })
+  const cites: [TableBook, string[]][] = [['PHB', ['1', '2', '3', '5', '6', '17', '18', '21', '33', '53', '60']], ['DMG', ['34', '46', '49', '50', '57', '58', '59']], ['CPsiH', ['1', '3', '6', '7', '8', '9', '14']], ['CBH', ['13']], ['CNH', ['2', '3']], ['DoD', ['68']]]
+  for (const [book, numbers] of cites) for (const n of numbers) assert.equal(find(book, n).length, 1, `${book} ${n}`)
+
+  const hero = { race: 'Dwarf', characterClass: 'Fighter', level: 5, multiClasses: null, formerClasses: null, abilities: { strength: 18, exceptionalStrength: 60, dexterity: 15, constitution: 16, wisdom: 10, charisma: 8 } } as unknown as TableHero
+  const marked = (book: TableBook, n: string, who: TableHero = hero) => {
+    const table = find(book, n)[0]
+    const m = tableMarks(book, n, table, who)
+    return [m.rows.map((i) => `${table.rows[i][0]} ${table.rows[i][1]}`).join(), m.column === null ? '' : table.headers[m.column]].join('|')
+  }
+  assert.match(marked('PHB', '1'), /^18\/51-75 /)
+  assert.match(marked('PHB', '6'), /^8 /)
+  assert.equal(marked('PHB', '53'), 'Warrior 20|5')
+  assert.equal(marked('PHB', '60'), 'Warriors 5-6|')
+  assert.equal(marked('DMG', '46'), 'Warriors 5-6|')
+  assert.equal(marked('CPsiH', '1'), 'Dwarves 8|')
+  const psi = { ...hero, characterClass: 'Psionicist' } as TableHero
+  assert.equal(marked('CPsiH', '7', psi), '|5')
+  assert.match(marked('CPsiH', '8', psi), /^5-8 /)
+})

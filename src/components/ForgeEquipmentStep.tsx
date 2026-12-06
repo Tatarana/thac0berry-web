@@ -243,7 +243,7 @@ export function ForgeEquipmentStep({
         <div className="eq-col">
           <div className="mm-card">
             <p className="mm-card-label">
-              Your purse · {funds.label} ({funds.source})
+              Your purse · {funds.label} (<TableText>{funds.source}</TableText>)
             </p>
             <div className="eq-purse">
               {(rolling || !market.dice) && (

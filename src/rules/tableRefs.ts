@@ -12,7 +12,7 @@ import { classGroup } from './rules.ts'
 import { wildChoiceText, wildDevotions, wildSciences, type WildRow } from './wildTalent.ts'
 import { watwDevotions, watwDisciplines, watwSciences, watwTitles, type WatwTableID } from './wildTalentWatW.ts'
 
-export type TableBook = 'PHB' | 'CPsiH' | 'DoD' | 'WatW'
+export type TableBook = 'PHB' | 'DMG' | 'CPsiH' | 'CBH' | 'CNH' | 'DoD' | 'WatW'
 
 export interface TableCitation {
   book: TableBook
@@ -20,31 +20,35 @@ export interface TableCitation {
   tables: string[]
 }
 
-export type TextPart = string | (TableCitation & { text: string })
+export type TextPart = string | (TableCitation & { text: string; /** Citada sem o livro ("Table 50"): ele veio da tela. */ bare: boolean })
 
 const roman: WatwTableID[] = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII']
-const citation = /(PHB|CPsiH|CPH|Domains of Dread,|WatW)\s+Tables?\s+(\d+|[IV]+\b)(?:\s*(–|-|and)\s*(\d+|[IV]+\b))?/g
+const citation = /(?:\b(PHB|DMG|CPsiH|CPH|CBH|CNH|WatW|DoD|Domains of Dread)(?:,\s*|\s+))?\bTables?\s+(\d+|[IV]+\b)(?:\s*(–|-|and|&|\/)\s*(\d+|[IV]+\b))?/g
 
-const books: Record<string, TableBook> = { PHB: 'PHB', CPsiH: 'CPsiH', CPH: 'CPsiH', 'Domains of Dread,': 'DoD', WatW: 'WatW' }
+const books: Record<string, TableBook> = { PHB: 'PHB', DMG: 'DMG', CPsiH: 'CPsiH', CPH: 'CPsiH', CBH: 'CBH', CNH: 'CNH', DoD: 'DoD', 'Domains of Dread': 'DoD', WatW: 'WatW' }
 
 function span(book: TableBook, from: string, joiner: string | undefined, to: string | undefined): string[] {
   if (!to) return [from]
-  if (joiner === 'and') return [from, to]
+  if (joiner && !['–', '-'].includes(joiner)) return [from, to]
   const list = book === 'WatW' ? (roman as string[]) : Array.from({ length: 200 }, (_, i) => String(i + 1))
   const [a, b] = [list.indexOf(from), list.indexOf(to)]
   return a >= 0 && b > a ? list.slice(a, b + 1) : [from, to]
 }
 
-/** O texto em pedaços: o comum e as citações de tabela que o app sabe abrir. */
-export function splitCitations(text: string): TextPart[] {
+/**
+ * O texto em pedaços: o comum e as citações de tabela que o app sabe abrir.
+ * `fallback`: o livro das citações que não dizem qual é ("Table 50" no combate é o DMG).
+ */
+export function splitCitations(text: string, fallback?: TableBook): TextPart[] {
   const parts: TextPart[] = []
   let at = 0
   for (const m of text.matchAll(citation)) {
-    const book = books[m[1]]
+    const book = m[1] ? books[m[1]] : fallback
+    if (!book) continue
     const tables = span(book, m[2], m[3], m[4])
     if (!tables.some((n) => hasTable(book, n))) continue
     if (m.index > at) parts.push(text.slice(at, m.index))
-    parts.push({ text: m[0], book, tables })
+    parts.push({ text: m[0], book, tables, bare: !m[1] })
     at = m.index + m[0].length
   }
   if (at < text.length) parts.push(text.slice(at))
@@ -61,18 +65,27 @@ export type TableSource =
 
 const numbered = (ruleID: string, n: string): TableSource => ({ kind: 'rule', ruleID, match: (t) => t.tableNumber === `Table ${n}` })
 const titled = (ruleID: string, title: RegExp): TableSource => ({ kind: 'rule', ruleID, match: (t) => title.test(t.title) })
+const written = (ruleID: string, n: number): TableSource => ({ kind: 'text', ruleID, title: new RegExp(`^Table ${n}[:.]`) })
 const watwRule = 'watw_ch09_appendix_c_revised_wild_talent_tables'
 
 const sources: Record<TableBook, Record<string, TableSource[]>> = {
   PHB: {
+    1: [numbered('phb_ch01_strength', '1')],
+    2: [numbered('phb_ch01_dexterity', '2')],
+    3: [numbered('phb_ch01_constitution', '3')],
+    5: [numbered('phb_ch01_wisdom', '5')],
+    6: [numbered('phb_ch01_charisma', '6')],
+    21: [numbered('phb_ch03_wizard_tables', '21')],
+    33: [numbered('phb_ch03_rogue_tables', '33')],
+    53: [numbered('phb_ch09_calculating_thac0', '53')],
+    60: [numbered('phb_ch09_the_saving_throw', '60')],
     4: [numbered('phb_ch01_intelligence', '4')],
     7: [numbered('phb_ch02_character_race_tables', '7')],
     10: [numbered('phb_ch02_character_race_tables', '10')],
     11: [numbered('phb_ch02_character_race_tables', '11')],
     12: [numbered('phb_ch02_character_race_tables', '12')],
-    // Nos dados as duas se chamam "Table 17"; a do ranger é a 18 do livro.
-    17: [titled('phb_ch03_warrior_tables', /Paladin Spell/)],
-    18: [titled('phb_ch03_warrior_tables', /Ranger Spell/)],
+    17: [numbered('phb_ch03_warrior_tables', '17')],
+    18: [numbered('phb_ch03_warrior_tables', '18')],
     24: [numbered('phb_ch03_priest_tables', '24')],
     26: [numbered('phb_ch03_rogue_tables', '26')],
     27: [numbered('phb_ch03_rogue_tables', '27')],
@@ -82,13 +95,32 @@ const sources: Record<TableBook, Record<string, TableSource[]>> = {
     43: [numbered('phb_ch06_starting_money', '43')],
     46: [numbered('phb_ch06_armor', '46')],
   },
+  DMG: {
+    34: [numbered('dmg_ch08_experience_tables', '34')],
+    46: [numbered('dmg_ch09_the_saving_throw', '46')],
+    49: [numbered('dmg_ch09_morale', '49')],
+    50: [numbered('dmg_ch09_morale', '50')],
+    57: [numbered('dmg_ch11_surprise', '57')],
+    58: [numbered('dmg_ch11_encounter_distance', '58')],
+    59: [numbered('dmg_ch11_encounter_reactions', '59')],
+  },
+  CBH: { 13: [written('cbh_ch03_demihumans_as_bards', 13)] },
+  CNH: { 2: [written('cnh_ch01_the_ninja_class', 2)], 3: [written('cnh_ch01_the_ninja_class', 3)] },
   CPsiH: {
-    4: [{ kind: 'text', ruleID: 'cpsih_ch01_advancement', title: /^Table 4:/ }],
-    5: [{ kind: 'text', ruleID: 'cpsih_ch01_psionic_strength_points', title: /^Table 5:/ }],
+    1: [written('cpsih_ch01_psionicist', 1)],
+    3: [written('cpsih_ch01_advancement', 3)],
+    4: [written('cpsih_ch01_advancement', 4)],
+    5: [written('cpsih_ch01_psionic_strength_points', 5)],
+    6: [written('cpsih_ch01_psionic_strength_points', 6)],
+    7: [written('cpsih_ch01_special_abilities', 7)],
+    8: [written('cpsih_ch01_special_abilities', 8)],
+    9: [written('cpsih_ch01_restrictions', 9)],
+    14: [written('cpsih_ch02_telepathic_combat', 14)],
     12: [{ kind: 'wild', ruleID: 'cpsih_ch01_wild_talents', table: 12 }],
     13: [{ kind: 'wild', ruleID: 'cpsih_ch01_wild_talents', table: 13 }],
   },
   DoD: {
+    68: [numbered('dod_ch00_half_vistani', '68')],
     92: [titled('dod_ch00_anchorite', /^Anchorite Progression$/)],
     104: [numbered('dod_ch00_gypsy', '104')],
   },
@@ -179,15 +211,55 @@ export function tableMarks(book: TableBook, n: string, table: RuleTable, hero: T
   if (roll !== undefined) return byNumber(roll)
   if (!hero) return none
   const level = (cls: 'Paladin' | 'Ranger' | 'Psionicist') => levelOf(hero, cls) ?? hero.level
+  const column = (i: number) => ({ rows: [], column: i > 0 ? i : null })
+  const ofGroup = (group: string) => allClasses(hero).filter((k) => groupNames[classGroup(k.characterClass)].includes(plain(group).toLowerCase().replace(/s$/, '')))
   const key = `${book} ${n}`
   switch (key) {
+    case 'PHB 1': {
+      const { strength, exceptionalStrength: extra } = hero.abilities
+      if (strength !== 18 || !extra) return byNumber(strength)
+      // "18/01-50" ... "18/00": a linha do percentil.
+      return {
+        rows: where((row) => {
+          const range = /^18\/(.+)$/.exec(plain(row[0]))
+          return !!range && cellCovers(range[1], extra)
+        }),
+        column: null,
+      }
+    }
+    case 'PHB 2':
+      return byNumber(hero.abilities.dexterity)
+    case 'PHB 3':
+      return byNumber(hero.abilities.constitution)
     case 'PHB 4':
       return byNumber(hero.abilities.intelligence)
-    case 'PHB 7':
-    case 'PHB 27': {
-      const column = hero.race ? raceIn(table.headers, hero.race) : -1
-      return { rows: [], column: column > 0 ? column : null }
+    case 'PHB 5':
+      return byNumber(hero.abilities.wisdom)
+    case 'PHB 6':
+      return byNumber(hero.abilities.charisma)
+    case 'PHB 21': {
+      const wizard = allClasses(hero).find((k) => classGroup(k.characterClass) === 'Wizard')
+      return wizard ? byNumber(wizard.level) : none
     }
+    case 'PHB 53': {
+      const rows = where((row) => ofGroup(row[0]).length > 0)
+      return { rows, column: allClasses(hero).length === 1 ? column(table.headers.indexOf(String(hero.level))).column : null }
+    }
+    case 'PHB 60':
+    case 'DMG 46':
+      return { rows: where((row) => ofGroup(row[0]).some((k) => cellCovers(row[1], k.level))), column: null }
+    case 'CPsiH 1': {
+      // As linhas estão no plural ("Dwarves", "Half-elves").
+      const row = hero.race ? raceIn(table.rows.map((r) => r[0].replace(/ves$/, 'f').replace(/s$/, '')), hero.race) : -1
+      return { rows: row >= 0 ? [row] : [], column: null }
+    }
+    case 'CPsiH 7':
+      return column(table.headers.indexOf(String(level('Psionicist'))))
+    case 'CPsiH 8':
+      return byNumber(level('Psionicist'))
+    case 'PHB 7':
+    case 'PHB 27':
+      return column(hero.race ? raceIn(table.headers, hero.race) : -1)
     case 'PHB 10':
     case 'PHB 11':
     case 'PHB 12': {

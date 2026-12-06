@@ -16,6 +16,7 @@ import {
 import { charismaReactionAdjustment } from '../rules/rules'
 import { useTable } from './CombatExtras'
 import { PaperModal } from './DetailBits'
+import { TableText } from './TableRef'
 
 // CT6 do Combat Tracker (docs/controle-de-combate.md): distância e reação
 // antes da rodada 1 (DMG cap. 11, Tabelas 58 e 59). A regra está em
@@ -40,7 +41,7 @@ export function DistanceWindow({ encounter, onChange, onClose }: { encounter: En
   }
 
   return createPortal(
-    <PaperModal title="Encounter distance" subtitle="How far apart the groups are when they notice each other (DMG Table 58)" onClose={onClose}>
+    <PaperModal title="Encounter distance" subtitle={<TableText>How far apart the groups are when they notice each other (DMG Table 58)</TableText>} onClose={onClose}>
       {fromSurprise && <p className="paper-soft">From the surprise check: {fromSurprise.label.toLowerCase()}.</p>}
       <div className="chip-row surprise-mods">
         {options.map((o) => (
@@ -124,7 +125,7 @@ export function ReactionWindow({ encounter, onChange, onClose }: { encounter: En
   const speaker = party.find((c) => c.id === speakerID)
 
   return createPortal(
-    <PaperModal title="Encounter reaction" subtitle="When you don’t know how the creatures will react (DMG Table 59)" onClose={onClose}>
+    <PaperModal title="Encounter reaction" subtitle={<TableText>When you don’t know how the creatures will react (DMG Table 59). Charisma adjustment: PHB Table 6; other modifiers: DMG Table 50.</TableText>} onClose={onClose}>
       <div className="chip-row surprise-mods">
         <span className="paper-label">The PCs are:</span>
         {attitudes.map((a, i) => (

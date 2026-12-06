@@ -10,6 +10,7 @@ import { PaperModal } from './DetailBits'
 import { KitApplicableFilter } from './KitApplicableFilter'
 import { KitDetail } from './KitDetail'
 import { RaceDetail } from './RaceDetail'
+import { TableText } from './TableRef'
 
 // Escolher raça (RacePickerSheet do iPad: se a ficha fica fora da Tabela 7,
 // mostra os avisos antes de confirmar; desde as raças em dados, só as jogáveis dos
@@ -100,7 +101,7 @@ export function VistaniTribePicker({
   onClose: () => void
 }) {
   return createPortal(
-    <PaperModal title="Choose a Tribe" subtitle="Table 68: Vistani Ancestry — roll 1d100, or pick one" onClose={onClose}>
+    <PaperModal title="Choose a Tribe" subtitle={<TableText book="DoD">Table 68: Vistani Ancestry — roll 1d100, or pick one</TableText>} onClose={onClose}>
       <div className="chip-row">
         <button
           className="chip chip-on"

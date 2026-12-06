@@ -35,6 +35,9 @@ import {
 } from '../rules/surprise'
 import type { GrimoireTable } from '../rules/tableIndex'
 import { PaperModal } from './DetailBits'
+import { TableText } from './TableRef'
+import { TableHeroContext } from '../lib/tableHero'
+import type { TableHero } from '../rules/tableRefs'
 
 // CT5a do Combat Tracker (docs/controle-de-combate.md): surpresa antes da
 // rodada 1, salvamentos de monstro e o XP do fim do encontro. A regra está em
@@ -141,7 +144,9 @@ export function SurpriseWindow({ encounter, settings, onChange, onClose }: { enc
           </button>
         )}
       </div>
-      <p className="paper-soft">A surprised side does not act in round 1: it stays out of that round’s initiative. Its first morale check gets −2 (Table 50).</p>
+      <p className="paper-soft">
+        <TableText book="DMG">A surprised side does not act in round 1: it stays out of that round’s initiative. Its first morale check gets −2 (Table 50).</TableText>
+      </p>
     </PaperModal>,
     document.body,
   )
@@ -167,58 +172,61 @@ export function SaveWindow({ combatant: c, onChange, onLog, onClose }: { combata
     onLog(`${c.name} saves vs ${categories[i]}: ${r}${modifier !== 0 ? ` ${signed(modifier)}` : ''} vs ${saves[i]} — ${passes ? 'saved' : 'failed'}`)
   }
 
+  const asWarrior = { race: '', characterClass: 'Fighter', level, multiClasses: null, formerClasses: null, abilities: {} } as unknown as TableHero
   return createPortal(
-    <PaperModal title={`Saving throw: ${c.name}`} subtitle="Monsters save as warriors of a level equal to their Hit Dice (DMG Table 46)" onClose={onClose}>
-      <div className="save-head">
-        <label>
-          <span className="paper-label">Level</span>
-          <input className="ink-input ink-number" inputMode="numeric" aria-label="Save level" value={level} onChange={(event) => /^\d*$/.test(event.target.value) && setLevel(Number(event.target.value || 0))} />
-        </label>
-        <span className="paper-soft">{c.hitDice ? `HD ${c.hitDice}` : 'no Hit Dice: set the level'}</span>
-        <label>
-          <span className="paper-label">Modifier</span>
-          <input
-            className="ink-input ink-number"
-            inputMode="numeric"
-            aria-label="Save modifier"
-            value={modifier === 0 ? '' : String(modifier)}
-            placeholder="0"
-            onChange={(event) => /^[+-]?\d*$/.test(event.target.value) && setModifier(Number(event.target.value.replace('+', '')) || 0)}
-          />
-        </label>
-      </div>
-      {!saves ? (
-        <p className="paper-soft">Loading the table…</p>
-      ) : (
-        <ul className="save-list">
-          {categories.map((name, i) => (
-            <li key={name}>
-              <span className="save-name">{name}</span>
-              <span className="save-target">{saves[i]}</span>
-              <button className="chip" onClick={() => roll(i)} aria-label={`Roll ${name}`}>
-                Roll
-              </button>
-              {result?.category === i && (
-                <span className={result.passes ? 'save-pass' : 'save-fail'} role="status">
-                  {result.roll}
-                  {modifier !== 0 ? ` ${signed(modifier)}` : ''} → {result.passes ? 'saved' : 'failed'}
-                  {!result.passes && (
-                    <button
-                      className="cg-link"
-                      title="Add as a condition"
-                      onClick={() => onChange({ ...c, conditions: [...c.conditions, { id: crypto.randomUUID().toUpperCase(), name: `Failed save: ${name.split(/[ ,]/)[0]}`, rounds: null }] })}
-                    >
-                      + condition
-                    </button>
-                  )}
-                </span>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-      <p className="paper-soft">A d20 roll plus the modifier equal to or above the number saves.</p>
-    </PaperModal>,
+    <TableHeroContext value={asWarrior}>
+      <PaperModal title={`Saving throw: ${c.name}`} subtitle={<TableText>Monsters save as warriors of a level equal to their Hit Dice (DMG Table 46)</TableText>} onClose={onClose}>
+        <div className="save-head">
+          <label>
+            <span className="paper-label">Level</span>
+            <input className="ink-input ink-number" inputMode="numeric" aria-label="Save level" value={level} onChange={(event) => /^\d*$/.test(event.target.value) && setLevel(Number(event.target.value || 0))} />
+          </label>
+          <span className="paper-soft">{c.hitDice ? `HD ${c.hitDice}` : 'no Hit Dice: set the level'}</span>
+          <label>
+            <span className="paper-label">Modifier</span>
+            <input
+              className="ink-input ink-number"
+              inputMode="numeric"
+              aria-label="Save modifier"
+              value={modifier === 0 ? '' : String(modifier)}
+              placeholder="0"
+              onChange={(event) => /^[+-]?\d*$/.test(event.target.value) && setModifier(Number(event.target.value.replace('+', '')) || 0)}
+            />
+          </label>
+        </div>
+        {!saves ? (
+          <p className="paper-soft">Loading the table…</p>
+        ) : (
+          <ul className="save-list">
+            {categories.map((name, i) => (
+              <li key={name}>
+                <span className="save-name">{name}</span>
+                <span className="save-target">{saves[i]}</span>
+                <button className="chip" onClick={() => roll(i)} aria-label={`Roll ${name}`}>
+                  Roll
+                </button>
+                {result?.category === i && (
+                  <span className={result.passes ? 'save-pass' : 'save-fail'} role="status">
+                    {result.roll}
+                    {modifier !== 0 ? ` ${signed(modifier)}` : ''} → {result.passes ? 'saved' : 'failed'}
+                    {!result.passes && (
+                      <button
+                        className="cg-link"
+                        title="Add as a condition"
+                        onClick={() => onChange({ ...c, conditions: [...c.conditions, { id: crypto.randomUUID().toUpperCase(), name: `Failed save: ${name.split(/[ ,]/)[0]}`, rounds: null }] })}
+                      >
+                        + condition
+                      </button>
+                    )}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="paper-soft">A d20 roll plus the modifier equal to or above the number saves.</p>
+      </PaperModal>
+    </TableHeroContext>,
     document.body,
   )
 }

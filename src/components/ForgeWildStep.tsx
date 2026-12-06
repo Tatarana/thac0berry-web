@@ -240,7 +240,7 @@ export function ForgeWildStep({
                   (() => {
                     const table = task?.kind === 'roll' ? task.table : session.tables === 'watw' ? ('I' as const) : (12 as const)
                     return (
-                      <TableRef book={typeof table === 'string' ? 'WatW' : 'CPsiH'} tables={[String(table)]} title={wildTableName(table)} className="table-ref wm-table">
+                      <TableRef book={typeof table === 'string' ? 'WatW' : 'CPsiH'} tables={[String(table)]} title={wildTableName(table)} className="cite-ref wm-table">
                         {wildTableName(table)} — see the table
                       </TableRef>
                     )

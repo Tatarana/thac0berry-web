@@ -16,6 +16,7 @@ import { RecordSheet } from './RecordSheet'
 import { PageBeads } from './SheetBits'
 import { SpellSheetPage } from './SpellSheetPage'
 import { WizardSpellbook } from './WizardSpellbook'
+import { TableHeroContext } from '../lib/tableHero'
 
 type Part = 'record' | 'companions' | 'spells' | 'psionics' | 'spellbook'
 
@@ -50,51 +51,53 @@ export function SharedFullSheet({
   const hidden = [!showEquipment && page === 2 && 'Equipment and money', !showStory && page === 3 && 'Background and personality'].filter(Boolean)[0]
 
   return (
-    <div className="paper-sheet sh-paper">
-      <nav className="sh-parts" aria-label="Parts of the sheet">
-        {parts.map(([id, label]) => (
-          <button key={id} type="button" className={part === id ? 'sh-part sh-part-on' : 'sh-part'} aria-pressed={part === id} onClick={() => setPart(id)}>
-            {label}
+    <TableHeroContext value={c}>
+      <div className="paper-sheet sh-paper">
+        <nav className="sh-parts" aria-label="Parts of the sheet">
+          {parts.map(([id, label]) => (
+            <button key={id} type="button" className={part === id ? 'sh-part sh-part-on' : 'sh-part'} aria-pressed={part === id} onClick={() => setPart(id)}>
+              {label}
+            </button>
+          ))}
+          <button type="button" className="sh-part sh-print" aria-haspopup="dialog" disabled={printChoice !== null} onClick={() => setPrintDialogOpen(true)}>
+            Print / PDF
           </button>
-        ))}
-        <button type="button" className="sh-part sh-print" aria-haspopup="dialog" disabled={printChoice !== null} onClick={() => setPrintDialogOpen(true)}>
-          Print / PDF
-        </button>
-      </nav>
+        </nav>
 
-      {part === 'record' && (
-        <>
-          <PageBeads titles={pages.map((p) => p.label)} current={page} onSelect={setPage} />
-          {hidden && <p className="paper-soft">{hidden} are not shared on this link.</p>}
-          {page === 1 && <RecordSheet character={c} campaignName={null} campaignSettings={null} />}
-          {page === 2 && <RecordPageTwo character={c} />}
-          {page === 3 && <RecordPageThree character={c} portraitURL={portraitURL} />}
-          {page === 4 && <RecordPageFour character={c} />}
-        </>
-      )}
-      {part === 'companions' && <Companions c={c} />}
-      {part === 'spells' && sheet && <SpellSheetPage sheet={sheet} characterName={c.name} classes={allClasses(c)} character={c} />}
-      {part === 'psionics' && <PsionicsPanel c={c} campaignID={null} />}
-      {part === 'spellbook' && <WizardSpellbook c={c} />}
+        {part === 'record' && (
+          <>
+            <PageBeads titles={pages.map((p) => p.label)} current={page} onSelect={setPage} />
+            {hidden && <p className="paper-soft">{hidden} are not shared on this link.</p>}
+            {page === 1 && <RecordSheet character={c} campaignName={null} campaignSettings={null} />}
+            {page === 2 && <RecordPageTwo character={c} />}
+            {page === 3 && <RecordPageThree character={c} portraitURL={portraitURL} />}
+            {page === 4 && <RecordPageFour character={c} />}
+          </>
+        )}
+        {part === 'companions' && <Companions c={c} />}
+        {part === 'spells' && sheet && <SpellSheetPage sheet={sheet} characterName={c.name} classes={allClasses(c)} character={c} />}
+        {part === 'psionics' && <PsionicsPanel c={c} campaignID={null} />}
+        {part === 'spellbook' && <WizardSpellbook c={c} />}
 
-      {printDialogOpen && (
-        <PrintDialog
-          sheets={sheet ? [sheet] : []}
-          openSheetID={sheet?.id ?? null}
-          hasCompanions={separateCompanions(c)}
-          hasPsionics={hasClass(c, 'Psionicist')}
-          hasSpellbook={isArcaneCasterAny(c)}
-          spellbookLabel={bookLabel}
-          onPrint={(choice) => {
-            setPrintDialogOpen(false)
-            setPrintChoice(choice)
-          }}
-          onClose={() => setPrintDialogOpen(false)}
-        />
-      )}
-      {printChoice && (
-        <PrintSheet character={c} campaignName={null} campaignSettings={null} portraitURL={portraitURL} pageCount={pages.length} choice={printChoice} onDone={() => setPrintChoice(null)} />
-      )}
-    </div>
+        {printDialogOpen && (
+          <PrintDialog
+            sheets={sheet ? [sheet] : []}
+            openSheetID={sheet?.id ?? null}
+            hasCompanions={separateCompanions(c)}
+            hasPsionics={hasClass(c, 'Psionicist')}
+            hasSpellbook={isArcaneCasterAny(c)}
+            spellbookLabel={bookLabel}
+            onPrint={(choice) => {
+              setPrintDialogOpen(false)
+              setPrintChoice(choice)
+            }}
+            onClose={() => setPrintDialogOpen(false)}
+          />
+        )}
+        {printChoice && (
+          <PrintSheet character={c} campaignName={null} campaignSettings={null} portraitURL={portraitURL} pageCount={pages.length} choice={printChoice} onDone={() => setPrintChoice(null)} />
+        )}
+      </div>
+    </TableHeroContext>
   )
 }

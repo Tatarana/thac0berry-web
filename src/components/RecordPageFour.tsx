@@ -14,6 +14,7 @@ import {
 import { canonicalClass, proficiencyTableGroup, rulesData, thievingBaseScore, thievingSkillsFor, type CanonicalClass } from '../rules/rules'
 import { RuleLink } from './RuleLink'
 import type { PlayerCharacter } from '../types/library'
+import { TableText } from './TableRef'
 
 // Página 4 da ficha: tabelas de referência da classe (ClericReferencePage,
 // WizardReferencePage, WarriorReferencePage e RogueReferencePage do iPad).
@@ -43,7 +44,9 @@ function RefTable({ title, ruleID, children, footnotes }: { title: string; ruleI
       {footnotes && footnotes.length > 0 && (
         <div className="ref-notes">
           {footnotes.map((line) => (
-            <p key={line} className="rec-soft">{line}</p>
+            <p key={line} className="rec-soft">
+              <TableText book="PHB">{line}</TableText>
+            </p>
           ))}
         </div>
       )}
@@ -301,9 +304,9 @@ function RogueTablesPage({ cls, level, multiClass }: { cls: CanonicalClass; leve
   const baseNotes =
     cls === 'Ninja'
       ? [
-          "Base scores are the Ninja's own (Table 2, Complete Ninja's Handbook) — different from the Thief's Table 26, not a variant of it.",
+          "Base scores are the Ninja's own (CNH Table 2) — different from the Thief's Table 26, not a variant of it.",
           "Race adjustment only for Dwarf/Halfling (the only demihumans allowed as ninja) — same numbers as the Thief's Table 27.",
-          "Dexterity adjustment reuses the Thief's Table 28 — the Ninja's own Table 3 explicitly reproduces it.",
+          "Dexterity adjustment reuses the Thief's Table 28 — the Ninja's own CNH Table 3 explicitly reproduces it.",
         ]
       : cls === 'Bard'
         ? ["Table 33 gives one flat base per ability, not a per-race table — apply the Thief's race/Dexterity adjustments (Table 27/28) on top, per the Bard description."]
