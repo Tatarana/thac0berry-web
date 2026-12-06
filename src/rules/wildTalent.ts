@@ -305,6 +305,10 @@ export interface WildSession {
   /** O d100 do teste (1–100); null = ainda não tentou. */
   attempt: number | null
   events: WildEvent[]
+  /** Untutored One: o jogador marca o que saiu nos dados da mesa, sem rolar aqui. */
+  byHand?: boolean
+  /** byHand: o jogador disse que é só isso. */
+  sealed?: boolean
 }
 
 export const newWildSession = (edition: PsionicEdition = 'original'): WildSession => ({ edition, surgeon: false, attempt: null, events: [] })
@@ -316,7 +320,7 @@ export interface WildProgress {
   /** O preço de um 97+. */
   risk: string | null
   tasks: WildTask[]
-  log: { roll: number | null; text: string }[]
+  log: { roll: number | null; text: string; table?: 12 | 13 | WatwTableID }[]
   powers: string[]
   /** Os que vieram só como pré-requisito. */
   added: string[]
@@ -347,6 +351,7 @@ export function wildProgress(
     if (!result.success) return { ...none, stage: 'failed', adjusted, risk: result.risk }
   }
   const watw = session.tables === 'watw'
+  const byHand = !!session.byHand
   let tasks: WildTask[] = [watw ? { kind: 'roll', table: 'I' } : { kind: 'roll', table: 12 }]
   /** Talentos rolados ou escolhidos (sem os pré-requisitos): o Will and the Way para em três. */
   let talents = 0
@@ -382,25 +387,30 @@ export function wildProgress(
     if (untutored && chosen.has(powerKey(title))) return ' (already chosen: enhanced)'
     return repeated ? ' (already known)' : ''
   }
-  for (const event of session.events) {
+  if (byHand) {
+    for (const event of session.events) if ('pick' in event) log.push({ roll: null, text: `chose ${event.pick}${talent(event.pick)}` })
+    const full = powers.length + enhanced.length >= untutoredLimit
+    tasks = session.sealed || full ? [] : [{ kind: 'choose', tiers: ['Science', 'Devotion'] }]
+  }
+  for (const event of byHand ? [] : session.events) {
     const [task, ...rest] = tasks
     if ('roll' in event && task?.kind === 'roll') {
       if (!isWatwRoll(task)) {
         const result = wildRoll(task.table, event.roll)
         tasks = [...result.tasks, ...rest]
         if (result.power) {
-          log.push({ roll: event.roll, text: `${result.power}${talent(result.power)}` })
+          log.push({ roll: event.roll, table: task.table, text: `${result.power}${talent(result.power)}` })
         } else {
-          log.push({ roll: event.roll, text: result.tasks.map((t) => (t.kind === 'roll' ? `roll on Table ${t.table}` : 'your choice')).join(', ') })
+          log.push({ roll: event.roll, table: task.table, text: result.tasks.map((t) => (t.kind === 'roll' ? `roll on Table ${t.table}` : 'your choice')).join(', ') })
         }
       } else {
         const result = watwRoll(task, event.roll)
         if (result.ignored) {
-          log.push({ roll: event.roll, text: `does not count here: roll again` })
+          log.push({ roll: event.roll, table: task.table, text: `does not count here: roll again` })
           continue
         }
         tasks = [...result.tasks, ...rest]
-        log.push({ roll: event.roll, text: result.power ? `${result.power}${talent(result.power)}` : watwNote(result.tasks) })
+        log.push({ roll: event.roll, table: task.table, text: result.power ? `${result.power}${talent(result.power)}` : watwNote(result.tasks) })
       }
     } else if ('pick' in event && task?.kind === 'choose') {
       tasks = rest
@@ -422,6 +432,25 @@ export function wildChoices<T extends WildPower & { sources: { book: string }[] 
   return pool
     .filter((p) => !have.has(powerKey(p.title)))
     .sort((a, b) => a.discipline.localeCompare(b.discipline) || a.title.localeCompare(b.title))
+}
+
+/**
+ * Marcar na mão (Untutored One): as ciências e devoções das tabelas em uso, até
+ * as que ele já escolheu (repetir aprimora). `slots` = quantos dos três o talento
+ * ocuparia com os pré-requisitos.
+ */
+export function handChoices<T extends WildPower & { sources: { book: string }[] }>(all: T[], tables: WildTables, chosen: string[], progress: Pick<WildProgress, 'powers' | 'enhanced'>) {
+  const taken = new Set([...progress.powers, ...progress.enhanced].map(powerKey))
+  const books = tables === 'watw' ? ['CPH', 'WatW'] : ['CPH']
+  const mine = new Set(chosen.map(powerKey))
+  return all
+    .filter((p) => books.includes(psionicBook(p.sources) ?? '') && (p.powerTier === 'Science' || p.powerTier === 'Devotion') && !taken.has(powerKey(p.title)))
+    .map((power) => ({
+      power,
+      yours: mine.has(powerKey(power.title)),
+      slots: withPrerequisites([power.title], all, [...chosen, ...progress.powers]).powers.length,
+    }))
+    .sort((a, b) => a.power.discipline.localeCompare(b.power.discipline) || a.power.title.localeCompare(b.power.title))
 }
 
 export const wildChoiceText = (task: WildChoice | WatwTask) => {

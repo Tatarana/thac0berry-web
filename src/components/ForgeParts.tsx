@@ -8,6 +8,7 @@ import { BookCode } from './BookCode'
 import { ReadingScaleButton } from './ReadingScaleControl'
 import { RuleDetail } from './RuleDetail'
 import { SiteImageEdit } from './SiteImageEdit'
+import { TableText } from './TableRef'
 
 // Peças repetidas em todas as etapas do The Forge (protótipo: Trail.dc.html /
 // Footer.dc.html). Regra de design 4 do docs/criacao-de-personagem.md: uma
@@ -246,7 +247,7 @@ export function ForgeHelpNote({ ruleID, children }: { ruleID?: string; children:
 
   return (
     <div className="forge-help-note">
-      {children}
+      <TableText>{children}</TableText>
       {entry && (
         <>
           {' '}

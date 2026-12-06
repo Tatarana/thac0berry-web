@@ -46,7 +46,7 @@ export function ForgePsionicStep({
       <p className="forge-sub">Your mind is a map. Choose your primary discipline, then the sciences and devotions you have mastered — each new power grows out of the ones before it.</p>
       {help && (
         <ForgeHelpNote ruleID="cpsih_ch01_advancement">
-          Your level gives how many disciplines, sciences, devotions and defense modes you hold (CPH Table 4). Your first discipline is your primary:
+          Your level gives how many disciplines, sciences, devotions and defense modes you hold (CPsiH Table 4). Your first discipline is your primary:
           no other may ever hold as many sciences — or devotions — as it does. In every discipline you need twice as many devotions as sciences. Some
           powers need another power (or a level) first.
         </ForgeHelpNote>

@@ -23,6 +23,7 @@ import { matchRace } from '../rules/raceKit'
 import { canonicalClass, classGroup } from '../rules/rules'
 import type { PlayerCharacter } from '../types/library'
 import { ForgeEmbers, ForgeFooter, ForgeHelpButton, ForgeHelpNote, ForgeImage } from './ForgeParts'
+import { TableText } from './TableRef'
 
 // Última etapa do The Forge, "Tell Your Tale" (protótipo "Last step ·
 // Description" no canvas): o espelho com o retrato e os selos de idade, altura
@@ -267,11 +268,13 @@ export function ForgeDescriptionStep({
               })}
             </div>
             <p className={stage ? 'ds-age-note ds-age-warn' : 'ds-age-note'}>
-              {!thresholds
-                ? 'Modrons do not age.'
-                : stage
-                  ? `At ${age} a ${(draft.race || 'human').toLowerCase()} is ${stage} — age starts to change the ability scores (PHB Table 12).`
-                  : `Middle age comes at ${thresholds[0]}, old age at ${thresholds[1]} (PHB Table 12).`}
+              <TableText>
+                {!thresholds
+                  ? 'Modrons do not age.'
+                  : stage
+                    ? `At ${age} a ${(draft.race || 'human').toLowerCase()} is ${stage} — age starts to change the ability scores (PHB Table 12).`
+                    : `Middle age comes at ${thresholds[0]}, old age at ${thresholds[1]} (PHB Table 12).`}
+              </TableText>
             </p>
           </div>
 

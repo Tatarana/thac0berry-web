@@ -10,6 +10,8 @@ import { canonicalClass } from '../rules/rules'
 import {
   clearEnhanced,
   findWildPower,
+  handChoices,
+  untutoredLimit,
   markEnhanced,
   wildFinished,
   newWildSession,
@@ -30,6 +32,7 @@ import { EditionChips, WildTablesChips } from './EditionChips'
 import { ForgeDice } from './ForgeDice'
 import { ForgeEmbers, ForgeFooter, ForgeHelpButton, ForgeHelpNote, ForgeImage } from './ForgeParts'
 import { PowerDetail, type PsionicPower } from './PowerDetail'
+import { TableRef } from './TableRef'
 
 // Etapa opcional "The Latent Mind" do The Forge (Wild Talent, 2026-12-04), para
 // quem não é Psionicist: o herói no centro de uma aura, o d100 na mesa e, se a
@@ -69,6 +72,7 @@ export function ForgeWildStep({
   const [pending, setPending] = useState<Pending | null>(null)
   const [dice, setDice] = useState<number | null>(null)
   const [rollKey, setRollKey] = useState(0)
+  const [search, setSearch] = useState('')
 
   useEffect(() => {
     void loadData<PsionicPower[]>('psionic-powers.json').then(setPowers)
@@ -82,9 +86,10 @@ export function ForgeWildStep({
   const { chance, parts } = wildChance(draft)
   const progress = wildProgress({ ...session, edition }, { chance, automatic, all: powers ?? [], untutored: untutored ? { chosen } : undefined })
   // Dark Sun não pede teste, mas a etapa continua opcional até o primeiro dado.
-  const stage = automatic && session.events.length === 0 ? 'chance' : progress.stage
+  const byHand = untutored && !!session.byHand
+  const stage = automatic && session.events.length === 0 && !byHand ? 'chance' : progress.stage
   const task = stage === 'powers' ? progress.tasks[0] : undefined
-  const started = session.attempt !== null || session.events.length > 0
+  const started = session.attempt !== null || session.events.length > 0 || byHand
   const finished = stage === 'powers' && wildFinished(progress)
   // Do kit não se passa sem rolar.
   const unfinished = !!pending || (stage === 'powers' && !finished && started) || (untutored && !finished)
@@ -126,7 +131,9 @@ export function ForgeWildStep({
   const call = parseRoll(typed)
 
   const mood = progress.risk && stage === 'failed' ? 'backlash' : stage === 'failed' ? 'silent' : stage === 'powers' ? 'awake' : 'dormant'
-  const choices = task && powers ? wildChoices(task, powers, [...chosen, ...progress.powers]) : []
+  const hand = byHand && task && powers ? handChoices(powers, session.tables ?? 'cpsih', chosen, progress) : []
+  const choices = byHand ? hand.map((h) => h.power).filter((p) => p.title.toLowerCase().includes(search.trim().toLowerCase())) : task && powers ? wildChoices(task, powers, [...chosen, ...progress.powers]) : []
+  const free = untutoredLimit - progress.powers.length
   const disciplines = [...new Set(choices.map((p) => p.discipline))]
   const portrait = heroImages(matchRace(draft.race), canonicalClass(draft.characterClass), genderOf(draft.sex))
   const nav = { onBack, onNext, nextLabel, ready: !unfinished }
@@ -142,7 +149,9 @@ export function ForgeWildStep({
           ? 'The mind is awake.'
           : 'Nothing new stirs.'
         : stage === 'powers'
-          ? task?.kind === 'choose'
+          ? byHand
+            ? 'Mark what your dice gave you.'
+            : task?.kind === 'choose'
             ? wildChoiceText(task)
             : 'Something stirs. Discover what.'
           : untutored
@@ -171,7 +180,7 @@ export function ForgeWildStep({
       {help && (
         <ForgeHelpNote ruleID="cpsih_ch01_wild_talents">
           One roll of d100 against your chance: 1%, plus bonuses for Wisdom, Constitution, Intelligence and level, halved for spellcasters and nonhumans. A 97 or higher goes terribly wrong.
-          A wild talent rolls on Table 12 (and perhaps 13) — or, with The Will and the Way, on Table I for the discipline and then on its table, at most three talents. It gets any prerequisite powers free, and has a small pool of PSPs of its own that grows {wildPSPPerLevel} per level. In a Dark Sun campaign no chance roll is needed.
+          A wild talent rolls on CPsiH Table 12 (and perhaps CPsiH Table 13) — or, with The Will and the Way, on WatW Table I for the discipline and then on its table, at most three talents. It gets any prerequisite powers free, and has a small pool of PSPs of its own that grows {wildPSPPerLevel} per level. In a Dark Sun campaign no chance roll is needed.
         </ForgeHelpNote>
       )}
 
@@ -227,7 +236,15 @@ export function ForgeWildStep({
 
             {rolling && (
               <div className="wm-cast">
-                {task?.kind === 'roll' && <span className="wm-table">{wildTableName(task.table)}</span>}
+                {(task?.kind === 'roll' || (stage === 'chance' && automatic)) &&
+                  (() => {
+                    const table = task?.kind === 'roll' ? task.table : session.tables === 'watw' ? ('I' as const) : (12 as const)
+                    return (
+                      <TableRef book={typeof table === 'string' ? 'WatW' : 'CPsiH'} tables={[String(table)]} title={wildTableName(table)} className="table-ref wm-table">
+                        {wildTableName(table)} — see the table
+                      </TableRef>
+                    )
+                  })()}
                 <button type="button" className="wm-reach" disabled={!!pending} onClick={() => throwDice(d100(), rolling)}>
                   {stage === 'chance' ? (automatic ? 'Wake the mind' : 'Reach inward') : 'Roll the d100'}
                 </button>
@@ -247,30 +264,52 @@ export function ForgeWildStep({
                     A psychic surgeon guides me (−2)
                   </button>
                 )}
+                {untutored && session.events.length === 0 && (
+                  <button type="button" className="mm-chip" disabled={!!pending} onClick={() => onSession({ ...session, byHand: true, sealed: false, events: [] })}>
+                    Rolled at the table? Pick by hand
+                  </button>
+                )}
               </div>
             )}
 
             {task?.kind === 'choose' && !pending && (
               <div className="wm-choose">
+                {byHand && (
+                  <div className="wm-hand">
+                    <input className="wm-hand-search" aria-label="Search a power" placeholder="search a power…" value={search} onChange={(e) => setSearch(e.target.value)} />
+                    <span>
+                      {free} of {untutoredLimit} free
+                    </span>
+                    <button type="button" className="mm-chip" disabled={session.events.length === 0} onClick={() => onSession({ ...session, sealed: true })}>
+                      Done: that is all
+                    </button>
+                  </div>
+                )}
                 {disciplines.map((d) => (
                   <div key={d}>
                     <p className="mm-card-label">{d}</p>
                     <div className="wm-motes">
                       {choices
                         .filter((p) => p.discipline === d)
-                        .map((p) => (
+                        .map((p) => {
+                          const mine = hand.find((h) => h.power.id === p.id)
+                          const tooBig = !!mine && mine.slots > free
+                          return (
                           <span key={p.id} className="wm-mote">
-                            <button type="button" className="wm-mote-main" onClick={() => onSession({ ...session, events: [...session.events, { pick: p.title }] })}>
+                            <button type="button" className="wm-mote-main" disabled={tooBig} onClick={() => onSession({ ...session, events: [...session.events, { pick: p.title }] })}>
                               <b>{p.title}</b>
                               <span>
                                 {p.powerTier} · {initialPSP(p, edition)} PSP
+                                {mine?.yours && ' · yours: becomes enhanced'}
+                                {mine && !mine.yours && mine.slots > 1 && ` · takes ${mine.slots} with prerequisites`}
                               </span>
                             </button>
                             <button type="button" className="wm-mote-read" aria-label={`Read ${p.title}`} onClick={() => setReading(p)}>
                               ?
                             </button>
                           </span>
-                        ))}
+                          )
+                        })}
                     </div>
                   </div>
                 ))}
@@ -363,7 +402,15 @@ export function ForgeWildStep({
               <p className="mm-card-label">What the dice said</p>
               <ul className="sp-rules">
                 {progress.log.map((line, i) => (
-                  <li key={i}>{line.roll === null ? line.text : `${rollText(line.roll)} → ${line.text}`}</li>
+                  <li key={i}>
+                    {line.roll === null || line.table === undefined ? (
+                      line.text
+                    ) : (
+                      <TableRef book={typeof line.table === 'string' ? 'WatW' : 'CPsiH'} tables={[String(line.table)]} roll={line.roll} title={wildTableName(line.table)}>
+                        {rollText(line.roll)} → {line.text}
+                      </TableRef>
+                    )}
+                  </li>
                 ))}
               </ul>
             </div>
@@ -373,7 +420,7 @@ export function ForgeWildStep({
             <p className="mm-card-label">Laws of the spark</p>
             <ul className="sp-rules">
               {(untutored
-                ? ['Outside your usual limits, in any discipline.', 'At most three new powers; the rest is lost.', 'A power you already chose becomes enhanced instead.', 'Its PSPs go straight into your psionic pool.']
+                ? ['Outside your usual limits, in any discipline.', 'One wild talent roll. Lucky rolls grant more, never more than three powers.', 'Rolled with real dice? Call your roll, or pick the powers by hand.', 'A power you already chose becomes enhanced instead.', 'Its PSPs go straight into your psionic pool.']
                 : automatic
                 ? ['Dark Sun: every character who is not a psionicist is a wild talent.', 'Prerequisite powers come free.', 'You may still walk on and settle it later on the sheet.']
                 : ['One attempt now; the sheet allows another only when the rules do.', 'A 97 or higher has dire consequences.', 'Walking on without trying costs nothing.']

@@ -3678,6 +3678,52 @@ button.slot-dot:hover {
   opacity: 0.75;
 }
 
+.table-ref {
+  display: inline;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+.table-ref:hover {
+  text-decoration-style: solid;
+}
+
+.rule-table td.rule-mark,
+.rule-table th.rule-mark,
+.rule-table tr.rule-mark-row td {
+  background: rgb(214 158 46 / 0.35);
+  color: #1c140a;
+}
+
+.wm-hand {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 10px;
+}
+
+.wm-hand-search {
+  font: inherit;
+  color: inherit;
+  background: rgb(0 0 0 / 0.35);
+  border: 1px solid rgb(255 255 255 / 0.2);
+  border-radius: 999px;
+  padding: 8px 14px;
+}
+
+.wm-mote-main:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
 .rec-weapons .rec-pair .ink-input {
   width: calc(50% - 6px);
   padding: 1px 0;

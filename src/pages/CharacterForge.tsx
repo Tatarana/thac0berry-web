@@ -32,6 +32,7 @@ import { applyAutomatic, applyClassTables, markConsequencesReviewed, pendingCons
 import type { Lean } from '../rules/alignment'
 import { emptyMarket, type MarketState } from '../rules/market'
 import { hasClass, rogueClass } from '../rules/multiclass'
+import { TableHeroContext } from '../lib/tableHero'
 import { isUntutored } from '../rules/psionics'
 import { defaultForgeSettings } from '../rules/campaignFilter'
 import { needsExceptionalRoll, rollExceptionalStrength } from '../rules/exceptionalStrength'
@@ -264,139 +265,141 @@ export function CharacterForge() {
   }
 
   return (
-    <div className={extra || step === 10 ? 'page page-wide' : 'page'} style={readingStyle(readingIndex)}>
-      <PageHeader title="The Forge" backTo="/characters" />
-      <ForgeTrail stepTitles={stepTitles} current={step} onSelect={setStep} />
-      {gate && (
-        <ForgeGate
-          images={portrait ? [portrait.url] : heroImages(matchRace(draft.race), canonicalClass(draft.characterClass), genderOf(draft.sex))}
-          name={draft.name}
-          onSignIn={() => void signIn()}
-          onBack={() => setGate(false)}
-        />
-      )}
-      {error && (
-        <div className="result-line">
-          <span className="result-fail">✖</span>
-          <span>Could not create the character: {error}</span>
-        </div>
-      )}
-      {step > 1 && <ForgeSettingsReminder settings={settings} onChange={() => setStep(1)} />}
-      {step === 1 && <ForgeSettingStep settings={settings} onChange={setSettings} onNext={() => setStep(2)} />}
-      {step === 2 && <ForgeAbilitiesStep draft={draft} mutate={mutate} onNext={() => setStep(3)} onBack={() => setStep(1)} />}
-      {step === 3 && <ForgeIdentityStep draft={draft} mutate={mutate} onNext={() => setStep(4)} onBack={() => setStep(2)} />}
-      {step === 4 && <ForgeRaceStep draft={draft} mutate={mutate} settings={settings} onNext={() => setStep(5)} onBack={() => setStep(3)} />}
-      {step === 5 && (
-        <ForgeAlignmentStep
-          draft={draft}
-          mutate={mutate}
-          settings={settings}
-          answers={alignmentAnswers}
-          onAnswers={setAlignmentAnswers}
-          onNext={() => setStep(6)}
-          onBack={() => setStep(4)}
-        />
-      )}
-      {step === 6 && (
-        <ForgeClassStep
-          draft={draft}
-          mutate={mutate}
-          settings={settings}
-          chosen={classChosen}
-          onChoose={() => setClassChosen(true)}
-          onNext={() => setStep(7)}
-          onBack={() => setStep(5)}
-        />
-      )}
-      {step === 7 && <ForgeStartStep draft={draft} mutate={mutate} onBack={() => setStep(6)} onNext={() => setStep(8)} />}
-      {step === 8 && <ForgeWeaponStep draft={draft} mutate={mutate} settings={settings} onBack={() => setStep(7)} onNext={() => setStep(9)} />}
-      {step === 9 && (
-        <ForgeSkillStep
-          draft={draft}
-          mutate={mutate}
-          settings={settings}
-          onBack={() => setStep(8)}
-          onFinish={nextAfter(9)}
-          creating={creating}
-          finishLabel={labelAfter(9)}
-        />
-      )}
-      {step === 10 && (
-        <ForgeEquipmentStep
-          draft={draft}
-          mutate={mutate}
-          settings={settings}
-          market={market}
-          onMarket={setMarket}
-          stepNumber={10}
-          nextLabel={labelAfter(10) ?? 'Create character'}
-          onBack={() => setStep(9)}
-          onNext={nextAfter(10)}
-        />
-      )}
-      {extra === 'Thieving Skills' && (
-        <ForgeThievingStep
-          draft={draft}
-          mutate={mutate}
-          training={thiefTraining && thiefTraining.cls === rogueClass(draft)?.characterClass ? thiefTraining.training : {}}
-          onTraining={(training) => setThiefTraining({ cls: rogueClass(draft)?.characterClass ?? '', training })}
-          stepNumber={step}
-          nextLabel={labelAfter(step) ?? 'Create character'}
-          onBack={() => setStep(step - 1)}
-          onNext={nextAfter(step)}
-        />
-      )}
-      {extra === 'Psionic Powers' && (
-        <ForgePsionicStep
-          draft={draft}
-          mutate={mutate}
-          stepNumber={step}
-          onBack={() => setStep(step - 1)}
-          onFinish={nextAfter(step)}
-          creating={creating}
-          finishLabel={labelAfter(step)}
-        />
-      )}
-      {extra === 'Wild Talent' && (
-        <ForgeWildStep
-          draft={draft}
-          mutate={mutate}
-          settings={settings}
-          session={wild}
-          onSession={setWild}
-          stepNumber={step}
-          nextLabel={labelAfter(step) ?? 'Create character'}
-          onBack={() => setStep(step - 1)}
-          onNext={nextAfter(step)}
-        />
-      )}
-      {extra === 'Spells' && (
-        <ForgeSpellStep
-          draft={draft}
-          mutate={mutate}
-          settings={settings}
-          stepNumber={step}
-          book={spellBook && spellBook.cls === casting.arcane ? spellBook.state : null}
-          onBook={(state) => setSpellBook({ cls: casting.arcane ?? '', state })}
-          sphereFor={sphereFor}
-          onSphereFor={setSphereFor}
-          onBack={() => setStep(step - 1)}
-          onFinish={nextAfter(step)}
-          creating={creating}
-          finishLabel={labelAfter(step)}
-        />
-      )}
-      {extra === 'Description' && (
-        <ForgeDescriptionStep
-          draft={draft}
-          mutate={mutate}
-          portraitURL={portrait?.url ?? null}
-          onPortrait={changePortrait}
-          creating={creating}
-          onBack={() => setStep(step - 1)}
-          onFinish={() => void finish()}
-        />
-      )}
-    </div>
+    <TableHeroContext value={draft}>
+      <div className={extra || step === 10 ? 'page page-wide' : 'page'} style={readingStyle(readingIndex)}>
+        <PageHeader title="The Forge" backTo="/characters" />
+        <ForgeTrail stepTitles={stepTitles} current={step} onSelect={setStep} />
+        {gate && (
+          <ForgeGate
+            images={portrait ? [portrait.url] : heroImages(matchRace(draft.race), canonicalClass(draft.characterClass), genderOf(draft.sex))}
+            name={draft.name}
+            onSignIn={() => void signIn()}
+            onBack={() => setGate(false)}
+          />
+        )}
+        {error && (
+          <div className="result-line">
+            <span className="result-fail">✖</span>
+            <span>Could not create the character: {error}</span>
+          </div>
+        )}
+        {step > 1 && <ForgeSettingsReminder settings={settings} onChange={() => setStep(1)} />}
+        {step === 1 && <ForgeSettingStep settings={settings} onChange={setSettings} onNext={() => setStep(2)} />}
+        {step === 2 && <ForgeAbilitiesStep draft={draft} mutate={mutate} onNext={() => setStep(3)} onBack={() => setStep(1)} />}
+        {step === 3 && <ForgeIdentityStep draft={draft} mutate={mutate} onNext={() => setStep(4)} onBack={() => setStep(2)} />}
+        {step === 4 && <ForgeRaceStep draft={draft} mutate={mutate} settings={settings} onNext={() => setStep(5)} onBack={() => setStep(3)} />}
+        {step === 5 && (
+          <ForgeAlignmentStep
+            draft={draft}
+            mutate={mutate}
+            settings={settings}
+            answers={alignmentAnswers}
+            onAnswers={setAlignmentAnswers}
+            onNext={() => setStep(6)}
+            onBack={() => setStep(4)}
+          />
+        )}
+        {step === 6 && (
+          <ForgeClassStep
+            draft={draft}
+            mutate={mutate}
+            settings={settings}
+            chosen={classChosen}
+            onChoose={() => setClassChosen(true)}
+            onNext={() => setStep(7)}
+            onBack={() => setStep(5)}
+          />
+        )}
+        {step === 7 && <ForgeStartStep draft={draft} mutate={mutate} onBack={() => setStep(6)} onNext={() => setStep(8)} />}
+        {step === 8 && <ForgeWeaponStep draft={draft} mutate={mutate} settings={settings} onBack={() => setStep(7)} onNext={() => setStep(9)} />}
+        {step === 9 && (
+          <ForgeSkillStep
+            draft={draft}
+            mutate={mutate}
+            settings={settings}
+            onBack={() => setStep(8)}
+            onFinish={nextAfter(9)}
+            creating={creating}
+            finishLabel={labelAfter(9)}
+          />
+        )}
+        {step === 10 && (
+          <ForgeEquipmentStep
+            draft={draft}
+            mutate={mutate}
+            settings={settings}
+            market={market}
+            onMarket={setMarket}
+            stepNumber={10}
+            nextLabel={labelAfter(10) ?? 'Create character'}
+            onBack={() => setStep(9)}
+            onNext={nextAfter(10)}
+          />
+        )}
+        {extra === 'Thieving Skills' && (
+          <ForgeThievingStep
+            draft={draft}
+            mutate={mutate}
+            training={thiefTraining && thiefTraining.cls === rogueClass(draft)?.characterClass ? thiefTraining.training : {}}
+            onTraining={(training) => setThiefTraining({ cls: rogueClass(draft)?.characterClass ?? '', training })}
+            stepNumber={step}
+            nextLabel={labelAfter(step) ?? 'Create character'}
+            onBack={() => setStep(step - 1)}
+            onNext={nextAfter(step)}
+          />
+        )}
+        {extra === 'Psionic Powers' && (
+          <ForgePsionicStep
+            draft={draft}
+            mutate={mutate}
+            stepNumber={step}
+            onBack={() => setStep(step - 1)}
+            onFinish={nextAfter(step)}
+            creating={creating}
+            finishLabel={labelAfter(step)}
+          />
+        )}
+        {extra === 'Wild Talent' && (
+          <ForgeWildStep
+            draft={draft}
+            mutate={mutate}
+            settings={settings}
+            session={wild}
+            onSession={setWild}
+            stepNumber={step}
+            nextLabel={labelAfter(step) ?? 'Create character'}
+            onBack={() => setStep(step - 1)}
+            onNext={nextAfter(step)}
+          />
+        )}
+        {extra === 'Spells' && (
+          <ForgeSpellStep
+            draft={draft}
+            mutate={mutate}
+            settings={settings}
+            stepNumber={step}
+            book={spellBook && spellBook.cls === casting.arcane ? spellBook.state : null}
+            onBook={(state) => setSpellBook({ cls: casting.arcane ?? '', state })}
+            sphereFor={sphereFor}
+            onSphereFor={setSphereFor}
+            onBack={() => setStep(step - 1)}
+            onFinish={nextAfter(step)}
+            creating={creating}
+            finishLabel={labelAfter(step)}
+          />
+        )}
+        {extra === 'Description' && (
+          <ForgeDescriptionStep
+            draft={draft}
+            mutate={mutate}
+            portraitURL={portrait?.url ?? null}
+            onPortrait={changePortrait}
+            creating={creating}
+            onBack={() => setStep(step - 1)}
+            onFinish={() => void finish()}
+          />
+        )}
+      </div>
+    </TableHeroContext>
   )
 }
