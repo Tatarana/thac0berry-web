@@ -162,7 +162,7 @@ export function TextBox({
  * Bloco com tarja escura no título e contador à direita (SheetBlock do
  * iPad), usado nas listas da página 2: itens mágicos, idiomas, aliados etc.
  */
-export function SheetBlock({ title, trailing, children }: { title: string; trailing?: string; children: ReactNode }) {
+export function SheetBlock({ title, trailing, children }: { title: string; trailing?: ReactNode; children: ReactNode }) {
   return (
     <section className="sheet-block">
       <header className="sheet-block-bar">

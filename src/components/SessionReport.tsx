@@ -7,6 +7,7 @@ import { barFraction, itemCharges, spellBars, suggestedXP, suggestedXPDual, sugg
 import { classLevels, dualClassRestriction, isDualClass, isMultiClass } from '../rules/multiclass'
 import type { PlayerCharacter, SpellSheet } from '../types/library'
 import { PaperModal } from './DetailBits'
+import { TableText } from './TableRef'
 
 // Relatório da sessão (SessionReportView do iPad), só leitura e de UM
 // personagem, aberto da folha de magia dele: magias por círculo e Turn Undead
@@ -40,7 +41,9 @@ function Experience({ character, sheets }: { character: Who; sheets: SpellSheet[
     <>
       <div className="rec-cell-label">Experience (suggested)</div>
       {xp.lines.length === 0 ? (
-        <p className="paper-soft">No spell or Turn Undead awards for a {cls} in this session (DMG Table 34).</p>
+        <p className="paper-soft">
+          <TableText>{`No spell or Turn Undead awards for a ${cls} in this session (DMG Table 34).`}</TableText>
+        </p>
       ) : (
         <ul className="report-charges report-xp">
           {xp.lines.map((line) => (
@@ -94,7 +97,9 @@ function DualExperience({ character, base, sheets }: { character: Who; base: Rec
       <ul className="report-charges report-xp">
         {lines.length === 0 && (
           <li>
-            <span className="paper-soft">No spell or Turn Undead awards for the {current} in this session (DMG Table 34).</span>
+            <span className="paper-soft">
+              <TableText>{`No spell or Turn Undead awards for the ${current} in this session (DMG Table 34).`}</TableText>
+            </span>
           </li>
         )}
         {lines.map((line) => (
@@ -161,7 +166,9 @@ function MultiExperience({ character, base, sheets }: { character: Who; base: Re
       <ul className="report-charges report-xp">
         {xp.groups.every((g) => g.lines.length === 0) && (
           <li>
-            <span className="paper-soft">No spell or Turn Undead awards for {classes.join('/')} in this session (DMG Table 34).</span>
+            <span className="paper-soft">
+              <TableText>{`No spell or Turn Undead awards for ${classes.join('/')} in this session (DMG Table 34).`}</TableText>
+            </span>
           </li>
         )}
         {xp.groups.map((g) => (

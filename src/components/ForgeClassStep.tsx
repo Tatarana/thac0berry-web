@@ -28,6 +28,7 @@ import { ForgeCard, ForgeComboCard, ForgeEmbers, ForgeFooter, ForgeHelpButton, F
 import { ForgeExceptionalStrength } from './ForgeExceptionalStrength'
 import { KitApplicableFilter } from './KitApplicableFilter'
 import { KitDetail } from './KitDetail'
+import { TableText } from './TableRef'
 
 // Etapa 6 do The Forge: a classe em cards ilustrados (o mesmo ForgeCard das
 // etapas 2 e 3), com o limite de nível da raça em cada card; depois o ramo de
@@ -239,7 +240,7 @@ function MultiClassBranch({ draft, mutate, gender }: { draft: PlayerCharacter; m
           </div>
           {warnings.map((w) => (
             <p key={w} className="forge-warn-line">
-              ! {w}
+              ! <TableText>{w}</TableText>
             </p>
           ))}
           {all.length > 1 && <p className="forge-panel-note">Hit points (worked out by hand on the sheet): {hitPointsRule(all)}</p>}
@@ -307,7 +308,7 @@ function DualClassBranch({ draft, mutate }: { draft: PlayerCharacter; mutate: (f
           )}
           {warnings.map((w) => (
             <p key={w} className="forge-warn-line">
-              ! {w}
+              ! <TableText>{w}</TableText>
             </p>
           ))}
           {former.length > 0 && <p className="forge-panel-note">Hit points (worked out by hand on the sheet): {dualHitPointsRule(draft)}</p>}

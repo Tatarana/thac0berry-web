@@ -40,6 +40,7 @@ import { fillCatalogACBonuses } from '../rules/armorClass'
 import { spellUsageCounts, startSpellSheet } from '../rules/spellSheets'
 import { allClasses, hasClass, type ClassChoice, hasSpellSheetAny, isArcaneCasterAny, recordSheetPages } from '../rules/multiclass'
 import type { PlayerCharacter } from '../types/library'
+import { TableHeroContext } from '../lib/tableHero'
 
 // Ficha de um personagem. Aba "Sheet": as páginas da ficha oficial do iPad
 // (3, ou 4 com as tabelas de referência da classe, conforme
@@ -441,276 +442,278 @@ export function CharacterSheet() {
   }
 
   return (
-    <div className="paper-page">
-      {dialog}
-      <div className="paper-sheet">
-        <div className="paper-top">
-          <Link to={back.to} className="paper-link">‹ {back.label}</Link>
-          {narrow && (
-            <button
-              className="paper-link"
-              onClick={() => {
-                setParams({}, { replace: true })
-                setPaper(false)
-                window.scrollTo(0, 0)
-              }}
-            >
-              Quick view
-            </button>
+    <TableHeroContext value={character ?? null}>
+      <div className="paper-page">
+        {dialog}
+        <div className="paper-sheet">
+          <div className="paper-top">
+            <Link to={back.to} className="paper-link">‹ {back.label}</Link>
+            {narrow && (
+              <button
+                className="paper-link"
+                onClick={() => {
+                  setParams({}, { replace: true })
+                  setPaper(false)
+                  window.scrollTo(0, 0)
+                }}
+              >
+                Quick view
+              </button>
+            )}
+            <ModeSwitch />
+            {loaded && (
+              <SaveStatus
+                save={combineSave(save, spellSheets.save)}
+                onRetry={() => {
+                  void retry()
+                  void spellSheets.retry()
+                }}
+              />
+            )}
+          </div>
+          {/* Combat Tracker interativo (I2): o que o mestre mandou a este personagem. */}
+          {id && <DmChangesNote characterID={id} userID={userID} />}
+          {/* Fase 3, R1: a ficha recebeu, ao vivo, uma gravação de outro lugar. */}
+          {(remoteChange || spellSheets.remoteChange) && !(conflict || spellSheets.conflict) && (
+            <div className="remote-note" role="status">
+              Updated on another device just now.{' '}
+              <button
+                className="paper-link"
+                onClick={() => {
+                  dismissRemoteChange()
+                  spellSheets.dismissRemoteChange()
+                }}
+              >
+                OK
+              </button>
+            </div>
           )}
-          <ModeSwitch />
-          {loaded && (
-            <SaveStatus
-              save={combineSave(save, spellSheets.save)}
-              onRetry={() => {
-                void retry()
-                void spellSheets.retry()
-              }}
-            />
+          {(conflict || spellSheets.conflict) && (
+            <div className="conflict-note" role="status">
+              This sheet was also changed somewhere else. Your version was saved; the other one is kept in the history.{' '}
+              <button
+                className="paper-link"
+                onClick={() => {
+                  dismissConflict()
+                  spellSheets.dismissConflict()
+                }}
+              >
+                OK
+              </button>
+            </div>
+          )}
+          {loading && <p className="paper-soft">Checking your session…</p>}
+          {!loading && !session && (
+            <>
+              <p className="paper-soft">Sign in to open your characters.</p>
+              <button className="paper-link" onClick={() => void signInWithGoogle()}>Sign in with Google</button>
+            </>
+          )}
+          {error && <p className="paper-soft">Could not open the character: {error}</p>}
+          {session && !loaded && !error && <p className="paper-soft">Loading the character…</p>}
+          {loaded && character && (
+            <>
+              <nav className="paper-tabs" aria-label="Sheet sections">
+                <button
+                  className={view === 'record' ? 'paper-tab paper-tab-on' : 'paper-tab'}
+                  title="Sheet"
+                  aria-label="Sheet"
+                  aria-current={view === 'record' ? 'page' : undefined}
+                  onClick={() => setParams({}, { replace: true })}
+                >
+                  <SheetIcon />
+                </button>
+                {/* Caderno do personagem, sempre à mão (como a aba Notebook do iPad). */}
+                <button
+                  className={view === 'notebook' ? 'paper-tab paper-tab-on' : 'paper-tab'}
+                  title="Notebook"
+                  aria-label="Notebook"
+                  aria-current={view === 'notebook' ? 'page' : undefined}
+                  onClick={() => setParams({ view: 'notebook' }, { replace: true })}
+                >
+                  <NotebookIcon />
+                </button>
+                {sheets && (sheets.length > 0 || hasSpellSheetAny(character)) && (
+                  <button
+                    className={view === 'spells' ? 'paper-tab paper-tab-on' : 'paper-tab'}
+                    title="Spell Sheets"
+                    aria-label="Spell Sheets"
+                    aria-current={view === 'spells' ? 'page' : undefined}
+                    onClick={() => setParams({ view: 'spells' }, { replace: true })}
+                  >
+                    <SpellsIcon />
+                  </button>
+                )}
+                <button
+                  className={[effectsOpen ? 'paper-tab paper-tab-on' : 'paper-tab', (character.activeEffects ?? []).length > 0 ? 'paper-tab-glow' : ''].join(' ')}
+                  title="Active Effects"
+                  aria-label="Active Effects"
+                  aria-haspopup="dialog"
+                  onClick={() => setEffectsOpen(true)}
+                >
+                  <EffectsIcon />
+                </button>
+                {/* Psionicist: aba Psionics (PSPs, disciplinas, poderes, modos de defesa). */}
+                {hasClass(character, 'Psionicist') && (
+                  <button
+                    className={view === 'psionics' ? 'paper-tab paper-tab-on' : 'paper-tab'}
+                    title="Psionics"
+                    aria-label="Psionics"
+                    aria-current={view === 'psionics' ? 'page' : undefined}
+                    onClick={() => setParams({ view: 'psionics' }, { replace: true })}
+                  >
+                    <PsionicsIcon />
+                  </button>
+                )}
+                {/* Druida, ranger e quem tem um: os companheiros animais. */}
+                {showsCompanions(character) && (
+                  <button
+                    className={view === 'companions' ? 'paper-tab paper-tab-on' : 'paper-tab'}
+                    title="Animal Companions"
+                    aria-label="Animal Companions"
+                    aria-current={view === 'companions' ? 'page' : undefined}
+                    onClick={() => setParams({ view: 'companions' }, { replace: true })}
+                  >
+                    <CompanionIcon />
+                  </button>
+                )}
+                {/* Mago e bardo: o grimório sempre à vista (pedido do usuário). */}
+                {isArcaneCasterAny(character) && (
+                  <button
+                    className={view === 'spellbook' ? 'paper-tab paper-tab-on' : 'paper-tab'}
+                    title={gypsyKnownSpellsOnly(character) ? 'Known Spells' : 'My Spellbook'}
+                    aria-label={gypsyKnownSpellsOnly(character) ? 'Known Spells' : 'My Spellbook'}
+                    aria-current={view === 'spellbook' ? 'page' : undefined}
+                    onClick={() => setParams({ view: 'spellbook' }, { replace: true })}
+                  >
+                    <SpellbookIcon />
+                  </button>
+                )}
+                <button
+                  className="paper-tab"
+                  title="Print / PDF"
+                  aria-label="Print / PDF"
+                  aria-haspopup="dialog"
+                  disabled={printChoice !== null}
+                  onClick={() => setPrintDialogOpen(true)}
+                >
+                  <PrintIcon />
+                </button>
+                {mine && (
+                  <button className={mine.share ? 'paper-tab paper-tab-glow' : 'paper-tab'} title={mine.share ? 'Shared by link' : 'Share'} aria-label="Share" aria-haspopup="dialog" onClick={() => setShareOpen(true)}>
+                    <ShareIcon />
+                  </button>
+                )}
+              </nav>
+              {shareOpen && mine && <ShareDialog characterID={mine.id} name={character.name} share={mine.share} onChange={(share) => setSharing({ ...mine, share })} onClose={() => setShareOpen(false)} />}
+              {printDialogOpen && (
+                <PrintDialog
+                  sheets={sheets ?? []}
+                  openSheetID={view === 'spells' && sheets && sheets.length > 0 ? sheets[openSheetDay(sheets) - 1].id : null}
+                  hasCompanions={separateCompanions(character)}
+                  hasPsionics={hasClass(character, 'Psionicist')}
+                  hasSpellbook={isArcaneCasterAny(character)}
+                  spellbookLabel={gypsyKnownSpellsOnly(character) ? 'Known Spells' : 'My Spellbook'}
+                  onPrint={(choice) => {
+                    setPrintDialogOpen(false)
+                    setPrintChoice(choice)
+                  }}
+                  onClose={() => setPrintDialogOpen(false)}
+                />
+              )}
+              {printing && printChoice && (
+                <PrintSheet
+                  character={character}
+                  campaignName={campaignName}
+                  campaignSettings={campaignSettings}
+                  portraitURL={portrait}
+                  pageCount={pages.length}
+                  choice={printChoice}
+                  onDone={() => setPrintChoice(null)}
+                />
+              )}
+              {view === 'spellbook' && isArcaneCasterAny(character) && <WizardSpellbook c={character} edit={edit} />}
+              {view === 'notebook' && id && <Notebook characterID={id} userID={userID} />}
+              {view === 'psionics' && hasClass(character, 'Psionicist') && <PsionicsPanel c={character} edit={edit} campaignID={campaignID} />}
+              {view === 'companions' && <Companions c={character} edit={edit} />}
+              {effectsOpen && <ActiveEffectsWindow c={character} edit={edit} onClose={() => setEffectsOpen(false)} />}
+              {/* Regeneração em curso: janela flutuante em qualquer página da ficha (ajuste 4). */}
+              <RegenerationFloat c={character} edit={edit} />
+              <AttackNegationFloat c={character} edit={edit} />
+              {view === 'record' && (
+                <>
+                  <PageBeads
+                    titles={pages.map((p) => p.label)}
+                    current={Number(page)}
+                    onSelect={(next) => setParams(next === 1 ? {} : { page: String(next) }, { replace: true })}
+                  />
+                  {page === '1' && <RecordSheet character={character} campaignName={campaignName} campaignSettings={campaignSettings} edit={edit} onClassChanged={(classes) => void afterClassChange(classes)} />}
+                  {page === '2' && <RecordPageTwo character={character} edit={edit} campaignID={campaignID} campaignSettings={campaignSettings} />}
+                  {page === '3' && sheetError && <p className="paper-soft save-error">{sheetError}</p>}
+                  {page === '3' && <RecordPageThree character={character} portraitURL={portrait} portraitPending={portraitPending} edit={edit} onPortrait={changePortrait} />}
+                  {page === '4' && <RecordPageFour character={character} />}
+                </>
+              )}
+              {view === 'spells' && sheets && sheets.length === 0 && hasSpellSheetAny(character) && (
+                <section className="rec-section">
+                  <SectionTitle>Spell Sheets</SectionTitle>
+                  <p className="rec-soft">No spell sheet yet. Each sheet is one game day: the spells memorized and cast.</p>
+                  {sheetError && <p className="rec-soft save-error">{sheetError}</p>}
+                  <AddLine label="start the first day" onClick={() => void startFirstDay(character)} />
+                </section>
+              )}
+              {view === 'spells' && sheets && sheets.length > 0 && (() => {
+                // Uma bolinha por dia, como as da Priest Spell Sheet do iPad;
+                // sem escolha na URL, abre o dia mais recente. `sheet` (vindo das
+                // sessões da campanha) escolhe a folha pelo id (o banco devolve o uuid em
+                // minúsculas; a folha guarda em maiúsculas, como o iPad).
+                const day = openSheetDay(sheets)
+                const sheet = sheets[day - 1]
+                return (
+                  <>
+                    <div className="day-row">
+                      <PageBeads
+                        titles={sheets.map((s) => s.title || new Date(s.date).toLocaleDateString('en-US', { dateStyle: 'medium' }))}
+                        current={day}
+                        noun="Day"
+                        onSelect={(next) => setParams({ view: 'spells', day: String(next) }, { replace: true })}
+                        onAdd={() => void newDay(sheet)}
+                      />
+                      <button className="paper-link" onClick={() => setReportOpen(true)}>
+                        session report
+                      </button>
+                      {sheets.length > 1 && (
+                        <button className="paper-link" onClick={() => void deleteDay(sheet.id, sheet.title || 'this day')}>
+                          delete this day
+                        </button>
+                      )}
+                    </div>
+                    {reportOpen && (
+                      <SessionReport
+                        character={character}
+                        sessionID={sheet.sessionID ?? null}
+                        sheets={sheets.filter((s) => (s.sessionID ?? null)?.toUpperCase() === (sheet.sessionID ?? null)?.toUpperCase())}
+                        onClose={() => setReportOpen(false)}
+                      />
+                    )}
+                    {sheetError && <p className="paper-soft save-error">{sheetError}</p>}
+                    <SpellSheetPage
+                      key={sheet.id}
+                      sheet={sheet}
+                      characterName={character.name}
+                      classes={allClasses(character)}
+                      edit={(mutate) => spellSheets.update(sheet.id, mutate)}
+                      character={character}
+                      favorites={favorites}
+                      usage={usage}
+                    />
+                  </>
+                )
+              })()}
+            </>
           )}
         </div>
-        {/* Combat Tracker interativo (I2): o que o mestre mandou a este personagem. */}
-        {id && <DmChangesNote characterID={id} userID={userID} />}
-        {/* Fase 3, R1: a ficha recebeu, ao vivo, uma gravação de outro lugar. */}
-        {(remoteChange || spellSheets.remoteChange) && !(conflict || spellSheets.conflict) && (
-          <div className="remote-note" role="status">
-            Updated on another device just now.{' '}
-            <button
-              className="paper-link"
-              onClick={() => {
-                dismissRemoteChange()
-                spellSheets.dismissRemoteChange()
-              }}
-            >
-              OK
-            </button>
-          </div>
-        )}
-        {(conflict || spellSheets.conflict) && (
-          <div className="conflict-note" role="status">
-            This sheet was also changed somewhere else. Your version was saved; the other one is kept in the history.{' '}
-            <button
-              className="paper-link"
-              onClick={() => {
-                dismissConflict()
-                spellSheets.dismissConflict()
-              }}
-            >
-              OK
-            </button>
-          </div>
-        )}
-        {loading && <p className="paper-soft">Checking your session…</p>}
-        {!loading && !session && (
-          <>
-            <p className="paper-soft">Sign in to open your characters.</p>
-            <button className="paper-link" onClick={() => void signInWithGoogle()}>Sign in with Google</button>
-          </>
-        )}
-        {error && <p className="paper-soft">Could not open the character: {error}</p>}
-        {session && !loaded && !error && <p className="paper-soft">Loading the character…</p>}
-        {loaded && character && (
-          <>
-            <nav className="paper-tabs" aria-label="Sheet sections">
-              <button
-                className={view === 'record' ? 'paper-tab paper-tab-on' : 'paper-tab'}
-                title="Sheet"
-                aria-label="Sheet"
-                aria-current={view === 'record' ? 'page' : undefined}
-                onClick={() => setParams({}, { replace: true })}
-              >
-                <SheetIcon />
-              </button>
-              {/* Caderno do personagem, sempre à mão (como a aba Notebook do iPad). */}
-              <button
-                className={view === 'notebook' ? 'paper-tab paper-tab-on' : 'paper-tab'}
-                title="Notebook"
-                aria-label="Notebook"
-                aria-current={view === 'notebook' ? 'page' : undefined}
-                onClick={() => setParams({ view: 'notebook' }, { replace: true })}
-              >
-                <NotebookIcon />
-              </button>
-              {sheets && (sheets.length > 0 || hasSpellSheetAny(character)) && (
-                <button
-                  className={view === 'spells' ? 'paper-tab paper-tab-on' : 'paper-tab'}
-                  title="Spell Sheets"
-                  aria-label="Spell Sheets"
-                  aria-current={view === 'spells' ? 'page' : undefined}
-                  onClick={() => setParams({ view: 'spells' }, { replace: true })}
-                >
-                  <SpellsIcon />
-                </button>
-              )}
-              <button
-                className={[effectsOpen ? 'paper-tab paper-tab-on' : 'paper-tab', (character.activeEffects ?? []).length > 0 ? 'paper-tab-glow' : ''].join(' ')}
-                title="Active Effects"
-                aria-label="Active Effects"
-                aria-haspopup="dialog"
-                onClick={() => setEffectsOpen(true)}
-              >
-                <EffectsIcon />
-              </button>
-              {/* Psionicist: aba Psionics (PSPs, disciplinas, poderes, modos de defesa). */}
-              {hasClass(character, 'Psionicist') && (
-                <button
-                  className={view === 'psionics' ? 'paper-tab paper-tab-on' : 'paper-tab'}
-                  title="Psionics"
-                  aria-label="Psionics"
-                  aria-current={view === 'psionics' ? 'page' : undefined}
-                  onClick={() => setParams({ view: 'psionics' }, { replace: true })}
-                >
-                  <PsionicsIcon />
-                </button>
-              )}
-              {/* Druida, ranger e quem tem um: os companheiros animais. */}
-              {showsCompanions(character) && (
-                <button
-                  className={view === 'companions' ? 'paper-tab paper-tab-on' : 'paper-tab'}
-                  title="Animal Companions"
-                  aria-label="Animal Companions"
-                  aria-current={view === 'companions' ? 'page' : undefined}
-                  onClick={() => setParams({ view: 'companions' }, { replace: true })}
-                >
-                  <CompanionIcon />
-                </button>
-              )}
-              {/* Mago e bardo: o grimório sempre à vista (pedido do usuário). */}
-              {isArcaneCasterAny(character) && (
-                <button
-                  className={view === 'spellbook' ? 'paper-tab paper-tab-on' : 'paper-tab'}
-                  title={gypsyKnownSpellsOnly(character) ? 'Known Spells' : 'My Spellbook'}
-                  aria-label={gypsyKnownSpellsOnly(character) ? 'Known Spells' : 'My Spellbook'}
-                  aria-current={view === 'spellbook' ? 'page' : undefined}
-                  onClick={() => setParams({ view: 'spellbook' }, { replace: true })}
-                >
-                  <SpellbookIcon />
-                </button>
-              )}
-              <button
-                className="paper-tab"
-                title="Print / PDF"
-                aria-label="Print / PDF"
-                aria-haspopup="dialog"
-                disabled={printChoice !== null}
-                onClick={() => setPrintDialogOpen(true)}
-              >
-                <PrintIcon />
-              </button>
-              {mine && (
-                <button className={mine.share ? 'paper-tab paper-tab-glow' : 'paper-tab'} title={mine.share ? 'Shared by link' : 'Share'} aria-label="Share" aria-haspopup="dialog" onClick={() => setShareOpen(true)}>
-                  <ShareIcon />
-                </button>
-              )}
-            </nav>
-            {shareOpen && mine && <ShareDialog characterID={mine.id} name={character.name} share={mine.share} onChange={(share) => setSharing({ ...mine, share })} onClose={() => setShareOpen(false)} />}
-            {printDialogOpen && (
-              <PrintDialog
-                sheets={sheets ?? []}
-                openSheetID={view === 'spells' && sheets && sheets.length > 0 ? sheets[openSheetDay(sheets) - 1].id : null}
-                hasCompanions={separateCompanions(character)}
-                hasPsionics={hasClass(character, 'Psionicist')}
-                hasSpellbook={isArcaneCasterAny(character)}
-                spellbookLabel={gypsyKnownSpellsOnly(character) ? 'Known Spells' : 'My Spellbook'}
-                onPrint={(choice) => {
-                  setPrintDialogOpen(false)
-                  setPrintChoice(choice)
-                }}
-                onClose={() => setPrintDialogOpen(false)}
-              />
-            )}
-            {printing && printChoice && (
-              <PrintSheet
-                character={character}
-                campaignName={campaignName}
-                campaignSettings={campaignSettings}
-                portraitURL={portrait}
-                pageCount={pages.length}
-                choice={printChoice}
-                onDone={() => setPrintChoice(null)}
-              />
-            )}
-            {view === 'spellbook' && isArcaneCasterAny(character) && <WizardSpellbook c={character} edit={edit} />}
-            {view === 'notebook' && id && <Notebook characterID={id} userID={userID} />}
-            {view === 'psionics' && hasClass(character, 'Psionicist') && <PsionicsPanel c={character} edit={edit} campaignID={campaignID} />}
-            {view === 'companions' && <Companions c={character} edit={edit} />}
-            {effectsOpen && <ActiveEffectsWindow c={character} edit={edit} onClose={() => setEffectsOpen(false)} />}
-            {/* Regeneração em curso: janela flutuante em qualquer página da ficha (ajuste 4). */}
-            <RegenerationFloat c={character} edit={edit} />
-            <AttackNegationFloat c={character} edit={edit} />
-            {view === 'record' && (
-              <>
-                <PageBeads
-                  titles={pages.map((p) => p.label)}
-                  current={Number(page)}
-                  onSelect={(next) => setParams(next === 1 ? {} : { page: String(next) }, { replace: true })}
-                />
-                {page === '1' && <RecordSheet character={character} campaignName={campaignName} campaignSettings={campaignSettings} edit={edit} onClassChanged={(classes) => void afterClassChange(classes)} />}
-                {page === '2' && <RecordPageTwo character={character} edit={edit} campaignID={campaignID} campaignSettings={campaignSettings} />}
-                {page === '3' && sheetError && <p className="paper-soft save-error">{sheetError}</p>}
-                {page === '3' && <RecordPageThree character={character} portraitURL={portrait} portraitPending={portraitPending} edit={edit} onPortrait={changePortrait} />}
-                {page === '4' && <RecordPageFour character={character} />}
-              </>
-            )}
-            {view === 'spells' && sheets && sheets.length === 0 && hasSpellSheetAny(character) && (
-              <section className="rec-section">
-                <SectionTitle>Spell Sheets</SectionTitle>
-                <p className="rec-soft">No spell sheet yet. Each sheet is one game day: the spells memorized and cast.</p>
-                {sheetError && <p className="rec-soft save-error">{sheetError}</p>}
-                <AddLine label="start the first day" onClick={() => void startFirstDay(character)} />
-              </section>
-            )}
-            {view === 'spells' && sheets && sheets.length > 0 && (() => {
-              // Uma bolinha por dia, como as da Priest Spell Sheet do iPad;
-              // sem escolha na URL, abre o dia mais recente. `sheet` (vindo das
-              // sessões da campanha) escolhe a folha pelo id (o banco devolve o uuid em
-              // minúsculas; a folha guarda em maiúsculas, como o iPad).
-              const day = openSheetDay(sheets)
-              const sheet = sheets[day - 1]
-              return (
-                <>
-                  <div className="day-row">
-                    <PageBeads
-                      titles={sheets.map((s) => s.title || new Date(s.date).toLocaleDateString('en-US', { dateStyle: 'medium' }))}
-                      current={day}
-                      noun="Day"
-                      onSelect={(next) => setParams({ view: 'spells', day: String(next) }, { replace: true })}
-                      onAdd={() => void newDay(sheet)}
-                    />
-                    <button className="paper-link" onClick={() => setReportOpen(true)}>
-                      session report
-                    </button>
-                    {sheets.length > 1 && (
-                      <button className="paper-link" onClick={() => void deleteDay(sheet.id, sheet.title || 'this day')}>
-                        delete this day
-                      </button>
-                    )}
-                  </div>
-                  {reportOpen && (
-                    <SessionReport
-                      character={character}
-                      sessionID={sheet.sessionID ?? null}
-                      sheets={sheets.filter((s) => (s.sessionID ?? null)?.toUpperCase() === (sheet.sessionID ?? null)?.toUpperCase())}
-                      onClose={() => setReportOpen(false)}
-                    />
-                  )}
-                  {sheetError && <p className="paper-soft save-error">{sheetError}</p>}
-                  <SpellSheetPage
-                    key={sheet.id}
-                    sheet={sheet}
-                    characterName={character.name}
-                    classes={allClasses(character)}
-                    edit={(mutate) => spellSheets.update(sheet.id, mutate)}
-                    character={character}
-                    favorites={favorites}
-                    usage={usage}
-                  />
-                </>
-              )
-            })()}
-          </>
-        )}
       </div>
-    </div>
+    </TableHeroContext>
   )
 }

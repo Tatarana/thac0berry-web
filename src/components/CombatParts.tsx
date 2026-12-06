@@ -31,6 +31,7 @@ import { filterMonsters, xpLabel } from '../rules/monsters'
 import { PaperModal } from './DetailBits'
 import { useConfirm } from '../lib/useConfirm'
 import { InkInput } from './SheetBits'
+import { TableText } from './TableRef'
 
 // Peças do Combat Tracker (docs/controle-de-combate.md): a linha de cada
 // combatente e as janelas de adicionar e de configurações. A regra fica em
@@ -198,7 +199,9 @@ function ColumnLegend({ onClose }: { onClose: () => void }) {
         {rows.map(([term, text]) => (
           <div key={term}>
             <dt>{term}</dt>
-            <dd>{text}</dd>
+            <dd>
+              <TableText book="DMG">{text}</TableText>
+            </dd>
           </div>
         ))}
       </dl>

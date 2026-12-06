@@ -29,9 +29,10 @@ Reúne também o que estava anotado só em outros arquivos. O detalhe fica no ar
   `src/rules/tableRefs.ts`.
 - Untutored One (decidido pelo usuário): fica como no livro (um talento aleatório, teto de três), com a opção de
   marcar os poderes na mão para quem rolou com dados reais (Forge e ficha).
-- **Falta a segunda entrega:** as citações da ficha e do combate (várias tabelas do DMG).
-- Correção de dados pendente de "ok" (`thac0berry-data`): a tabela de magias do Ranger está rotulada "Table 17"
-  (seria 18); por ora a web distingue as duas pelo título.
+- **Segunda entrega feita (v0.193.0): ficha e combate.** Salvamentos e consequências, painel psiônico, páginas de
+  referência, Vistani, avisos de classe e raça, e no combate moral, surpresa, distância, reação, salvamento do
+  monstro e XP. Citação sem o livro usa o da tela (`TableText book=...`).
+- Tabela do Ranger corrigida nos dados para "Table 18" (2026-12-05); falta sincronizar a cópia do iPad.
 
 ### Multi-idioma (anotado em 2026-12-05; não implementar sem pedido)
 - Descrições em inglês e português, com traduções privadas. Plano, decisões e custo em `multi-idioma.md`.

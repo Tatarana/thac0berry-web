@@ -64,6 +64,7 @@ import { KitPicker, RacePicker, VistaniTribePicker } from './RaceKitPickers'
 import { PaperModal } from './DetailBits'
 import { Cell, HeaderLine, InkInput, InkNumber, InkPicker, SectionTitle } from './SheetBits'
 import { SphereRow } from './SphereIcons'
+import { TableText } from './TableRef'
 
 /** Aplica uma mudança na ficha (a página grava sozinha). Ausente = só leitura. */
 export type Edit = (mutate: (c: PlayerCharacter) => void) => void
@@ -302,7 +303,7 @@ function RecordHeader({
         </div>
         {multiWarnings.length > 0 && (
           <p className="mc-warning-line" title={multiWarnings.join('\n')}>
-            ⚠ {multiWarnings[0]}
+            ⚠ <TableText>{multiWarnings[0]}</TableText>
             {multiWarnings.length > 1 ? ` (+${multiWarnings.length - 1} more)` : ''}
           </p>
         )}
@@ -522,7 +523,9 @@ function ConsequenceSignal({ c, edit, onApplied }: { c: PlayerCharacter; edit: E
               {items.map((item) => (
                 <li key={item.id}>
                   <div className="consequence-head">
-                    <span>{item.label}</span>
+                    <span>
+                      <TableText book="PHB">{item.label}</TableText>
+                    </span>
                     {item.kind === 'alreadyAutomatic' && <span className="consequence-auto">auto-updates</span>}
                   </div>
                   <div className="consequence-values">
@@ -1330,7 +1333,11 @@ function WeaponSlotsLine({ c }: { c: PlayerCharacter }) {
     <p className={spent > total ? 'rec-soft rec-red' : 'rec-soft'}>
       Weapon Proficiency Slots: {spent}/{total} used
     </p>
-      {dual && <p className="rec-soft mc-restriction">{dualProficiencyNote(c)}</p>}
+      {dual && (
+        <p className="rec-soft mc-restriction">
+          <TableText book="PHB">{dualProficiencyNote(c)}</TableText>
+        </p>
+      )}
     </>
   )
 }

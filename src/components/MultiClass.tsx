@@ -23,6 +23,7 @@ import { canonicalClass, xpRequired } from '../rules/rules'
 import type { CharacterClass, ClassLevel, PlayerCharacter } from '../types/library'
 import { PaperModal } from './DetailBits'
 import { InkNumber } from './SheetBits'
+import { TableText } from './TableRef'
 
 // Multiclasse na ficha (MC2, docs/multiclasse.md): janela para acrescentar ou
 // tirar classes, com as combinações padrão da raça, os avisos (fora da tabela é
@@ -173,7 +174,9 @@ function MultiPanel({
       {warnings.length > 0 && (
         <ul className="mc-warnings">
           {warnings.map((w) => (
-            <li key={w}>⚠ {w}</li>
+            <li key={w}>
+              ⚠ <TableText>{w}</TableText>
+            </li>
           ))}
         </ul>
       )}
@@ -312,7 +315,9 @@ function DualPanel({
       {warnings.length > 0 && (
         <ul className="mc-warnings">
           {warnings.map((w) => (
-            <li key={w}>⚠ {w}</li>
+            <li key={w}>
+              ⚠ <TableText>{w}</TableText>
+            </li>
           ))}
         </ul>
       )}

@@ -60,7 +60,7 @@ function TableWindow({ book, tables, title, roll, onClose }: { book: TableBook; 
     <PaperModal readable title={title.replace(/^Domains of Dread, /, '')} subtitle={loaded?.rules[0] && <><BookCode id={loaded.rules[0].book} /> · {loaded.rules[0].topic}</>} onClose={onClose}>
       {error && <p className="paper-soft">Could not load the table: {error}</p>}
       {!loaded && !error && <p className="paper-soft">Loading…</p>}
-      {marked && <p className="paper-soft">{roll === undefined ? 'Marked: what applies to your hero.' : 'Marked: what you rolled.'}</p>}
+      {marked && <p className="paper-soft">{roll === undefined ? 'Marked: what applies here.' : 'Marked: what you rolled.'}</p>}
       {views.map((v, i) => (
         <RuleTableView key={i} table={v.table} markRows={v.marks.rows} markColumn={v.marks.column} />
       ))}
@@ -76,7 +76,7 @@ function TableWindow({ book, tables, title, roll, onClose }: { book: TableBook; 
   )
 }
 
-export function TableRef({ book, tables, roll, title, className = 'table-ref', children }: { book: TableBook; tables: string[]; roll?: number; title?: string; className?: string; children: ReactNode }) {
+export function TableRef({ book, tables, roll, title, className = 'cite-ref', children }: { book: TableBook; tables: string[]; roll?: number; title?: string; className?: string; children: ReactNode }) {
   const [open, setOpen] = useState(false)
   const label = title ?? (typeof children === 'string' ? children : `${book} Table ${tables.join(', ')}`)
   return (
@@ -105,26 +105,26 @@ export function TableRef({ book, tables, roll, title, className = 'table-ref', c
   )
 }
 
-function linked(node: ReactNode): ReactNode {
+function linked(node: ReactNode, book?: TableBook): ReactNode {
   if (typeof node === 'string') {
-    const parts = splitCitations(node)
+    const parts = splitCitations(node, book)
     if (parts.every((p) => typeof p === 'string')) return node
     return parts.map((p, i) =>
       typeof p === 'string' ? (
         p
       ) : (
-        <TableRef key={i} book={p.book} tables={p.tables}>
+        <TableRef key={i} book={p.book} tables={p.tables} title={p.bare ? `${p.book} ${p.text}` : p.text}>
           {p.text}
         </TableRef>
       ),
     )
   }
-  if (Array.isArray(node)) return Children.map(node, linked)
-  if (isValidElement<{ children?: ReactNode }>(node) && node.props.children !== undefined && node.type !== TableRef) return cloneElement(node, undefined, linked(node.props.children))
+  if (Array.isArray(node)) return Children.map(node, (child: ReactNode) => linked(child, book))
+  if (isValidElement<{ children?: ReactNode }>(node) && node.props.children !== undefined && node.type !== TableRef) return cloneElement(node, undefined, linked(node.props.children, book))
   return node
 }
 
-/** Todo o texto dentro daqui ganha links nas tabelas que cita. */
-export function TableText({ children }: { children: ReactNode }) {
-  return <>{linked(children)}</>
+/** Todo o texto dentro daqui ganha links nas tabelas que cita; `book` é o das que não dizem o livro. */
+export function TableText({ book, children }: { book?: TableBook; children: ReactNode }) {
+  return <>{linked(children, book)}</>
 }
