@@ -32,6 +32,7 @@ import { exceptionalDigits, isExceptionalValue, parseExceptionalStrength, qualif
 import { classLabel, classLevels, dualClassRestriction, dualProficiencyNote, formerLabel, hitPointsRule, isDualClass, isMultiClass, levelLabel, multiClassRestrictions, multiClassThiefArmorRule, classWarnings, nonweaponProficiencySlots, nonweaponSlotsUsed, proficiencySlotCount, rogueClass, weaponProficiencySlots, type ClassChoice, type KitNonweaponSlots, type KitWeaponSlots } from '../rules/multiclass'
 import { MultiClassWindow } from './MultiClass'
 import { KitSpellcastingWindow } from './KitSpellcasting'
+import { armorOptimizationBonus, darkSunClasses, darkSunWarnings, gladiatorFollowersLevel, isGladiator, unarmedCombatBonus } from '../rules/darkSun'
 import { gypsyLore, ravenloftClasses, ravenloftWarnings, scareChecks } from '../rules/ravenloft'
 import { kitBonusProficiencies, setKitBonusChoice, unresolvedKitBonusChoices } from '../rules/proficiencyCost'
 import { kitProficiencyWarnings, kitWeaponWarnings } from '../rules/kitRequirements'
@@ -102,7 +103,7 @@ const alignmentOptions: [string, string][] = [
 // Decisão do usuário (2026-10-17): as classes de outro livro (Ninja, Psionicist) e as de
 // cenário (Anchorite, Gypsy — Domains of Dread) sempre aparecem; não bater com a campanha
 // só vira aviso (ravenloftWarnings), nunca some da lista.
-const classOptions: CharacterClass[] = ['Fighter', 'Paladin', 'Ranger', 'Mage', 'Cleric', 'Druid', 'Thief', 'Bard', 'Ninja', 'Psionicist', ...ravenloftClasses]
+const classOptions: CharacterClass[] = ['Fighter', 'Paladin', 'Ranger', 'Mage', 'Cleric', 'Druid', 'Thief', 'Bard', 'Ninja', 'Psionicist', ...ravenloftClasses, ...darkSunClasses]
 
 /** "Read Magic" do compêndio (1º círculo arcano), para o grimório do mago novo. */
 async function findReadMagic(): Promise<{ id: string; name: string } | null> {
@@ -210,7 +211,7 @@ function RecordHeader({
   const extraClasses = c.multiClasses ?? []
   // Multiclasse e demi-bardo (MC5): todos os avisos de classe e kit.
   // Ravenloft (docs/ravenloft.md): requisitos da classe e campanha sem o cenário.
-  const multiWarnings = [...classWarnings(c), ...ravenloftWarnings(c, campaignSettings)]
+  const multiWarnings = [...classWarnings(c), ...ravenloftWarnings(c, campaignSettings), ...darkSunWarnings(c, campaignSettings)]
   return (
     <header className="rec-header">
       {dialog}
@@ -729,7 +730,50 @@ function SavingThrowsBlock({ c, edit }: { c: PlayerCharacter; edit?: Edit }) {
         </tbody>
       </table>
       <ScareChecksTable c={c} />
+      <GladiatorTable c={c} />
     </section>
+  )
+}
+
+/** Habilidades do Gladiator (Dark Sun: DSC e Complete Gladiator's Handbook), pelo nível. */
+function GladiatorTable({ c }: { c: PlayerCharacter }) {
+  if (!isGladiator(c)) return null
+  const optimization = armorOptimizationBonus(c.level)
+  return (
+    <table className="rec-table rec-scare">
+      <thead>
+        <tr>
+          <th className="rec-row-label">
+            Gladiator abilities <RuleLink ruleID="dsc_ch02_gladiator" />
+          </th>
+          <th>Level {c.level}</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td className="rec-row-label" title="+1 AC for every five levels, only while wearing armor (not armor spells or rings of protection)">
+            Armor optimization
+          </td>
+          <td className="rec-value rec-strong">{optimization > 0 ? `+${optimization} AC (armored)` : 'from 5th level'}</td>
+        </tr>
+        <tr>
+          <td className="rec-row-label" title="Plus or minus on punching and wrestling attack rolls; the player decides after rolling">
+            Unarmed combat
+          </td>
+          <td className="rec-value rec-strong">±{unarmedCombatBonus}</td>
+        </tr>
+        <tr>
+          <td className="rec-row-label" title="Automatically proficient in every weapon; may specialize in any number of them">
+            Weapons
+          </td>
+          <td className="rec-value rec-strong">all proficient</td>
+        </tr>
+        <tr>
+          <td className="rec-row-label">Followers</td>
+          <td className="rec-value rec-strong">{c.level >= gladiatorFollowersLevel ? 'gladiators arrive' : `from level ${gladiatorFollowersLevel}`}</td>
+        </tr>
+      </tbody>
+    </table>
   )
 }
 

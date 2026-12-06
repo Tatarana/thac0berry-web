@@ -84,6 +84,8 @@ type Ability = 'strength' | 'dexterity' | 'constitution' | 'intelligence' | 'wis
 /** Atributos principais de cada classe (PHB). Ninja não é do PHB: sem bônus. */
 export const primeRequisites: Record<string, Ability[]> = {
   Fighter: ['strength'],
+  // Dark Sun: Strength 16 dá os 10% (e só a Força: a classe não tem outro atributo principal).
+  Gladiator: ['strength'],
   Paladin: ['strength', 'charisma'],
   Ranger: ['strength', 'dexterity', 'wisdom'],
   Mage: ['intelligence'],

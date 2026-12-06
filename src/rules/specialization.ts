@@ -14,6 +14,8 @@ export const multiClassSpecializationNote =
 export type SpecializationRule = {
   /** Mostra o botão de especializar. */
   allowed: boolean
+  /** Pode especializar em várias armas, até na criação (Gladiator, Dark Sun). */
+  multiple?: boolean
   /** Só em armas de faca (Gypsy, Domains of Dread). */
   knifeOnly: boolean
   /** Multiclasse com Fighter: pode, mas com o aviso. */
@@ -22,7 +24,7 @@ export type SpecializationRule = {
 
 /**
  * Quem especializa: Fighter de classe única, qualquer multiclasse que inclua Fighter
- * (com aviso) e a Gypsy de classe única, só na faca. As demais não.
+ * (com aviso), a Gypsy de classe única, só na faca, e o Gladiator, em quantas armas quiser. As demais não.
  */
 export function specializationRule(c: ClassChoice): SpecializationRule {
   if (isMultiClass(c)) {
@@ -31,6 +33,7 @@ export function specializationRule(c: ClassChoice): SpecializationRule {
   }
   const cls = canonicalClass(c.characterClass)
   if (cls === 'Fighter') return { allowed: true, knifeOnly: false, multiClassNote: false }
+  if (cls === 'Gladiator') return { allowed: true, knifeOnly: false, multiClassNote: false, multiple: true }
   if (cls === 'Gypsy') return { allowed: true, knifeOnly: true, multiClassNote: false }
   return { allowed: false, knifeOnly: false, multiClassNote: false }
 }

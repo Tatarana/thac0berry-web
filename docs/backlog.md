@@ -221,8 +221,9 @@ raças escondidas: `thac0berry-data/docs/racas-divergencias-2026-11.md`.
   de altura/peso/idade. Regras (bônus de CON nos testes, sono/charme do elfo, bônus de combate, Endurance, demi-bardo) só
   vêm da raça-base quando o texto da subraça traz "Standard <Raça> Abilities" (o script copia; Drow fica sem a resistência
   do elfo). Limites de nível, requisitos, ajustes e combinações são sempre os da própria raça.
-- **Classes que o app não tem** (Gladiator, Defiler, Preserver, Shaman…) ficam no JSON e são ignoradas em limites e
-  combinações; uma raça nova só combina com as 12 classes do app.
+- **Classes que o app não tem** (Defiler, Preserver, Shaman…) ficam no JSON e são ignoradas em limites e
+  combinações; uma raça nova só combina com as 13 classes do app. O Gladiator entrou em 2026-12-06 (web v0.195.0,
+  `docs/dark-sun-gladiator.md`); as perícias novas do CGH e o iPad ficam para depois.
 - **Seletores:** o Forge e a troca de raça da ficha mostram só raças jogáveis do Core e dos cenários da campanha (a raça
   atual fica sempre), agrupadas por origem (Player's Handbook, Subraces, cada cenário). Isto muda a decisão de 2026-10-17
   para a ficha: antes a lista mostrava tudo e só avisava; agora a raça de cenário fora da campanha só aparece se a campanha
@@ -262,7 +263,7 @@ Pendências (decisão do usuário):
   Seguem escondidos: Manikin e Dragon PC/Sage/Ward (esperam dragão jogável). Tabela em
   `thac0berry-data/docs/kits-faltantes-2026-11.md`.
 - Tirar do escondido, quando o usuário quiser: humanoides (precisa das raças jogáveis), Red Steel/Glory of Rome
-  (precisam do cenário no Forge), Gladiator de Dark Sun (precisa da classe).
+  (precisam do cenário no Forge). ~~Gladiator de Dark Sun~~ **Feito (2026-12-06)**: classe e 7 kits jogáveis.
 - ~~`Forester` duplicado~~ **Feito (2026-11-28)**: o do Demihumans of the Realms virou "Forester - Faerûn"; os 35 kits
   desse livro estavam marcados como Complete Handbooks e agora têm o livro certo e o cenário Forgotten Realms (com isso
   só aparecem no Forge em Forgotten Realms e perdem o aviso "só classe única" dos Complete Handbooks). Courier (avariel) escondido por raça enquanto Skywarden e Talon seguem visíveis.

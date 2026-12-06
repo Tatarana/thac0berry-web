@@ -5,6 +5,7 @@
 import type { CharacterClass, PlayerCharacter } from '../types/library.ts'
 import { hasClass, type ClassChoice } from './multiclass.ts'
 import { matchRace, raceFamily } from './raceKit.ts'
+import { DARK_SUN, isDarkSunClass } from './darkSun.ts'
 import { canonicalClass, type CanonicalClass } from './rules.ts'
 
 /** O nome do cenário em `campaign.enabled_settings` (lista de `lib/campaigns.ts`). */
@@ -15,8 +16,8 @@ export const ravenloftClasses: CanonicalClass[] = ['Anchorite', 'Gypsy']
 
 export const isRavenloftClass = (cls: CharacterClass | string) => ravenloftClasses.includes(canonicalClass(cls))
 
-/** Cenário de onde a classe vem: Ravenloft para Anchorite e Gypsy; null = livros gerais. */
-export const classCampaignSetting = (cls: CharacterClass | string): string | null => (isRavenloftClass(cls) ? RAVENLOFT : null)
+/** Cenário de onde a classe vem: Ravenloft para Anchorite e Gypsy, Dark Sun para o Gladiator; null = livros gerais. */
+export const classCampaignSetting = (cls: CharacterClass | string): string | null => (isRavenloftClass(cls) ? RAVENLOFT : isDarkSunClass(cls) ? DARK_SUN : null)
 
 /**
  * Campanha tem o cenário ligado. Decisão do usuário (2026-10-17): não esconde

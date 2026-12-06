@@ -57,6 +57,7 @@ const plural: Record<CanonicalClass, string> = {
   Psionicist: 'Psionicists',
   Anchorite: 'Anchorites',
   Gypsy: 'Gypsies',
+  Gladiator: 'Gladiators',
 }
 
 function ruleFor(cls: CanonicalClass, alignment: string, specialtyPriest: boolean): ClassRule {

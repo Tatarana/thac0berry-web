@@ -118,7 +118,7 @@ const questions: { text: string; answers: [string, ...Lean][] }[] = [
 ]
 
 /** As classes que o Forge oferece, na ordem da etapa de classe. */
-const callings = ['Fighter', 'Paladin', 'Ranger', 'Mage', 'Cleric', 'Druid', 'Thief', 'Bard', 'Ninja', 'Psionicist', 'Anchorite', 'Gypsy']
+const callings = ['Fighter', 'Paladin', 'Ranger', 'Mage', 'Cleric', 'Druid', 'Thief', 'Bard', 'Ninja', 'Psionicist', 'Anchorite', 'Gypsy', 'Gladiator']
 
 /**
  * Posição (em %) no tabuleiro: lei +1 → coluna da esquerda; bem +1 → linha de

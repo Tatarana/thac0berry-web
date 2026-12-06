@@ -20,6 +20,7 @@ import { classAlignmentWarning, kitAlignmentWarning } from '../rules/alignment'
 import { clearExceptionalIfDisqualified, needsExceptionalRoll } from '../rules/exceptionalStrength'
 import { allowedBySettings } from '../rules/campaignFilter'
 import { isHumanRace, kitSelectable, kitsAllowedFor, levelLimit, matchRace } from '../rules/raceKit'
+import { darkSunClasses, darkSunWarnings } from '../rules/darkSun'
 import { classCampaignSetting, ravenloftClasses, ravenloftWarnings } from '../rules/ravenloft'
 import { canonicalClass, classGroup } from '../rules/rules'
 import type { CharacterClass, ClassLevel, PlayerCharacter } from '../types/library'
@@ -37,7 +38,7 @@ import { TableText } from './TableRef'
 // etapa de raça. Regras de multiclass.ts / raceKit.ts / ravenloft.ts; avisos
 // nunca bloqueiam.
 
-const classOptions: CharacterClass[] = ['Fighter', 'Paladin', 'Ranger', 'Mage', 'Cleric', 'Druid', 'Thief', 'Bard', 'Ninja', 'Psionicist', ...ravenloftClasses]
+const classOptions: CharacterClass[] = ['Fighter', 'Paladin', 'Ranger', 'Mage', 'Cleric', 'Druid', 'Thief', 'Bard', 'Ninja', 'Psionicist', ...ravenloftClasses, ...darkSunClasses]
 
 const KIT_PREVIEW = 12
 
@@ -110,9 +111,10 @@ export function ForgeClassStep({
           const warnings = [
             ...(limit === 'forbidden' && race ? [`${race} cannot normally be a ${canonical} (PHB Table 7).`] : []),
             ...ravenloftWarnings({ characterClass: cls, abilities: draft.abilities, race: draft.race }, null),
+            ...darkSunWarnings({ characterClass: cls, abilities: draft.abilities }, ['Dark Sun']),
             ...[classAlignmentWarning(cls, draft.alignment)].filter((w): w is string => !!w),
           ]
-          const group = (ravenloftClasses as string[]).includes(canonical) ? 'Ravenloft' : classGroup(cls)
+          const group = (ravenloftClasses as string[]).includes(canonical) ? 'Ravenloft' : (darkSunClasses as string[]).includes(canonical) ? 'Dark Sun' : classGroup(cls)
           return (
             <ForgeCard
               key={cls}

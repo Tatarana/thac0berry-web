@@ -38,7 +38,8 @@ test('escondidos: todo playable:false tem motivo conhecido; cenário em constru�
   // cenário em construção já é escondido pela web; só a classe ambígua (undecided) pede playable:false
   for (const k of kits.filter((x) => x.setting && settingsUnderConstruction.includes(x.setting) && x.playable === false)) assert.equal(k.hiddenReason, 'undecided', k.name)
   assert.equal(kit('Hedge Wizard').hiddenReason, 'humanoid-not-playable')
-  assert.equal(kit('Jazst').hiddenReason, 'class-not-in-app')
+  assert.equal(kit('Exorcist').hiddenReason, 'class-not-in-app')
+  assert.ok(kit('Jazst').playable !== false, 'os kits do Gladiator são jogáveis desde que a classe existe')
   assert.equal(kit('Gaucho').hiddenReason, 'setting-not-in-forge')
   assert.equal(kit('Manikin').hiddenReason, 'undecided')
 })
