@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 import { test } from 'node:test'
 import type { RuleEntry } from '../src/data/rules.ts'
 import { parseRuleContent } from '../src/rules/ruleContent.ts'
@@ -33,8 +34,8 @@ test('as tabelas de wild talent cobrem o d100 inteiro, sem buracos', () => {
 })
 
 test('cada tabela citada existe nos dados e marca a linha do herói', () => {
-  const dir = new URL('../../thac0berry-data/data/rules.json', import.meta.url)
-  const rules = JSON.parse(readFileSync(dir, 'utf8')) as RuleEntry[]
+  const source = resolve(process.env.DATA_DIR ?? join(import.meta.dirname, '..', '..', 'thac0berry-data', 'data'))
+  const rules = JSON.parse(readFileSync(join(source, 'rules.json'), 'utf8')) as RuleEntry[]
   const find = (book: TableBook, n: string) =>
     tableSources(book, n).flatMap((s) => {
       if (s.kind === 'wild') return [wildTable(s.table)]
