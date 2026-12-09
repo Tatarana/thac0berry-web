@@ -10,6 +10,8 @@ import type { PlayerCharacter, WildTalent } from '../types/library'
 import { EditionChips } from './EditionChips'
 import { PowerDetail, type PsionicPower } from './PowerDetail'
 import { PowerPicker } from './PowerPicker'
+import { MaintainChoice, MaintainedPowers } from './MaintainedPowers'
+import { maintenanceOf, type Maintenance } from '../rules/psionicMaintenance'
 import type { Edit } from './RecordSheet'
 import { AddLine, InkInput, InkNumber, InkPicker, RowRemove, SheetBlock } from './SheetBits'
 import { WildTalentTest } from './WildTalentTest'
@@ -28,6 +30,9 @@ export function WildTalentBlock({ c, edit, campaignSettings = null }: { c: Playe
   const blank = useContext(BlankPlay)
   const [used, setUsed] = useState('')
   const [cost, setCost] = useState(0)
+  const [maintenance, setMaintenance] = useState<Maintenance | null>(null)
+  const [keep, setKeep] = useState(false)
+  const [keepPSP, setKeepPSP] = useState(0)
   const talent = c.wildTalent ?? empty
   const has = hasWildTalent(c.wildTalent) || talent.powers.length > 0
   const psionicist = hasClass(c, 'Psionicist')
@@ -109,16 +114,37 @@ export function WildTalentBlock({ c, edit, campaignSettings = null }: { c: Playe
                   setUsed(v)
                   const p = find(v)
                   setCost(p ? initialPSP(p, edition) : 0)
+                  const m = p ? maintenanceOf(p, edition) : null
+                  setMaintenance(m)
+                  setKeep(!!m)
+                  setKeepPSP(m?.psp ?? m?.suggested ?? 0)
                 }}
               />
               <label className="psi-field">
                 <span className="rec-cell-label">PSP</span>
                 <InkNumber value={cost} min={0} max={999} label="Wild PSPs spent" onChange={setCost} />
               </label>
-              <button className="consequence-apply" disabled={cost <= 0} onClick={() => change((t) => ({ ...t, pspCurrent: Math.max(0, current - cost) }))}>
+              <MaintainChoice maintenance={maintenance} keep={keep} psp={keepPSP} onKeep={setKeep} onPSP={setKeepPSP} />
+              <button
+                className="consequence-apply"
+                disabled={cost <= 0}
+                onClick={() => {
+                  const kept = keep && maintenance && keepPSP > 0 ? [{ id: crypto.randomUUID().toUpperCase(), power: used, maintenance: keepPSP, period: maintenance.period, ticks: 0 }] : []
+                  change((t) => ({ ...t, pspCurrent: Math.max(0, current - cost), active: [...(t.active ?? []), ...kept] }))
+                  setKeep(false)
+                }}
+              >
                 Use
               </button>
             </div>
+          )}
+          {!untutored && (
+            <MaintainedPowers
+              active={talent.active ?? []}
+              current={current}
+              max={max}
+              onChange={edit ? (pool) => change((t) => ({ ...t, pspCurrent: pool.current, active: pool.active })) : undefined}
+            />
           )}
           <table className="psi-power-table">
             <thead>

@@ -445,6 +445,20 @@ export interface ProficiencyGrant {
   name: string
 }
 
+export interface PsionicActive {
+  id: string
+  /** Nome do poder (o título da base, ou o escrito à mão). */
+  power: string
+  /** PSPs de cada manutenção (perguntado uma vez quando o custo do poder é variável). */
+  maintenance: number
+  /** Período de cada manutenção; null = sem período no texto do poder. */
+  period?: "round" | "turn" | "hour" | "day" | null
+  /** Manutenções já pagas (os pauzinhos). */
+  ticks: number
+  /** Alvo ou observação (contato com quem, quantas criaturas). */
+  target?: string | null
+}
+
 export interface PsionicPowerEntry {
   id: string
   /** id em psionic_powers.json; null = poder escrito à mão. */
@@ -480,6 +494,8 @@ export interface Psionics {
   uses?: PsionicUse[]
   /** Versão dos poderes: original (CPsiH / Deck of Psionic Powers) ou revised (Skills & Powers); ausente = original. */
   edition?: "original" | "revised" | null
+  /** Poderes mantidos agora; ausente = nenhum — feito primeiro na web (2026-12-09). */
+  active?: PsionicActive[]
 }
 
 export interface QuantifiedItem {
@@ -624,6 +640,8 @@ export interface WildTalent {
   pspCurrent?: number | null
   /** Versão dos poderes: original (CPsiH / Deck) ou revised (Skills & Powers); ausente = original — feito primeiro na web. */
   edition?: "original" | "revised" | null
+  /** Poderes do wild talent mantidos agora; ausente = nenhum — feito primeiro na web (2026-12-09). */
+  active?: PsionicActive[]
 }
 
 export type WizardSchool = "Abjuration" | "Alteration" | "Conjuration/Summoning" | "Divination" | "Enchantment/Charm" | "Illusion/Phantasm" | "Invocation/Evocation" | "Necromancy"
