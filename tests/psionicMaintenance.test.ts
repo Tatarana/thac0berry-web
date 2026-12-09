@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 import { activate, dropPower, maintenanceOf, payMaintenance, refundMaintenance } from '../src/rules/psionicMaintenance.ts'
 
 const cost = (initial: string, maintenance: string | null, summary = '') => ({ powerScore: { raw: '' }, pspCost: { initial, maintenance, summary } })
@@ -54,7 +55,8 @@ test('soltar: cobra o que durou além dos pauzinhos, até o que houver', () => {
 })
 
 test('todos os poderes da base têm manutenção lida sem erro', () => {
-  const powers = JSON.parse(readFileSync(new URL('../../thac0berry-data/data/psionic_powers.json', import.meta.url), 'utf8'))
+  const source = resolve(process.env.DATA_DIR ?? join(import.meta.dirname, '..', '..', 'thac0berry-data', 'data'))
+  const powers = JSON.parse(readFileSync(join(source, 'psionic_powers.json'), 'utf8'))
   const list = Array.isArray(powers) ? powers : powers.powers
   let fixed = 0
   for (const p of list) for (const edition of ['original', 'revised'] as const) {
