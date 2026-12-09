@@ -81,7 +81,7 @@ export function CheckRoll({ score, cost, roll, onRoll }: { score: number | null;
     <span className="psi-check-roll">
       <span className="rec-cell-label">d20 ≤ {score}</span>
       <InkNumber value={roll ?? 0} min={0} max={20} label="Power check roll" onChange={(v) => onRoll(v >= 1 ? v : null)} />
-      <button className="paper-link" title="Roll 1d20" onClick={() => onRoll(d20())}>
+      <button className="psi-act psi-act-quiet" title="Roll 1d20" onClick={() => onRoll(d20())}>
         roll
       </button>
       {check && <span className={check.result === 'failure' ? 'rec-red psi-check-note' : 'psi-check-note'}>{check.note}</span>}
@@ -169,7 +169,7 @@ export function TelepathicCombat({ known, scoreOf }: { known: AttackMode[]; scor
         <label className="psi-field">
           <span className="rec-cell-label">my d20</span>
           <InkNumber value={mine ?? 0} min={0} max={20} label="Attack roll" onChange={(v) => setMine(v >= 1 ? v : null)} />
-          <button className="paper-link" onClick={() => setMine(d20())}>
+          <button className="psi-act psi-act-quiet" onClick={() => setMine(d20())}>
             roll
           </button>
         </label>

@@ -134,7 +134,7 @@ export function WildTalentBlock({ c, edit, campaignSettings = null }: { c: Playe
               <CheckRoll score={usedScore} cost={cost} roll={roll} onRoll={setRoll} />
               <MaintainChoice maintenance={maintenance} keep={keep} psp={keepPSP} onKeep={setKeep} onPSP={setKeepPSP} />
               <button
-                className="consequence-apply"
+                className="psi-act psi-act-strong"
                 disabled={paid.psp <= 0}
                 onClick={() => {
                   const worked = paid.check?.result !== 'failure'
