@@ -15585,29 +15585,22 @@ button.sh-chip:hover {
   }
 }
 
-/* Poderes mantidos: pauzinhos da manutenção (2026-12-09). */
+/* Poderes mantidos: pauzinhos da manutenção na linha do uso (2026-12-09). */
 .psi-maintained {
-  margin-top: 8px;
+  margin-top: 4px;
 }
 
-.psi-maintained-row {
-  flex-wrap: wrap;
-  align-items: center !important;
+.psi-uses li:has(.psi-maintain-tally) {
+  align-items: center;
 }
 
-.psi-maintained-name {
-  flex: 1;
-  min-width: 140px;
-}
-
-.psi-drop,
+.psi-maintain-tally,
 .psi-check {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
-.psi-drop .ink-number,
 .psi-maintain-choice .ink-number {
   width: 52px;
 }

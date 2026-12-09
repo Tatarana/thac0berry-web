@@ -20,7 +20,7 @@ import type { Edit } from './RecordSheet'
 import { DisciplineIcon } from './DisciplineIcon'
 import { PowerDetail, type PsionicPower } from './PowerDetail'
 import { PowerPicker } from './PowerPicker'
-import { MaintainChoice, MaintainedPowers } from './MaintainedPowers'
+import { MaintainChoice, MaintainedPowers, MaintainTally } from './MaintainedPowers'
 import { CheckRoll, CostHelper, paidAfter, RecoveryButtons, TelepathicCombat } from './PsionicUseBits'
 import { isAttackMode } from '../rules/psionicCheck'
 import { maintenanceOf, type Maintenance } from '../rules/psionicMaintenance'
@@ -256,7 +256,7 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
       change((x) => {
         x.uses = [...(x.uses ?? []), use]
         x.pspCurrent = Math.max(0, current - paid.psp)
-        if (worked && keep && maintenance && keepPSP > 0) x.active = [...(x.active ?? []), { id: newID(), power: usePower, maintenance: keepPSP, period: maintenance.period, ticks: 0 }]
+        if (worked && keep && maintenance && keepPSP > 0) x.active = [...(x.active ?? []), { id: use.id, power: usePower, maintenance: keepPSP, period: maintenance.period, ticks: 0 }]
       })
       setKeep(false)
       setRoll(null)
@@ -268,6 +268,16 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
   }
 
   const recent = [...(p.uses ?? [])].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8)
+  // Manutenção: o poder ativo tem o mesmo id do uso que o ligou; os pauzinhos ficam na linha do uso.
+  const active = p.active ?? []
+  const pool = { current, active }
+  const orphans = active.filter((a) => !recent.some((u) => u.id === a.id))
+  const onPool = (next: { current: number; active: typeof active }, paid: number, useID?: string) =>
+    change((x) => {
+      x.pspCurrent = next.current
+      x.active = next.active
+      if (useID && paid !== 0) x.uses = (x.uses ?? []).map((u) => (u.id === useID ? { ...u, psp: Math.max(0, u.psp + paid) } : u))
+    })
   const lastSession = recent[0]?.sessionID ?? null
   const over = (n: number, limit: number) => (n > limit ? ' psi-over' : '')
 
@@ -346,12 +356,7 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
             )}
           </div>
         </div>
-        <MaintainedPowers
-          active={p.active ?? []}
-          current={current}
-          max={max}
-          onChange={edit ? (pool) => change((x) => void ((x.pspCurrent = pool.current), (x.active = pool.active))) : undefined}
-        />
+        {!edit && <MaintainedPowers active={active} current={current} max={max} />}
         {edit && <RecoveryButtons current={current} max={max} maintaining={(p.active ?? []).length > 0} onRecover={(v) => change((x) => void (x.pspCurrent = v))} />}
         <p className="rec-soft psi-note">
           Recovery per hour without spending PSPs: hard exertion none · walking or riding 3 · sitting or reading 6 · sleeping or Rejuvenation 12.
@@ -383,18 +388,32 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
           </div>
           {recent.length > 0 && (
             <ul className="psi-uses">
-              {recent.map((u) => (
-                <li key={u.id}>
-                  <span>{new Date(u.date).toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short' })}</span>
-                  <span>{u.power || 'unnamed power'}</span>
-                  <span className="report-charge-count">{u.psp} PSP</span>
-                  <button className="paper-link" aria-label="Remove this use" onClick={() => change((x) => void (x.uses = (x.uses ?? []).filter((y) => y.id !== u.id)))}>
-                    ✕
-                  </button>
-                </li>
-              ))}
+              {recent.map((u) => {
+                const kept = active.find((a) => a.id === u.id)
+                return (
+                  <li key={u.id}>
+                    <span>{new Date(u.date).toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short' })}</span>
+                    <span>{u.power || 'unnamed power'}</span>
+                    {kept && <MaintainTally entry={kept} pool={pool} max={max} onChange={(next, paid) => onPool(next, paid, u.id)} />}
+                    <span className="report-charge-count">{u.psp} PSP</span>
+                    <button
+                      className="paper-link"
+                      aria-label="Remove this use"
+                      onClick={() =>
+                        change((x) => {
+                          x.uses = (x.uses ?? []).filter((y) => y.id !== u.id)
+                          x.active = (x.active ?? []).filter((a) => a.id !== u.id)
+                        })
+                      }
+                    >
+                      ✕
+                    </button>
+                  </li>
+                )
+              })}
             </ul>
           )}
+          <MaintainedPowers active={orphans} current={current} max={max} onChange={(next) => onPool(next, 0)} />
         </SheetBlock>
       )}
 
