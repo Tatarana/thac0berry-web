@@ -21,6 +21,8 @@ import { DisciplineIcon } from './DisciplineIcon'
 import { PowerDetail, type PsionicPower } from './PowerDetail'
 import { PowerPicker } from './PowerPicker'
 import { MaintainChoice, MaintainedPowers } from './MaintainedPowers'
+import { CheckRoll, CostHelper, paidAfter, RecoveryButtons, TelepathicCombat } from './PsionicUseBits'
+import { isAttackMode } from '../rules/psionicCheck'
 import { maintenanceOf, type Maintenance } from '../rules/psionicMaintenance'
 import { InkNumber, InkPicker, SheetBlock } from './SheetBits'
 import { TableText } from './TableRef'
@@ -153,6 +155,7 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
   const [maintenance, setMaintenance] = useState<Maintenance | null>(null)
   const [keep, setKeep] = useState(false)
   const [keepPSP, setKeepPSP] = useState(0)
+  const [roll, setRoll] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -228,26 +231,35 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
     setMaintenance(m)
     setKeep(!!m)
     setKeepPSP(m?.psp ?? m?.suggested ?? 0)
+    setRoll(null)
   }
+  const scoreOf = (name: string) => {
+    const data = dataOf(name)
+    return data && edition === 'original' ? (powerScoreFor(data.powerScore, c.abilities as unknown as Record<string, number>)?.value ?? null) : null
+  }
+  const paid = paidAfter(usePSP, usePower ? scoreOf(usePower) : null, roll)
+  const attacks = known.map((k) => k.name).filter(isAttackMode)
   const use = (name: string) => {
     choose(name)
     useBlock.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }
 
   async function registerUse() {
-    if (usePSP <= 0) return
+    if (paid.psp <= 0) return
     setBusy(true)
     setError(null)
     try {
       // Na sessão ativa da campanha (a mesma regra das folhas de magia).
       const sessionID = campaignID ? await activeSessionID(campaignID) : null
-      const use: PsionicUse = { id: newID(), date: isoNow(), sessionID, power: usePower, psp: usePSP }
+      const use: PsionicUse = { id: newID(), date: isoNow(), sessionID, power: usePower, psp: paid.psp }
+      const worked = paid.check?.result !== 'failure'
       change((x) => {
         x.uses = [...(x.uses ?? []), use]
-        x.pspCurrent = Math.max(0, current - usePSP)
-        if (keep && maintenance && keepPSP > 0) x.active = [...(x.active ?? []), { id: newID(), power: usePower, maintenance: keepPSP, period: maintenance.period, ticks: 0 }]
+        x.pspCurrent = Math.max(0, current - paid.psp)
+        if (worked && keep && maintenance && keepPSP > 0) x.active = [...(x.active ?? []), { id: newID(), power: usePower, maintenance: keepPSP, period: maintenance.period, ticks: 0 }]
       })
       setKeep(false)
+      setRoll(null)
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : String(reason))
     } finally {
@@ -340,6 +352,7 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
           max={max}
           onChange={edit ? (pool) => change((x) => void ((x.pspCurrent = pool.current), (x.active = pool.active))) : undefined}
         />
+        {edit && <RecoveryButtons current={current} max={max} maintaining={(p.active ?? []).length > 0} onRecover={(v) => change((x) => void (x.pspCurrent = v))} />}
         <p className="rec-soft psi-note">
           Recovery per hour without spending PSPs: hard exertion none · walking or riding 3 · sitting or reading 6 · sleeping or Rejuvenation 12.
         </p>
@@ -358,9 +371,11 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
               <span className="rec-cell-label">PSP</span>
               <InkNumber value={usePSP} min={0} max={999} label="PSPs spent" onChange={setUsePSP} />
             </label>
+            <CostHelper power={usePower ? dataOf(usePower) : undefined} edition={edition} psp={usePSP} onPSP={setUsePSP} />
+            <CheckRoll score={usePower ? scoreOf(usePower) : null} cost={usePSP} roll={roll} onRoll={setRoll} />
             <MaintainChoice maintenance={maintenance} keep={keep} psp={keepPSP} onKeep={setKeep} onPSP={setKeepPSP} />
-            <button className="consequence-apply" disabled={busy || usePSP <= 0} onClick={() => void registerUse()}>
-              Use
+            <button className="consequence-apply" disabled={busy || paid.psp <= 0} onClick={() => void registerUse()}>
+              {paid.check ? `Use (−${paid.psp} PSP)` : 'Use'}
             </button>
             <button className="paper-link" onClick={() => setReportSession(lastSession)}>
               session report
@@ -380,6 +395,12 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
               ))}
             </ul>
           )}
+        </SheetBlock>
+      )}
+
+      {attacks.length > 0 && edition === 'original' && (
+        <SheetBlock title="Telepathic Combat" trailing={<TableText book="CPsiH">Table 14: attack vs. defense</TableText>}>
+          <TelepathicCombat known={attacks} scoreOf={scoreOf} />
         </SheetBlock>
       )}
 

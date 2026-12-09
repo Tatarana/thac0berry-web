@@ -634,7 +634,7 @@ export function CharacterSheet() {
               )}
               {view === 'spellbook' && isArcaneCasterAny(character) && <WizardSpellbook c={character} edit={edit} />}
               {view === 'notebook' && id && <Notebook characterID={id} userID={userID} />}
-              {view === 'psionics' && hasClass(character, 'Psionicist') && <PsionicsPanel c={character} edit={edit} campaignID={campaignID} />}
+              {view === 'psionics' && hasClass(character, 'Psionicist') && <PsionicsPanel key={character.id} c={character} edit={edit} campaignID={campaignID} />}
               {view === 'companions' && <Companions c={character} edit={edit} />}
               {effectsOpen && <ActiveEffectsWindow c={character} edit={edit} onClose={() => setEffectsOpen(false)} />}
               {/* Regeneração em curso: janela flutuante em qualquer página da ficha (ajuste 4). */}

@@ -15611,3 +15611,37 @@ button.sh-chip:hover {
 .psi-maintain-choice .ink-number {
   width: 52px;
 }
+
+/* Uso de poder: custo variável, power check, recuperação e combate (2026-12-09). */
+.psi-cost-helper,
+.psi-check-roll,
+.psi-recovery {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+
+.psi-cost-helper .ink-number,
+.psi-check-roll .ink-number {
+  width: 48px;
+}
+
+.psi-recovery {
+  margin-top: 8px;
+}
+
+.psi-check-note {
+  font-size: 0.8rem;
+  font-style: italic;
+}
+
+.psi-combat {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.psi-combat-line {
+  margin: 0;
+}

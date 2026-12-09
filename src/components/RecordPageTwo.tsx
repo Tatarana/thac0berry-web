@@ -852,7 +852,7 @@ export function RecordPageTwo({
         <TextList title="Languages" items={c.languages} field="languages" edit={edit} />
         <TextList title="Allies & Henchmen" items={c.allies} field="allies" edit={edit} />
       </div>
-      <WildTalentBlock c={c} edit={edit} campaignSettings={campaignSettings} />
+      <WildTalentBlock key={c.id} c={c} edit={edit} campaignSettings={campaignSettings} />
       {/* Druida e ranger têm a aba própria; as outras classes acrescentam aqui. */}
       {!expectsCompanion(c) && (edit || (c.companions ?? []).length > 0) && <Companions c={c} edit={edit} />}
     </div>
