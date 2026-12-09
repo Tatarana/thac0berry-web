@@ -4,11 +4,12 @@ import { createPortal } from 'react-dom'
 import { loadData } from '../data/load'
 import { editionNames, editionText, initialPSP, pspCostText, type PsionicEdition } from '../rules/psionicEditions'
 import { hasClass } from '../rules/multiclass'
-import { isUntutored, powerScoreFor, shortRange } from '../rules/psionics'
+import { disciplines, isUntutored, powerScoreFor, shortRange } from '../rules/psionics'
 import { findWildPower, hasWildTalent, untutoredRolled, wildPSP, wildPSPPerLevel } from '../rules/wildTalent'
 import type { PlayerCharacter, WildTalent } from '../types/library'
 import { EditionChips } from './EditionChips'
 import { PowerDetail, type PsionicPower } from './PowerDetail'
+import { PowerPicker } from './PowerPicker'
 import type { Edit } from './RecordSheet'
 import { AddLine, InkInput, InkNumber, InkPicker, RowRemove, SheetBlock } from './SheetBits'
 import { WildTalentTest } from './WildTalentTest'
@@ -22,6 +23,7 @@ const empty: WildTalent = { powers: [], psionicStrengthPoints: 0 }
 export function WildTalentBlock({ c, edit, campaignSettings = null }: { c: PlayerCharacter; edit?: Edit; campaignSettings?: string[] | null }) {
   const [powers, setPowers] = useState<PsionicPower[] | null>(null)
   const [testing, setTesting] = useState(false)
+  const [picking, setPicking] = useState(false)
   const [reading, setReading] = useState<PsionicPower | null>(null)
   const blank = useContext(BlankPlay)
   const [used, setUsed] = useState('')
@@ -170,10 +172,25 @@ export function WildTalentBlock({ c, edit, campaignSettings = null }: { c: Playe
               {untutored ? '✦ roll the wild talent' : '✦ test for wild talent'}
             </button>
           )}
+          <AddLine label="power from the list" onClick={() => powers && setPicking(true)} />
           <AddLine label="power by hand" onClick={() => change((t) => ({ ...t, powers: [...t.powers, ''] }))} />
         </div>
       )}
       {testing && edit && powers && <WildTalentTest c={c} edit={edit} powers={powers} automatic={!!campaignSettings?.includes('Dark Sun')} onClose={() => setTesting(false)} />}
+      {picking && edit && powers && (
+        <PowerPicker
+          edition={edition}
+          powers={powers}
+          owned={[...disciplines]}
+          known={new Set(talent.powers.map((name) => find(name)?.id ?? ''))}
+          subtitle="Any discipline: the wild talent the DM allows (or the one rolled on the tables)"
+          onChoose={(p) => {
+            setPicking(false)
+            change((t) => ({ ...t, powers: [...t.powers.filter((name) => name.trim() !== ''), p.title] }))
+          }}
+          onClose={() => setPicking(false)}
+        />
+      )}
       {reading && createPortal(<PowerDetail power={reading} edition={edition} onClose={() => setReading(null)} />, document.body)}
     </SheetBlock>
   )
