@@ -61,7 +61,7 @@ export function MaintainedPowers({
               )}
               <span className="report-charge-count">{a.ticks * a.maintenance} PSP</span>
               {onChange && !isDropping && (
-                <button className="paper-link" title="Stop maintaining this power" onClick={() => setDropping({ id: a.id, lasted: a.ticks })}>
+                <button className="psi-act psi-act-quiet" title="Stop maintaining this power" onClick={() => setDropping({ id: a.id, lasted: a.ticks })}>
                   drop
                 </button>
               )}
@@ -69,18 +69,18 @@ export function MaintainedPowers({
                 <span className="psi-drop">
                   <span className="rec-soft">lasted</span>
                   <InkNumber value={dropping.lasted} min={0} max={9999} label={`${a.power}: how many ${unit}s it lasted`} onChange={(v) => setDropping({ id: a.id, lasted: v })} />
-                  <span className="rec-soft">{unit}s{extra > 0 ? ` (−${Math.min(extra, current)} PSP)` : ''}</span>
+                  <span className="rec-soft">{unit}s</span>
                   <button
-                    className="consequence-apply"
+                    className="psi-act psi-act-red"
                     onClick={() => {
                       setDropping(null)
                       onChange(dropPower(pool, a.id, dropping.lasted))
                     }}
                   >
-                    Drop
+                    drop{extra > 0 ? ` −${Math.min(extra, current)}` : ''}
                   </button>
-                  <button className="paper-link" aria-label="Keep maintaining" onClick={() => setDropping(null)}>
-                    ✕
+                  <button className="psi-act psi-act-quiet" onClick={() => setDropping(null)}>
+                    keep
                   </button>
                 </span>
               )}
@@ -91,7 +91,7 @@ export function MaintainedPowers({
       {fallen && (
         <p className="psi-note rec-red">
           {fallen} dropped: not enough PSPs for the maintenance.{' '}
-          <button className="paper-link" onClick={() => setFallen(null)}>
+          <button className="psi-act psi-act-quiet" onClick={() => setFallen(null)}>
             ok
           </button>
         </p>

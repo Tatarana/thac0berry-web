@@ -15645,3 +15645,54 @@ button.sh-chip:hover {
 .psi-combat-line {
   margin: 0;
 }
+
+/* Ações da ficha psiônica (2026-12-09): carimbo de tinta, no tom das barras
+   dos blocos (versalete espaçado); nada de botão verde de aplicativo. */
+.psi-act {
+  font: inherit;
+  font-size: 0.66rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  line-height: 1;
+  padding: 4px 9px 3px;
+  background: transparent;
+  color: var(--ink);
+  border: 1.2px solid var(--ink);
+  border-radius: 2px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.psi-act:hover:not(:disabled) {
+  background: var(--ink);
+  color: var(--sheet);
+}
+
+.psi-act:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.psi-act-strong {
+  background: var(--ink);
+  color: var(--sheet);
+}
+
+.psi-act-strong:hover:not(:disabled) {
+  background: rgb(47 39 28 / 0.82);
+}
+
+.psi-act-red {
+  color: var(--red-ink);
+  border-color: var(--red-ink);
+}
+
+.psi-act-red:hover:not(:disabled) {
+  background: var(--red-ink);
+  color: var(--sheet);
+}
+
+.psi-act-quiet {
+  border-color: rgb(47 39 28 / 0.35);
+  color: var(--ink-soft);
+}

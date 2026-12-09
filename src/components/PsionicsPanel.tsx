@@ -374,7 +374,7 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
             <CostHelper power={usePower ? dataOf(usePower) : undefined} edition={edition} psp={usePSP} onPSP={setUsePSP} />
             <CheckRoll score={usePower ? scoreOf(usePower) : null} cost={usePSP} roll={roll} onRoll={setRoll} />
             <MaintainChoice maintenance={maintenance} keep={keep} psp={keepPSP} onKeep={setKeep} onPSP={setKeepPSP} />
-            <button className="consequence-apply" disabled={busy || paid.psp <= 0} onClick={() => void registerUse()}>
+            <button className="psi-act psi-act-strong" disabled={busy || paid.psp <= 0} onClick={() => void registerUse()}>
               {paid.check ? `Use (−${paid.psp} PSP)` : 'Use'}
             </button>
             <button className="paper-link" onClick={() => setReportSession(lastSession)}>
