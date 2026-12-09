@@ -20,6 +20,8 @@ import type { Edit } from './RecordSheet'
 import { DisciplineIcon } from './DisciplineIcon'
 import { PowerDetail, type PsionicPower } from './PowerDetail'
 import { PowerPicker } from './PowerPicker'
+import { MaintainChoice, MaintainedPowers } from './MaintainedPowers'
+import { maintenanceOf, type Maintenance } from '../rules/psionicMaintenance'
 import { InkNumber, InkPicker, SheetBlock } from './SheetBits'
 import { TableText } from './TableRef'
 
@@ -147,6 +149,10 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
   const [mapOpen, setMapOpen] = useState(false)
   const [usePower, setUsePower] = useState('')
   const [usePSP, setUsePSP] = useState(0)
+  // Manutenção do poder escolhido no "Use a Power": liga por padrão; o custo variável é perguntado aqui.
+  const [maintenance, setMaintenance] = useState<Maintenance | null>(null)
+  const [keep, setKeep] = useState(false)
+  const [keepPSP, setKeepPSP] = useState(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -214,9 +220,17 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
     const data = dataOf(name)
     return data ? initialPSP(data, edition) : 0
   }
-  const use = (name: string) => {
+  const choose = (name: string) => {
     setUsePower(name)
     setUsePSP(costOf(name))
+    const data = dataOf(name)
+    const m = data ? maintenanceOf(data, edition) : null
+    setMaintenance(m)
+    setKeep(!!m)
+    setKeepPSP(m?.psp ?? m?.suggested ?? 0)
+  }
+  const use = (name: string) => {
+    choose(name)
     useBlock.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }
 
@@ -231,7 +245,9 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
       change((x) => {
         x.uses = [...(x.uses ?? []), use]
         x.pspCurrent = Math.max(0, current - usePSP)
+        if (keep && maintenance && keepPSP > 0) x.active = [...(x.active ?? []), { id: newID(), power: usePower, maintenance: keepPSP, period: maintenance.period, ticks: 0 }]
       })
+      setKeep(false)
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : String(reason))
     } finally {
@@ -318,6 +334,12 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
             )}
           </div>
         </div>
+        <MaintainedPowers
+          active={p.active ?? []}
+          current={current}
+          max={max}
+          onChange={edit ? (pool) => change((x) => void ((x.pspCurrent = pool.current), (x.active = pool.active))) : undefined}
+        />
         <p className="rec-soft psi-note">
           Recovery per hour without spending PSPs: hard exertion none · walking or riding 3 · sitting or reading 6 · sleeping or Rejuvenation 12.
         </p>
@@ -330,15 +352,13 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
               value={usePower}
               label="Power used"
               options={[{ value: '', label: 'choose a power…' }, ...known.map((k) => ({ value: k.name, label: k.name, hint: k.tier ?? undefined })), ...wild.filter(Boolean).map((name) => ({ value: name, label: name, hint: 'wild talent' }))]}
-              onChange={(v) => {
-                setUsePower(v)
-                setUsePSP(costOf(v))
-              }}
+              onChange={choose}
             />
             <label className="psi-field">
               <span className="rec-cell-label">PSP</span>
               <InkNumber value={usePSP} min={0} max={999} label="PSPs spent" onChange={setUsePSP} />
             </label>
+            <MaintainChoice maintenance={maintenance} keep={keep} psp={keepPSP} onKeep={setKeep} onPSP={setKeepPSP} />
             <button className="consequence-apply" disabled={busy || usePSP <= 0} onClick={() => void registerUse()}>
               Use
             </button>

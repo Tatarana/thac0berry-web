@@ -15584,3 +15584,30 @@ button.sh-chip:hover {
     min-height: 36px;
   }
 }
+
+/* Poderes mantidos: pauzinhos da manutenção (2026-12-09). */
+.psi-maintained {
+  margin-top: 8px;
+}
+
+.psi-maintained-row {
+  flex-wrap: wrap;
+  align-items: center !important;
+}
+
+.psi-maintained-name {
+  flex: 1;
+  min-width: 140px;
+}
+
+.psi-drop,
+.psi-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.psi-drop .ink-number,
+.psi-maintain-choice .ink-number {
+  width: 52px;
+}

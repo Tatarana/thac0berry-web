@@ -56,7 +56,7 @@ function shortCost(text: string): string | null {
 }
 
 /** O resumo revisado, "inicial/manutenção" ou "inicial/unidade/manutenção", em duas partes. */
-function revisedParts(summary: string): [string, string] {
+export function revisedParts(summary: string): [string, string] {
   // "40/20 or 80/40": duas opções; mostra a primeira, marcada com "*".
   if (/\s+or\s+/i.test(summary)) {
     const [i, m = ''] = summary.split(/\s+or\s+/i)[0].split('/')
