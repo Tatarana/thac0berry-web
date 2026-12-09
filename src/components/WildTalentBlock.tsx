@@ -11,6 +11,7 @@ import { EditionChips } from './EditionChips'
 import { PowerDetail, type PsionicPower } from './PowerDetail'
 import { PowerPicker } from './PowerPicker'
 import { MaintainChoice, MaintainedPowers } from './MaintainedPowers'
+import { CheckRoll, CostHelper, paidAfter, RecoveryButtons } from './PsionicUseBits'
 import { maintenanceOf, type Maintenance } from '../rules/psionicMaintenance'
 import type { Edit } from './RecordSheet'
 import { AddLine, InkInput, InkNumber, InkPicker, RowRemove, SheetBlock } from './SheetBits'
@@ -33,6 +34,7 @@ export function WildTalentBlock({ c, edit, campaignSettings = null }: { c: Playe
   const [maintenance, setMaintenance] = useState<Maintenance | null>(null)
   const [keep, setKeep] = useState(false)
   const [keepPSP, setKeepPSP] = useState(0)
+  const [roll, setRoll] = useState<number | null>(null)
   const talent = c.wildTalent ?? empty
   const has = hasWildTalent(c.wildTalent) || talent.powers.length > 0
   const psionicist = hasClass(c, 'Psionicist')
@@ -54,6 +56,9 @@ export function WildTalentBlock({ c, edit, campaignSettings = null }: { c: Playe
   const find = (name: string) => (powers ? findWildPower(name, powers) : undefined)
   const fromPowers = powers ? wildPSP(talent.powers, powers, edition) : 0
   const abilities = c.abilities as unknown as Record<string, number>
+  const usedData = used ? find(used) : undefined
+  const usedScore = usedData && edition === 'original' ? (powerScoreFor(usedData.powerScore, abilities)?.value ?? null) : null
+  const paid = paidAfter(cost, usedScore, roll)
 
   return (
     <SheetBlock title="Wild Talent" trailing={has ? String(talent.powers.length) : 'CPsiH'}>
@@ -118,25 +123,33 @@ export function WildTalentBlock({ c, edit, campaignSettings = null }: { c: Playe
                   setMaintenance(m)
                   setKeep(!!m)
                   setKeepPSP(m?.psp ?? m?.suggested ?? 0)
+                  setRoll(null)
                 }}
               />
               <label className="psi-field">
                 <span className="rec-cell-label">PSP</span>
                 <InkNumber value={cost} min={0} max={999} label="Wild PSPs spent" onChange={setCost} />
               </label>
+              <CostHelper power={usedData} edition={edition} psp={cost} onPSP={setCost} />
+              <CheckRoll score={usedScore} cost={cost} roll={roll} onRoll={setRoll} />
               <MaintainChoice maintenance={maintenance} keep={keep} psp={keepPSP} onKeep={setKeep} onPSP={setKeepPSP} />
               <button
                 className="consequence-apply"
-                disabled={cost <= 0}
+                disabled={paid.psp <= 0}
                 onClick={() => {
-                  const kept = keep && maintenance && keepPSP > 0 ? [{ id: crypto.randomUUID().toUpperCase(), power: used, maintenance: keepPSP, period: maintenance.period, ticks: 0 }] : []
-                  change((t) => ({ ...t, pspCurrent: Math.max(0, current - cost), active: [...(t.active ?? []), ...kept] }))
+                  const worked = paid.check?.result !== 'failure'
+                  const kept = worked && keep && maintenance && keepPSP > 0 ? [{ id: crypto.randomUUID().toUpperCase(), power: used, maintenance: keepPSP, period: maintenance.period, ticks: 0 }] : []
+                  change((t) => ({ ...t, pspCurrent: Math.max(0, current - paid.psp), active: [...(t.active ?? []), ...kept] }))
                   setKeep(false)
+                  setRoll(null)
                 }}
               >
-                Use
+                {paid.check ? `Use (−${paid.psp} PSP)` : 'Use'}
               </button>
             </div>
+          )}
+          {!untutored && edit && (
+            <RecoveryButtons current={current} max={max} maintaining={(talent.active ?? []).length > 0} onRecover={(v) => change((t) => ({ ...t, pspCurrent: v }))} />
           )}
           {!untutored && (
             <MaintainedPowers

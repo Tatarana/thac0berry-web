@@ -11,6 +11,7 @@ import { preparedSpells } from '../../rules/sharedCharacter'
 import { findWildPower, hasWildTalent } from '../../rules/wildTalent'
 import type { PlayerCharacter, SpellSheet } from '../../types/library'
 import { PowerDetail, type PsionicPower } from '../PowerDetail'
+import { MaintainedPowers } from '../MaintainedPowers'
 import { SpellDetail } from '../SpellDetail'
 import { Block, Row } from './parts'
 
@@ -167,6 +168,7 @@ export function MagicTab({ character: c, sheets }: { character: PlayerCharacter;
       {psionicist && (
         <Block title="Psionics" note={total !== null ? `${Math.max(0, c.psionics?.pspCurrent ?? total)} of ${total} PSPs` : undefined}>
           {(c.psionics?.disciplines ?? []).length > 0 && <p className="qv-hint">{c.psionics!.disciplines!.join(' · ')}</p>}
+          <MaintainedPowers active={c.psionics?.active ?? []} current={0} max={null} />
           <ul className="qv-rows">{known.map((k) => powerRow(k.id, k.name, [k.discipline, k.tier, k.enhanced && '✦ enhanced'].filter(Boolean).join(' · ')))}</ul>
           {modes.length > 0 && (
             <>
@@ -179,6 +181,7 @@ export function MagicTab({ character: c, sheets }: { character: PlayerCharacter;
 
       {wild && (
         <Block title="Wild talent" note={`${Math.max(0, wild.pspCurrent ?? wild.psionicStrengthPoints)} of ${wild.psionicStrengthPoints} PSPs`}>
+          <MaintainedPowers active={wild.active ?? []} current={0} max={null} />
           <ul className="qv-rows">{wild.powers.filter(Boolean).map((name) => powerRow(name, name))}</ul>
         </Block>
       )}
