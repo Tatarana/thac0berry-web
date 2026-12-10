@@ -74,7 +74,20 @@ export function CostHelper({ power, edition, psp, onPSP }: { power: (EditionSour
 }
 
 /** O d20 do power check: rolar ou escrever o resultado. Sem score (versão revisada), não aparece. */
-export function CheckRoll({ score, cost, roll, onRoll }: { score: number | null; cost: number; roll: number | null; onRoll: (v: number | null) => void }) {
+export function CheckRoll({
+  score,
+  cost,
+  roll,
+  onRoll,
+  results,
+}: {
+  score: number | null
+  cost: number
+  roll: number | null
+  onRoll: (v: number | null) => void
+  /** O que o livro diz do score exato e do 20 (73 poderes têm). */
+  results?: { powerScoreSuccess: string; criticalFailure20: string } | null
+}) {
   if (score === null) return null
   const check = roll === null ? null : powerCheck(roll, score, cost)
   return (
@@ -85,6 +98,8 @@ export function CheckRoll({ score, cost, roll, onRoll }: { score: number | null;
         roll
       </button>
       {check && <span className={check.result === 'failure' ? 'rec-red psi-check-note' : 'psi-check-note'}>{check.note}</span>}
+      {check?.result === 'special' && results?.powerScoreSuccess && <span className="psi-check-book">{results.powerScoreSuccess}</span>}
+      {roll === 20 && results?.criticalFailure20 && <span className="psi-check-book rec-red">{results.criticalFailure20}</span>}
     </span>
   )
 }
@@ -97,7 +112,20 @@ export const paidAfter = (cost: number, score: number | null, roll: number | nul
 }
 
 /** Tabela 6: uma hora sem gastar PSPs. Mantendo poder, não recupera. */
-export function RecoveryButtons({ current, max, maintaining, onRecover }: { current: number; max: number | null; maintaining: boolean; onRecover: (v: number) => void }) {
+export function RecoveryButtons({
+  current,
+  max,
+  maintaining,
+  onRecover,
+  compact = false,
+}: {
+  current: number
+  max: number | null
+  maintaining: boolean
+  onRecover: (v: number) => void
+  /** Celular: "walk +3 · rest +6 · sleep +12". */
+  compact?: boolean
+}) {
   if (max === null || max <= 0) return null
   return (
     <div className="psi-recovery">
@@ -107,10 +135,10 @@ export function RecoveryButtons({ current, max, maintaining, onRecover }: { curr
           key={r.perHour}
           className="chip"
           disabled={maintaining || current >= max}
-          title={maintaining ? 'No recovery while maintaining a power' : `+${r.perHour} PSPs (Table 6)`}
+          title={maintaining ? 'No recovery while maintaining a power' : `${r.activity}: +${r.perHour} PSPs (Table 6)`}
           onClick={() => onRecover(recover(current, max, r.perHour, 1))}
         >
-          {r.activity} +{r.perHour}
+          {compact ? r.short : r.activity} +{r.perHour}
         </button>
       ))}
       {maintaining && <span className="rec-soft">no recovery while maintaining a power</span>}

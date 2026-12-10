@@ -5,27 +5,33 @@ import { damageText, shortCastingTime, type SpellIndexEntry } from '../../data/s
 import { useSheetSpells } from '../../lib/useSheetSpells'
 import { casterLevel, hasClass, hasSpellSheetAny, levelOf } from '../../rules/multiclass'
 import { editionOf, pspCostText } from '../../rules/psionicEditions'
-import { powerScoreFor, psionicMaximum, pspMax, shortRange } from '../../rules/psionics'
+import { emptyPsionics, isUntutored, powerScoreFor, psionicMaximum, pspMax, shortRange } from '../../rules/psionics'
 import { gypsyKnownSpellsOnly } from '../../rules/ravenloft'
 import { preparedSpells } from '../../rules/sharedCharacter'
 import { findWildPower, hasWildTalent } from '../../rules/wildTalent'
 import type { PlayerCharacter, SpellSheet } from '../../types/library'
 import { PowerDetail, type PsionicPower } from '../PowerDetail'
 import { MaintainedPowers } from '../MaintainedPowers'
+import { RecoveryButtons } from '../PsionicUseBits'
+import type { Edit } from '../RecordSheet'
+import { MobilePowerUse } from './PsionicUse'
+import { chargeUse, type Pool } from '../../rules/psionicMaintenance'
 import { SpellDetail } from '../SpellDetail'
 import { Block, Row } from './parts'
 
 // A aba Magic da consulta no celular: o que está memorizado no dia, o grimório
-// ou as esferas e os psiônicos. Só leitura; tocar num nome abre a descrição.
+// ou as esferas e os psiônicos. Tocar num nome abre a descrição; com `edit`
+// (a ficha é de quem está vendo), os psiônicos também se usam daqui:
+// o poder abre com o "Use" no topo, e os mantidos têm os pauzinhos.
 
 const dayLabel = (s: SpellSheet) => s.title || new Date(s.date).toLocaleDateString('en-US', { dateStyle: 'medium' })
 
-export function MagicTab({ character: c, sheets }: { character: PlayerCharacter; sheets: SpellSheet[] }) {
+export function MagicTab({ character: c, sheets, edit, campaignID = null }: { character: PlayerCharacter; sheets: SpellSheet[]; edit?: Edit; campaignID?: string | null }) {
   // O dia aberto; sem escolha, o mais recente (o último da lista).
   const [dayID, setDayID] = useState<string | null>(null)
   const sheet = sheets.find((s) => s.id === dayID) ?? sheets[sheets.length - 1]
   const [openSpell, setOpenSpell] = useState<SpellIndexEntry | null>(null)
-  const [openPower, setOpenPower] = useState<PsionicPower | null>(null)
+  const [openPower, setOpenPower] = useState<{ power: PsionicPower; pool: 'psionics' | 'wild'; defense: boolean } | null>(null)
   const [powers, setPowers] = useState<PsionicPower[]>([])
   const psionicist = hasClass(c, 'Psionicist')
   const wild = hasWildTalent(c.wildTalent) ? c.wildTalent : null
@@ -60,11 +66,26 @@ export function MagicTab({ character: c, sheets }: { character: PlayerCharacter;
   const total = psionicist ? pspMax(c.psionics, psionicMaximum(c, levelOf(c, 'Psionicist') ?? c.level)) : null
   const known = c.psionics?.powers ?? []
   const modes = c.psionics?.defenseModes ?? []
-  const powerRow = (key: string, name: string, extra?: string) => {
+  const psiCurrent = Math.max(0, c.psionics?.pspCurrent ?? total ?? 0)
+  const wildMax = Math.max(0, wild?.psionicStrengthPoints ?? 0)
+  const wildCurrent = Math.max(0, wild?.pspCurrent ?? wildMax)
+  // Untutored One: os poderes do wild talent gastam do poço psiônico.
+  const wildPool: 'psionics' | 'wild' = isUntutored(c) ? 'psionics' : 'wild'
+  const onPsiPool = (next: Pool, paid: number, id: string) =>
+    edit?.((x) => {
+      const block = { ...emptyPsionics(), ...(x.psionics ?? {}) }
+      block.pspCurrent = next.current
+      block.active = next.active
+      block.uses = chargeUse(block.uses, id, paid)
+      x.psionics = block
+    })
+  const onWildPool = (next: Pool) =>
+    edit?.((x) => void (x.wildTalent = { ...(x.wildTalent ?? { powers: [], psionicStrengthPoints: 0 }), pspCurrent: next.current, active: next.active }))
+  const powerRow = (key: string, name: string, extra?: string, pool: 'psionics' | 'wild' = 'psionics', defense = false) => {
     const found = findWildPower(name, powers)
     const score = found && edition === 'original' ? powerScoreFor(found.powerScore, abilities) : null
     const detail = [extra, found && `PSP ${pspCostText(found, edition) || '—'}`, found && `range ${shortRange(found.parameters.range)}`].filter(Boolean).join(' · ')
-    return <Row key={key} name={name} detail={detail || undefined} side={score ? `score ${score.value}` : undefined} onOpen={found ? () => setOpenPower(found) : undefined} />
+    return <Row key={key} name={name} detail={detail || undefined} side={score ? `score ${score.value}` : undefined} onOpen={found ? () => setOpenPower({ power: found, pool, defense }) : undefined} />
   }
 
   return (
@@ -168,12 +189,13 @@ export function MagicTab({ character: c, sheets }: { character: PlayerCharacter;
       {psionicist && (
         <Block title="Psionics" note={total !== null ? `${Math.max(0, c.psionics?.pspCurrent ?? total)} of ${total} PSPs` : undefined}>
           {(c.psionics?.disciplines ?? []).length > 0 && <p className="qv-hint">{c.psionics!.disciplines!.join(' · ')}</p>}
-          <MaintainedPowers active={c.psionics?.active ?? []} current={0} max={null} />
+          <MaintainedPowers active={c.psionics?.active ?? []} current={psiCurrent} max={total} onChange={edit ? onPsiPool : undefined} />
+          {edit && <RecoveryButtons current={psiCurrent} max={total} maintaining={(c.psionics?.active ?? []).length > 0} compact onRecover={(v) => edit((x) => void (x.psionics = { ...emptyPsionics(), ...(x.psionics ?? {}), pspCurrent: v }))} />}
           <ul className="qv-rows">{known.map((k) => powerRow(k.id, k.name, [k.discipline, k.tier, k.enhanced && '✦ enhanced'].filter(Boolean).join(' · ')))}</ul>
           {modes.length > 0 && (
             <>
               <p className="sh-label">Defense modes</p>
-              <ul className="qv-rows">{modes.map((m) => powerRow(m, m))}</ul>
+              <ul className="qv-rows">{modes.map((m) => powerRow(m, m, undefined, 'psionics', true))}</ul>
             </>
           )}
         </Block>
@@ -181,13 +203,37 @@ export function MagicTab({ character: c, sheets }: { character: PlayerCharacter;
 
       {wild && (
         <Block title="Wild talent" note={`${Math.max(0, wild.pspCurrent ?? wild.psionicStrengthPoints)} of ${wild.psionicStrengthPoints} PSPs`}>
-          <MaintainedPowers active={wild.active ?? []} current={0} max={null} />
-          <ul className="qv-rows">{wild.powers.filter(Boolean).map((name) => powerRow(name, name))}</ul>
+          {wildPool === 'wild' && <MaintainedPowers active={wild.active ?? []} current={wildCurrent} max={wildMax} onChange={edit ? onWildPool : undefined} />}
+          {edit && wildPool === 'wild' && <RecoveryButtons current={wildCurrent} max={wildMax} maintaining={(wild.active ?? []).length > 0} compact onRecover={(v) => edit((x) => void (x.wildTalent = { ...(x.wildTalent ?? { powers: [], psionicStrengthPoints: 0 }), pspCurrent: v }))} />}
+          <ul className="qv-rows">{wild.powers.filter(Boolean).map((name) => powerRow(name, name, undefined, wildPool))}</ul>
         </Block>
       )}
 
       {openSpell && createPortal(<SpellDetail entry={openSpell} onClose={() => setOpenSpell(null)} />, document.body)}
-      {openPower && createPortal(<PowerDetail power={openPower} edition={edition} onClose={() => setOpenPower(null)} />, document.body)}
+      {openPower &&
+        createPortal(
+          <PowerDetail
+            power={openPower.power}
+            edition={openPower.pool === 'wild' && wild?.edition === 'revised' ? 'revised' : openPower.pool === 'wild' ? 'original' : edition}
+            onClose={() => setOpenPower(null)}
+            action={
+              edit ? (
+                <MobilePowerUse
+                  c={c}
+                  power={openPower.power}
+                  edition={openPower.pool === 'wild' && wild?.edition === 'revised' ? 'revised' : openPower.pool === 'wild' ? 'original' : edition}
+                  pool={openPower.pool}
+                  current={openPower.pool === 'wild' ? wildCurrent : psiCurrent}
+                  defenseMode={openPower.defense}
+                  edit={edit}
+                  campaignID={campaignID}
+                  onDone={() => setOpenPower(null)}
+                />
+              ) : undefined
+            }
+          />,
+          document.body,
+        )}
     </>
   )
 }

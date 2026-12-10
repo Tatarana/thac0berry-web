@@ -35,6 +35,7 @@ export function WildTalentBlock({ c, edit, campaignSettings = null }: { c: Playe
   const [keep, setKeep] = useState(false)
   const [keepPSP, setKeepPSP] = useState(0)
   const [roll, setRoll] = useState<number | null>(null)
+  const [target, setTarget] = useState('')
   const talent = c.wildTalent ?? empty
   const has = hasWildTalent(c.wildTalent) || talent.powers.length > 0
   const psionicist = hasClass(c, 'Psionicist')
@@ -124,6 +125,7 @@ export function WildTalentBlock({ c, edit, campaignSettings = null }: { c: Playe
                   setKeep(!!m)
                   setKeepPSP(m?.psp ?? m?.suggested ?? 0)
                   setRoll(null)
+                  setTarget('')
                 }}
               />
               <label className="psi-field">
@@ -131,14 +133,14 @@ export function WildTalentBlock({ c, edit, campaignSettings = null }: { c: Playe
                 <InkNumber value={cost} min={0} max={999} label="Wild PSPs spent" onChange={setCost} />
               </label>
               <CostHelper power={usedData} edition={edition} psp={cost} onPSP={setCost} />
-              <CheckRoll score={usedScore} cost={cost} roll={roll} onRoll={setRoll} />
-              <MaintainChoice maintenance={maintenance} keep={keep} psp={keepPSP} onKeep={setKeep} onPSP={setKeepPSP} />
+              <CheckRoll score={usedScore} cost={cost} roll={roll} onRoll={setRoll} results={usedData?.description.sections.powerScoreRollResults} />
+              <MaintainChoice maintenance={maintenance} keep={keep} psp={keepPSP} onKeep={setKeep} onPSP={setKeepPSP} target={target} onTarget={setTarget} />
               <button
                 className="psi-act psi-act-strong"
                 disabled={paid.psp <= 0}
                 onClick={() => {
                   const worked = paid.check?.result !== 'failure'
-                  const kept = worked && keep && maintenance && keepPSP > 0 ? [{ id: crypto.randomUUID().toUpperCase(), power: used, maintenance: keepPSP, period: maintenance.period, ticks: 0 }] : []
+                  const kept = worked && keep && maintenance && keepPSP > 0 ? [{ id: crypto.randomUUID().toUpperCase(), power: used, maintenance: keepPSP, period: maintenance.period, ticks: 0, target: target.trim() || null }] : []
                   change((t) => ({ ...t, pspCurrent: Math.max(0, current - paid.psp), active: [...(t.active ?? []), ...kept] }))
                   setKeep(false)
                   setRoll(null)

@@ -23,7 +23,7 @@ import { PowerPicker } from './PowerPicker'
 import { MaintainChoice, MaintainedPowers, MaintainTally } from './MaintainedPowers'
 import { CheckRoll, CostHelper, paidAfter, RecoveryButtons, TelepathicCombat } from './PsionicUseBits'
 import { isAttackMode } from '../rules/psionicCheck'
-import { maintenanceOf, type Maintenance } from '../rules/psionicMaintenance'
+import { chargeUse, upkeepOf, type Maintenance } from '../rules/psionicMaintenance'
 import { InkNumber, InkPicker, SheetBlock } from './SheetBits'
 import { TableText } from './TableRef'
 
@@ -60,7 +60,7 @@ function PsionicReport({ c, sessionID, onClose }: { c: PlayerCharacter; sessionI
   const uses = (c.psionics?.uses ?? []).filter((u) => same(u.sessionID))
   const byPower = new Map<string, number>()
   for (const u of uses) byPower.set(u.power || 'unnamed power', (byPower.get(u.power || 'unnamed power') ?? 0) + u.psp)
-  const { psp, xp } = psionicXP(uses)
+  const { psp, avoided, xp } = psionicXP(uses)
   // Classe dupla (MC4b): psionicista anterior — o XP vai para a classe atual, com o bônus dela.
   const current = canonicalClass(c.characterClass)
   const formerPsionicist = isDualClass(c) && current !== 'Psionicist'
@@ -91,10 +91,18 @@ function PsionicReport({ c, sessionID, onClose }: { c: PlayerCharacter; sessionI
         <ul className="report-charges report-xp">
           <li>
             <span>
-              Powers used <span className="paper-soft">({psp} PSP × 10 XP)</span>
+              Powers used <span className="paper-soft">({psp - avoided} PSP × 10 XP)</span>
             </span>
-            <span className="report-charge-count">{xp.toLocaleString('en-US')} XP</span>
+            <span className="report-charge-count">{((psp - avoided) * 10).toLocaleString('en-US')} XP</span>
           </li>
+          {avoided > 0 && (
+            <li>
+              <span>
+                Combat avoided <span className="paper-soft">({avoided} PSP × 15 XP)</span>
+              </span>
+              <span className="report-charge-count">{(avoided * 15).toLocaleString('en-US')} XP</span>
+            </li>
+          )}
           <li>
             <span>
               Prime requisite bonus{' '}
@@ -156,6 +164,7 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
   const [keep, setKeep] = useState(false)
   const [keepPSP, setKeepPSP] = useState(0)
   const [roll, setRoll] = useState<number | null>(null)
+  const [target, setTarget] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -227,8 +236,10 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
     setUsePower(name)
     setUsePSP(costOf(name))
     const data = dataOf(name)
-    const m = data ? maintenanceOf(data, edition) : null
+    // Modo de defesa: paga de novo a cada rodada ligada (os pauzinhos contam as rodadas).
+    const m = data ? upkeepOf(data, edition, (p.defenseModes ?? []).includes(name)) : null
     setMaintenance(m)
+    setTarget('')
     setKeep(!!m)
     setKeepPSP(m?.psp ?? m?.suggested ?? 0)
     setRoll(null)
@@ -256,7 +267,7 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
       change((x) => {
         x.uses = [...(x.uses ?? []), use]
         x.pspCurrent = Math.max(0, current - paid.psp)
-        if (worked && keep && maintenance && keepPSP > 0) x.active = [...(x.active ?? []), { id: use.id, power: usePower, maintenance: keepPSP, period: maintenance.period, ticks: 0 }]
+        if (worked && keep && maintenance && keepPSP > 0) x.active = [...(x.active ?? []), { id: use.id, power: usePower, maintenance: keepPSP, period: maintenance.period, ticks: 0, target: target.trim() || null }]
       })
       setKeep(false)
       setRoll(null)
@@ -276,7 +287,7 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
     change((x) => {
       x.pspCurrent = next.current
       x.active = next.active
-      if (useID && paid !== 0) x.uses = (x.uses ?? []).map((u) => (u.id === useID ? { ...u, psp: Math.max(0, u.psp + paid) } : u))
+      if (useID) x.uses = chargeUse(x.uses, useID, paid)
     })
   const lastSession = recent[0]?.sessionID ?? null
   const over = (n: number, limit: number) => (n > limit ? ' psi-over' : '')
@@ -369,7 +380,7 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
             <InkPicker
               value={usePower}
               label="Power used"
-              options={[{ value: '', label: 'choose a power…' }, ...known.map((k) => ({ value: k.name, label: k.name, hint: k.tier ?? undefined })), ...wild.filter(Boolean).map((name) => ({ value: name, label: name, hint: 'wild talent' }))]}
+              options={[{ value: '', label: 'choose a power…' }, ...known.map((k) => ({ value: k.name, label: k.name, hint: k.tier ?? undefined })), ...wild.filter(Boolean).map((name) => ({ value: name, label: name, hint: 'wild talent' })), ...(p.defenseModes ?? []).map((m) => ({ value: m, label: m, hint: 'defense mode' }))]}
               onChange={choose}
             />
             <label className="psi-field">
@@ -377,8 +388,8 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
               <InkNumber value={usePSP} min={0} max={999} label="PSPs spent" onChange={setUsePSP} />
             </label>
             <CostHelper power={usePower ? dataOf(usePower) : undefined} edition={edition} psp={usePSP} onPSP={setUsePSP} />
-            <CheckRoll score={usePower ? scoreOf(usePower) : null} cost={usePSP} roll={roll} onRoll={setRoll} />
-            <MaintainChoice maintenance={maintenance} keep={keep} psp={keepPSP} onKeep={setKeep} onPSP={setKeepPSP} />
+            <CheckRoll score={usePower ? scoreOf(usePower) : null} cost={usePSP} roll={roll} onRoll={setRoll} results={usePower ? dataOf(usePower)?.description.sections.powerScoreRollResults : null} />
+            <MaintainChoice maintenance={maintenance} keep={keep} psp={keepPSP} onKeep={setKeep} onPSP={setKeepPSP} target={target} onTarget={setTarget} />
             <button className="psi-act psi-act-strong" disabled={busy || paid.psp <= 0} onClick={() => void registerUse()}>
               {paid.check ? `Use (−${paid.psp} PSP)` : 'Use'}
             </button>
@@ -393,7 +404,18 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
                 return (
                   <li key={u.id}>
                     <span>{new Date(u.date).toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short' })}</span>
-                    <span>{u.power || 'unnamed power'}</span>
+                    <span>
+                      {u.power || 'unnamed power'}
+                      {kept?.target && <span className="rec-soft"> → {kept.target}</span>}
+                    </span>
+                    <button
+                      className={u.avoidedCombat ? 'psi-act psi-avoided' : 'paper-link psi-avoided-off'}
+                      aria-pressed={!!u.avoidedCombat}
+                      title="This use avoided a fight: 15 XP per PSP instead of 10 (CPsiH Table 3)"
+                      onClick={() => change((x) => void (x.uses = (x.uses ?? []).map((y) => (y.id === u.id ? { ...y, avoidedCombat: !y.avoidedCombat || null } : y))))}
+                    >
+                      no fight
+                    </button>
                     {kept && <MaintainTally entry={kept} pool={pool} max={max} onChange={(next, paid) => onPool(next, paid, u.id)} />}
                     <span className="report-charge-count">{u.psp} PSP</span>
                     <button
@@ -413,7 +435,7 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
               })}
             </ul>
           )}
-          <MaintainedPowers active={orphans} current={current} max={max} onChange={(next) => onPool(next, 0)} />
+          <MaintainedPowers active={orphans} current={current} max={max} onChange={(next, paid, id) => onPool(next, paid, id)} />
         </SheetBlock>
       )}
 

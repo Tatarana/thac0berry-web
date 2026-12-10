@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { activate, dropPower, maintenanceOf, payMaintenance, refundMaintenance } from '../src/rules/psionicMaintenance.ts'
+import { activate, dropPower, maintenanceOf, payMaintenance, refundMaintenance, upkeepOf } from '../src/rules/psionicMaintenance.ts'
 
 const cost = (initial: string, maintenance: string | null, summary = '') => ({ powerScore: { raw: '' }, pspCost: { initial, maintenance, summary } })
 
@@ -64,4 +64,22 @@ test('todos os poderes da base têm manutenção lida sem erro', () => {
     if (m?.psp != null) { fixed++; assert.ok(m.psp > 0, `${p.title}: ${m.text}`) }
   }
   assert.ok(fixed > 100, `fixos: ${fixed}`)
+})
+
+test('modo de defesa: paga o custo inicial a cada rodada; Mind Blank é grátis', () => {
+  assert.deepEqual(upkeepOf(cost('4', 'na'), 'original', true), { psp: 4, suggested: 4, period: 'round', text: '4 each round it stays up' })
+  assert.equal(upkeepOf(cost('0', '0'), 'original', true), null)
+  assert.equal(upkeepOf(cost('2', 'na'), 'original', false), null)
+})
+
+test('registrar uso: desconta, registra e liga a manutenção com o id do uso; manutenção soma na linha', async () => {
+  const { recordUse, chargeUse } = await import('../src/rules/psionicMaintenance.ts')
+  const block: { pspCurrent?: number | null; uses?: { id: string; date: string; psp: number; power: string }[]; active?: { id: string; power: string; maintenance: number; ticks: number }[] } = {}
+  recordUse(block, 10, 5, { id: 'U', date: 'd', power: 'Prolong', psp: 5 }, { power: 'Prolong', maintenance: 2, period: 'round' }, 'X')
+  assert.equal(block.pspCurrent, 5)
+  assert.equal(block.active?.[0].id, 'U')
+  assert.equal(chargeUse(block.uses, 'U', 2)?.[0].psp, 7)
+  const wild: typeof block = {}
+  recordUse(wild, 4, 3, null, null, 'X')
+  assert.deepEqual(wild, { pspCurrent: 1 })
 })

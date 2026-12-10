@@ -15689,3 +15689,62 @@ button.sh-chip:hover {
   border-color: rgb(47 39 28 / 0.35);
   color: var(--ink-soft);
 }
+
+/* O efeito do livro para o score exato ou o 20, logo abaixo da rolagem. */
+.psi-check-book {
+  flex-basis: 100%;
+  font-family: var(--font-hand);
+  font-size: 1.05rem;
+  line-height: 1.25;
+}
+
+.psi-target {
+  width: 150px;
+}
+
+.psi-avoided {
+  font-size: 0.58rem;
+  padding: 3px 6px 2px;
+}
+
+/* Desligado, quase some: só quem procura acha. */
+.psi-avoided-off {
+  align-self: center;
+  font-size: 0.72rem;
+  opacity: 0.45;
+}
+
+.psi-avoided-off:hover {
+  opacity: 1;
+}
+
+/* Usar um poder pelo celular: no topo da descrição, separado por um fio. */
+.psi-mobile-use {
+  margin: 0 0 14px;
+  padding: 0 0 12px;
+  border-bottom: 1.2px solid var(--ink);
+}
+
+/* Na consulta do celular (fundo escuro): carimbos, fichas e registro em dourado. */
+.qv-block .psi-act,
+.qv-block .chip {
+  color: #e8d8b4;
+  border-color: rgb(230 190 110 / 0.55);
+}
+
+.qv-block .psi-act:hover:not(:disabled),
+.qv-block .chip:hover:not(:disabled) {
+  background: rgb(230 190 110 / 0.16);
+  color: #f3e6c8;
+}
+
+.qv-block .psi-uses li {
+  border-bottom-color: rgb(230 190 110 / 0.14);
+  align-items: center;
+  font-size: 0.85rem;
+}
+
+.qv-block .rec-cell-label,
+.qv-block .rec-soft {
+  color: rgb(232 216 180 / 0.7);
+}

@@ -435,6 +435,8 @@ export function CharacterSheet() {
           paper={{ label: 'Paper sheet', open: () => openPaper() }}
           onNotebook={() => openPaper('notebook')}
           onShare={mine ? () => setShareOpen(true) : undefined}
+          edit={edit}
+          campaignID={campaignID}
         />
         {shareOpen && mine && <ShareDialog characterID={mine.id} name={character.name} share={mine.share} onChange={(share) => setSharing({ ...mine, share })} onClose={() => setShareOpen(false)} />}
       </>

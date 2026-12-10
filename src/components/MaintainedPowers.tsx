@@ -1,6 +1,6 @@
 import { dropPower, payMaintenance, periodLabel, refundMaintenance, type Maintenance, type Pool } from '../rules/psionicMaintenance'
 import type { PsionicActive } from '../types/library'
-import { InkNumber, TallyBoard, TallyMarks } from './SheetBits'
+import { InkInput, InkNumber, TallyBoard, TallyMarks } from './SheetBits'
 
 /**
  * Manutenção de um poder ativo, numa linha só (2026-12-09, pedido do usuário):
@@ -60,7 +60,8 @@ export function MaintainedPowers({
   active: PsionicActive[]
   current: number
   max: number | null
-  onChange?: (pool: Pool) => void
+  /** O poço novo, os PSPs pagos (negativo = devolvidos) e o id do poder. */
+  onChange?: (pool: Pool, paid: number, id: string) => void
 }) {
   if (active.length === 0) return null
   const pool: Pool = { current, active }
@@ -69,8 +70,11 @@ export function MaintainedPowers({
       {active.map((a) => (
         <li key={a.id}>
           <span>maintaining</span>
-          <span>{a.power || 'unnamed power'}</span>
-          <MaintainTally entry={a} pool={pool} max={max} onChange={onChange && ((next) => onChange(next))} />
+          <span>
+            {a.power || 'unnamed power'}
+            {a.target && <span className="rec-soft"> → {a.target}</span>}
+          </span>
+          <MaintainTally entry={a} pool={pool} max={max} onChange={onChange && ((next, paid) => onChange(next, paid, a.id))} />
         </li>
       ))}
     </ul>
@@ -87,12 +91,17 @@ export function MaintainChoice({
   psp,
   onKeep,
   onPSP,
+  target,
+  onTarget,
 }: {
   maintenance: Maintenance | null
   keep: boolean
   psp: number
   onKeep: (v: boolean) => void
   onPSP: (v: number) => void
+  /** Em quem (contato com o chefe orc…); opcional. */
+  target: string
+  onTarget: (v: string) => void
 }) {
   if (!maintenance) return null
   const unit = periodLabel(maintenance.period)
@@ -115,6 +124,7 @@ export function MaintainChoice({
             {maintenance.psp}/{unit}
           </span>
         ))}
+      {keep && <InkInput className="psi-target" value={target} placeholder="on whom (optional)" label="Maintained on whom" onChange={onTarget} />}
     </span>
   )
 }
