@@ -19,6 +19,8 @@ import { MagicTab } from './MagicTab'
 import { MoreTab } from './MoreTab'
 import { Block, Pairs } from './parts'
 import type { Edit } from '../RecordSheet'
+import { attacksPerRound } from '../../rules/attacksPerRound'
+import { useWeaponBook } from '../../lib/useWeaponBook'
 
 // A ficha no celular (2026-12-04): feita para consulta, não para a mesa. Só
 // leitura; o que se muda fica na ficha em papel, a um toque no alto. Vitais
@@ -153,6 +155,7 @@ function FightTab({ c }: { c: PlayerCharacter }) {
   const [target, setTarget] = useState(10)
   const need = c.thac0TargetOverrides?.[String(target)] || c.thac0 - target
   const weapons = (c.weapons ?? []).filter((w) => w.name)
+  const bookRate = useWeaponBook()
   const racial = racialCombatModifiers(matchRace(c.race))
   const items = itemACParts(c.page2MagicItems, c).map((p) => ({ label: p.ignored ? `${p.name} (${p.ignored})` : p.name, value: p.ignored ? '—' : signed(-p.bonus) }))
   const typed = (list: PlayerCharacter['toHitModifiers']) => (list ?? []).filter((m) => m.name.trim() || m.note.trim()).map((m) => ({ label: m.name || '—', value: m.note || '—' }))
@@ -196,7 +199,7 @@ function FightTab({ c }: { c: PlayerCharacter }) {
             </h3>
             <Pairs
               rows={[
-                ['Attacks', filled(w.attacks)],
+                ['Attacks per round', attacksPerRound(c, w, bookRate(w)).text],
                 ['Hit / Dmg adj', adjustLine(weaponAdjustText(c, w))],
                 ['Damage S-M / L', `${filled(w.damageSmall)} / ${filled(w.damageLarge)}`],
                 ['Speed', filled(w.speed)],
