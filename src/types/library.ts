@@ -478,6 +478,8 @@ export interface PsionicUse {
   sessionID?: string | null
   power?: string
   psp: number
+  /** Uso que evitou combate: 15 XP/PSP em vez de 10 (CPsiH Tabela 3); ausente = superou um problema — feito primeiro na web (2026-12-09). */
+  avoidedCombat?: boolean | null
 }
 
 export interface Psionics {

@@ -76,9 +76,9 @@ export function powerCheck(roll: number, score: number, cost: number): PowerChec
 // --- Recuperação (Tabela 6) ---
 
 export const recoveryRates = [
-  { activity: 'walking, riding', perHour: 3 },
-  { activity: 'sitting, resting, reading', perHour: 6 },
-  { activity: 'sleeping, Rejuvenation', perHour: 12 },
+  { activity: 'walking, riding', short: 'walk', perHour: 3 },
+  { activity: 'sitting, resting, reading', short: 'rest', perHour: 6 },
+  { activity: 'sleeping, Rejuvenation', short: 'sleep', perHour: 12 },
 ] as const
 
 /** PSPs depois de `hours` horas sem gastar PSPs; nunca passa do máximo. */

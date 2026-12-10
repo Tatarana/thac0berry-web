@@ -18,6 +18,7 @@ import { CompanionsBlock } from './CompanionsBlock'
 import { MagicTab } from './MagicTab'
 import { MoreTab } from './MoreTab'
 import { Block, Pairs } from './parts'
+import type { Edit } from '../RecordSheet'
 
 // A ficha no celular (2026-12-04): feita para consulta, não para a mesa. Só
 // leitura; o que se muda fica na ficha em papel, a um toque no alto. Vitais
@@ -254,6 +255,8 @@ export function QuickView({
   onNotebook,
   bag = true,
   footer,
+  edit,
+  campaignID = null,
 }: {
   character: PlayerCharacter
   /** As folhas de magia (dias), na ordem das bolinhas. */
@@ -271,6 +274,9 @@ export function QuickView({
   /** false quando o dono não mostra o equipamento no link. */
   bag?: boolean
   footer?: ReactNode
+  /** Quem pode mexer na ficha: usar psiônicos pelo celular. */
+  edit?: Edit
+  campaignID?: string | null
 }) {
   const [tab, setTab] = useState<Tab>('hero')
   const art = heroImages(matchRace(c.race), canonicalClass(c.characterClass), genderOf(c.sex))
@@ -329,7 +335,7 @@ export function QuickView({
       <div className="qv-body">
         {tab === 'hero' && <HeroTab c={c} portraits={portraits} own={!!back} />}
         {tab === 'fight' && <FightTab c={c} />}
-        {tab === 'magic' && <MagicTab character={c} sheets={sheets} />}
+        {tab === 'magic' && <MagicTab character={c} sheets={sheets} edit={edit} campaignID={campaignID} />}
         {tab === 'bag' && <BagTab character={c} />}
         {tab === 'more' && <MoreTab character={c} onNotebook={onNotebook} onPaper={paper} />}
         {footer}

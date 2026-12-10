@@ -39,7 +39,9 @@ test('custos, contagem e XP', () => {
   assert.equal(P.initialCost('8+4/round'), 8)
   assert.equal(P.initialCost('contact'), null)
   assert.deepEqual(P.powerCounts([{ id: 'a', name: 'X', tier: 'Science' }, { id: 'b', name: 'Y', tier: 'Devotion' }, { id: 'c', name: 'Z' }]), { sciences: 1, devotions: 2 })
-  assert.deepEqual(P.psionicXP([{ psp: 8 }, { psp: 4 }]), { psp: 12, xp: 120 })
+  assert.deepEqual(P.psionicXP([{ psp: 8 }, { psp: 4 }]), { psp: 12, avoided: 0, xp: 120 })
+  // Evitar combate vale 15 XP por PSP (Tabela 3).
+  assert.deepEqual(P.psionicXP([{ psp: 8 }, { psp: 4, avoidedCombat: true }]), { psp: 12, avoided: 4, xp: 140 })
 })
 
 test('mudar de nível leva os PSPs gravados (atuais e máximo à mão)', () => {

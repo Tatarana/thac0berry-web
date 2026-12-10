@@ -172,10 +172,16 @@ export function powerScoreFor(score: PowerScoreSource, abilities: Record<string,
 /** Alcance curto para a lista ("special (50 yards - Revised)" → "special"); o completo fica no tooltip. */
 export const shortRange = (range: string) => range.replace(/\s*\(.*\)\s*$/, '').trim() || range
 
-/** XP sugerido dos usos de uma sessão: 10 XP por PSP (Tabela 3, "superar"). */
-export function psionicXP(uses: Pick<PsionicUse, 'psp'>[]): { psp: number; xp: number } {
-  const psp = uses.reduce((sum, u) => sum + Math.max(0, u.psp), 0)
-  return { psp, xp: psp * 10 }
+/**
+ * XP sugerido dos usos de uma sessão (Tabela 3): 10 XP por PSP para superar um
+ * problema, 15 XP por PSP quando o uso evitou combate. `psp` é o total;
+ * `avoided`, a parte que evitou combate.
+ */
+export function psionicXP(uses: Pick<PsionicUse, 'psp' | 'avoidedCombat'>[]): { psp: number; avoided: number; xp: number } {
+  const spent = (list: typeof uses) => list.reduce((sum, u) => sum + Math.max(0, u.psp), 0)
+  const psp = spent(uses)
+  const avoided = spent(uses.filter((u) => u.avoidedCombat))
+  return { psp, avoided, xp: (psp - avoided) * 10 + avoided * 15 }
 }
 
 // --- Tabelas de referência (página 4 da ficha), conferidas com o CPsiH no rules.json ---
