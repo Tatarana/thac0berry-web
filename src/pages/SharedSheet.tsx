@@ -30,6 +30,8 @@ import { preparedSpells, sharedCharacter, type SharedPayload } from '../rules/sh
 import { weaponAdjustText } from '../rules/weaponAdjust'
 import { findWildPower, hasWildTalent } from '../rules/wildTalent'
 import type { PlayerCharacter } from '../types/library'
+import { attacksPerRound } from '../rules/attacksPerRound'
+import { useWeaponBook } from '../lib/useWeaponBook'
 
 // A ficha compartilhada por link (#/s/<código>), sem login (2026-12-04), só
 // leitura. Abre na vista "Hero": o herói em destaque e, abaixo, o que ele sabe e
@@ -126,6 +128,7 @@ function Hero({ loaded }: { loaded: Loaded }) {
   const portrait = shared.portraitURL ? [shared.portraitURL, ...art] : art
   const stamps = [c.race, classLabel(c), `Level ${levelLabel(c)}`, c.alignment, c.kit, c.deity].filter((t): t is string => !!t)
   const weapons = (c.weapons ?? []).filter((w) => w.name)
+  const bookRate = useWeaponBook()
   const skills = (c.proficiencies ?? []).filter((p) => p.name)
   const thieving = (c.thievingSkills ?? []).filter((s) => s.skill)
   const prepared = preparedSpells(sheet, (id) => spells.get(id)?.name)
@@ -240,7 +243,7 @@ function Hero({ loaded }: { loaded: Loaded }) {
                       {w.name}
                       {w.isSpecialized && <span className="sh-mark"> ★ specialized</span>}
                     </td>
-                    <td>{nonzero(w.attacks)}</td>
+                    <td title={attacksPerRound(c, w, bookRate(w)).why}>{attacksPerRound(c, w, bookRate(w)).text}</td>
                     <td>
                       {weaponAdjustText(c, w).hit}
                       {weaponAdjustText(c, w).extra && <span className="weapon-extra">{weaponAdjustText(c, w).extra}</span>}

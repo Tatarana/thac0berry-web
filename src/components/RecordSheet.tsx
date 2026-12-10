@@ -66,6 +66,8 @@ import { PaperModal } from './DetailBits'
 import { Cell, HeaderLine, InkInput, InkNumber, InkPicker, SectionTitle } from './SheetBits'
 import { SphereRow } from './SphereIcons'
 import { TableText } from './TableRef'
+import { attacksPerRound } from '../rules/attacksPerRound'
+import { useWeaponBook } from '../lib/useWeaponBook'
 
 /** Aplica uma mudança na ficha (a página grava sozinha). Ausente = só leitura. */
 export type Edit = (mutate: (c: PlayerCharacter) => void) => void
@@ -1395,6 +1397,22 @@ const loadWeapons = () => loadData<Weapon[]>('weapons.json')
 const loadProficiencies = () => loadData<Proficiency[]>('proficiencies.json')
 
 /** Hit/Dmg Adj: o campo vazio mostra o calculado (weaponAdjust.ts); o que se escreve prevalece. */
+/** #AT: o calculado (Tabelas 15 e 35) como sugestão; o escrito prevalece. */
+function AttacksCell({ c, w, edit, book }: { c: PlayerCharacter; w: PlayerCharacter['weapons'][number]; edit?: Edit; book?: string }) {
+  const a = attacksPerRound(c, w, book)
+  const name = w.name || 'Weapon'
+  return (
+    <span title={a.why}>
+      {edit ? (
+        <InkInput className="ink-auto" value={a.typed} placeholder={a.auto} label={`${name} attacks per round`} onChange={(v) => edit((x) => void (x.weapons = x.weapons.map((y) => (y.id === w.id ? { ...y, attacks: v === '' ? (book ?? '') : v } : y))))} />
+      ) : (
+        a.typed || a.auto
+      )}
+      {!a.typed && a.thrown && <span className="weapon-extra">{a.thrown}</span>}
+    </span>
+  )
+}
+
 function AdjustCell({ c, w, edit }: { c: PlayerCharacter; w: PlayerCharacter['weapons'][number]; edit?: Edit }) {
   const a = weaponAdjust(c, w)
   const set = (patch: { thac0?: string; dmgAdj?: string | null }) => edit?.((x) => void (x.weapons = x.weapons.map((y) => (y.id === w.id ? { ...y, ...patch } : y))))
@@ -1425,6 +1443,7 @@ function RowRemove({ label, onClick }: { label: string; onClick: () => void }) {
 
 function Weapons({ c, edit, campaignSettings }: { c: PlayerCharacter; edit?: Edit; campaignSettings?: string[] | null }) {
   const [picking, setPicking] = useState(false)
+  const bookRate = useWeaponBook()
   // Seletor: armas de cenário só se a campanha as permite (sem campanha, todas); as que já estão na ficha ficam.
   const loadPickable = useCallback(async () => {
     const owned = new Set(c.weapons.flatMap((w) => (w.matchedWeaponID ? [w.matchedWeaponID] : [])))
@@ -1523,7 +1542,9 @@ function Weapons({ c, edit, campaignSettings }: { c: PlayerCharacter; edit?: Edi
                     w.isSpecialized && <span className="rec-spec" title="specialized">★</span>
                   )}
                 </td>
-                <td className="rec-value">{field(w, 'attacks', 'attacks')}</td>
+                <td className="rec-value rec-attacks">
+                  <AttacksCell c={c} w={w} edit={edit} book={bookRate(w)} />
+                </td>
                 <td className="rec-value">{field(w, 'size', 'size')}</td>
                 <td className="rec-value">{field(w, 'weaponType', 'type')}</td>
                 <td className="rec-value">{field(w, 'speed', 'speed')}</td>
