@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { editionOf, initialPSP } from '../rules/psionicEditions'
-import { emptyPsionics, isUntutored } from '../rules/psionics'
+import { emptyPsionics, isUntutored, untaughtKitName } from '../rules/psionics'
 import { handChoices, markEnhanced, newWildSession, parseRoll, rollText, wildChance, wildChoices, wildChoiceText, wildProgress, wildTableName, type WildEvent } from '../rules/wildTalent'
 import type { PlayerCharacter } from '../types/library'
 import { PaperModal } from './DetailBits'
@@ -97,7 +97,7 @@ export function WildTalentTest({ c, edit, powers, automatic, onClose }: { c: Pla
       {stage === 'chance' &&
         (automatic ? (
           <>
-            <p>{untutored ? 'The Untutored One gains a random wild talent: no chance roll, at most three powers, outside the usual limits.' : 'In a Dark Sun campaign every player character who is not a psionicist is a wild talent: no chance roll.'}</p>
+            <p>{untutored ? `The ${untaughtKitName(c)} gains a random wild talent: no chance roll, at most three powers, outside the usual limits.` : 'In a Dark Sun campaign every player character who is not a psionicist is a wild talent: no chance roll.'}</p>
             <button className="consequence-apply" onClick={() => setDetermining(true)}>
               Determine powers
             </button>

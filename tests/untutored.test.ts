@@ -77,3 +77,24 @@ test('poço de PSPs: Tabela 5 mais o wild talent, e os dois crescem com o nível
   assert.equal(psp.oldValue, `${table + 10} max · 12 current`)
   assert.equal(psp.newValue, `${table + 10 + 14} max · 26 current`)
 })
+
+test('Tribal Psionicist: mesmo caminho do Untutored, com Mind Blank de graça', () => {
+  const tribal = untutored({ kit: 'Tribal Psionicist' })
+  assert.equal(P.isUntutored(tribal), true)
+  assert.equal(P.untaughtKitName(tribal), 'Tribal Psionicist')
+  assert.equal(P.freeDefenseOf(tribal), 'Mind Blank')
+  assert.equal(P.freeDefenseOf(untutored()), null)
+  const context = P.learnContext(tribal)
+  assert.equal(context.freeDefense, 'Mind Blank')
+  const full: Psionics = { disciplines: ['Telepathy'], primaryDiscipline: 'Telepathy', powers: [entry('Contact', 'Telepathy'), entry('ESP', 'Telepathy'), entry('Awe', 'Telepathy')] }
+  // Mind Blank não ocupa vaga; os outros modos ocupam.
+  assert.equal(P.learnVerdict(choice('Mind Blank'), 1, full, all, context).ok, true)
+  assert.equal(P.learnVerdict(choice('Thought Shield'), 1, full, all, context).ok, false)
+  const withBlank = { ...full, defenseModes: ['Mind Blank'] }
+  assert.equal(P.countedPowers(withBlank, context).length, 3)
+  assert.equal(P.countedPowers({ ...withBlank, defenseModes: ['Mind Blank', 'Thought Shield'] }, context).length, 4)
+  const forget = P.learnVerdict(choice('Mind Blank'), 1, withBlank, all, context)
+  assert.deepEqual([forget.ok, forget.action], [false, 'forget'])
+  // O wild talent soma no poço, como no Untutored.
+  assert.equal(P.untutoredBonus({ ...tribal, wildTalent: { powers: ['Danger Sense'], psionicStrengthPoints: 7 } }), 7)
+})

@@ -144,7 +144,10 @@ function PsionicReport({ c, sessionID, onClose }: { c: PlayerCharacter; sessionI
   )
 }
 
-const enhancedRule = 'Enhanced (Untutored One): a successful power check has the Power Score effect, except on a roll of 1 or 2; rolling a 1 brings no ill effect.'
+const enhancedRules: Record<string, string> = {
+  'Untutored One': 'Enhanced (Untutored One): a successful power check has the Power Score effect, except on a roll of 1 or 2; rolling a 1 brings no ill effect.',
+  'Tribal Psionicist': 'Enhanced (Tribal Psionicist): +4 to the power score; a roll above the old score up to the new one has the Power Score effect; rolling a 1 brings no ill effect.',
+}
 
 // Sem `edit` (impressão): só leitura — valores, as disciplinas e modos escolhidos, sem botões.
 export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edit?: Edit; campaignID: string | null }) {
@@ -181,6 +184,7 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
   const limits = progression(level)
   const context = learnContext(c)
   const wild = context.wild ?? []
+  const enhancedRule = enhancedRules[context.kitName ?? ''] ?? enhancedRules['Untutored One']
   const bonus = untutoredBonus(c)
   const counts = powerCounts(countedPowers(p, context))
   const untaken = untakenDisciplines(p, context)
@@ -639,7 +643,7 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
         </div>
       </SheetBlock>
 
-      <SheetBlock title="Defense Modes" trailing={context.untutored ? `${(p.defenseModes ?? []).length} learned · each takes a Telepathy slot (Untutored One)` : `${(p.defenseModes ?? []).length} of ${limits.defenseModes} (do not count as powers)`}>
+      <SheetBlock title="Defense Modes" trailing={context.untutored ? `${(p.defenseModes ?? []).length} learned · ${context.freeDefense ? `${context.freeDefense} free, any other` : 'each'} takes a Telepathy slot (${context.kitName})` : `${(p.defenseModes ?? []).length} of ${limits.defenseModes} (do not count as powers)`}>
         <div className="chip-row">
           {edit
             ? defenseModes.map((m) => (

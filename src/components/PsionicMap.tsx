@@ -504,7 +504,7 @@ export function PsionicMap({
               </div>
               {context.untutored && (
                 <p className="mm-empty">
-                  Untutored One: a defense mode takes a Telepathy slot{wild.length > 0 ? `. Wild talent, outside the limits: ${wild.join(', ')}.` : '.'}
+                  {context.kitName}: {context.freeDefense ? `${context.freeDefense} is free; any other defense mode` : 'a defense mode'} takes a Telepathy slot{wild.length > 0 ? `. Wild talent, outside the limits: ${wild.join(', ')}.` : '.'}
                 </p>
               )}
               <div className="mm-disc-list">
@@ -620,7 +620,7 @@ export function PsionicMap({
                 <li>Your first discipline is your primary. No other discipline may ever hold as many sciences — or devotions — as it does.</li>
                 <li>In every discipline, you need twice as many devotions as sciences.</li>
                 <li>Some powers grow out of others: learn the root before the branch.</li>
-                <li>{context.untutored ? 'Untaught, you get no free defenses: each is a Telepathy power and takes a slot.' : 'Defense modes are free of these limits; your level says how many.'}</li>
+                <li>{context.untutored ? (context.freeDefense ? `Untaught, you start with ${context.freeDefense} only: any other defense is a Telepathy power and takes a slot.` : 'Untaught, you get no free defenses: each is a Telepathy power and takes a slot.') : 'Defense modes are free of these limits; your level says how many.'}</li>
               </ul>
             </div>
           )}
