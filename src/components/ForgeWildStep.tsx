@@ -4,7 +4,7 @@ import { loadData } from '../data/load'
 import { genderOf, heroImages } from '../lib/forgeImages'
 import { rememberEdition } from '../lib/psionicEditionPreference'
 import { editionOf, initialPSP } from '../rules/psionicEditions'
-import { emptyPsionics, isUntutored } from '../rules/psionics'
+import { emptyPsionics, isUntutored, untaughtKitName } from '../rules/psionics'
 import { matchRace } from '../rules/raceKit'
 import { canonicalClass } from '../rules/rules'
 import {
@@ -166,7 +166,7 @@ export function ForgeWildStep({
       <ForgeFooter {...nav} top />
 
       <p className="forge-kicker">
-        The Forge · Step {stepNumber} · {untutored ? 'Untutored One' : 'Optional'}
+        The Forge · Step {stepNumber} · {untutored ? untaughtKitName(draft) : 'Optional'}
       </p>
       <h2 className="forge-title">
         {untutored ? 'The Wild Gift' : 'The Latent Mind'}

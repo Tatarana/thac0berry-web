@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom'
 import { loadData } from '../data/load'
 import { editionNames, editionText, initialPSP, pspCostText, type PsionicEdition } from '../rules/psionicEditions'
 import { hasClass } from '../rules/multiclass'
-import { disciplines, isUntutored, powerScoreFor, shortRange } from '../rules/psionics'
+import { disciplines, isUntutored, untaughtKitName, powerScoreFor, shortRange } from '../rules/psionics'
 import { findWildPower, hasWildTalent, untutoredRolled, wildPSP, wildPSPPerLevel } from '../rules/wildTalent'
 import type { PlayerCharacter, WildTalent } from '../types/library'
 import { EditionChips } from './EditionChips'
@@ -63,7 +63,7 @@ export function WildTalentBlock({ c, edit, campaignSettings = null }: { c: Playe
 
   return (
     <SheetBlock title="Wild Talent" trailing={has ? String(talent.powers.length) : 'CPsiH'}>
-      {!has && untutored && <p className="rec-soft">The Untutored One gains a random wild talent after choosing disciplines and powers: at most three, outside the limits.</p>}
+      {!has && untutored && <p className="rec-soft">The {untaughtKitName(c)} gains a random wild talent after choosing disciplines and powers: at most three, outside the limits.</p>}
       {!has && !untutored && (
         <p className="rec-soft">Any character may have a latent psionic power. Test only when the rules allow: at creation, on a new highest Wisdom, with a psychic surgeon, or when psionics enters the campaign.</p>
       )}

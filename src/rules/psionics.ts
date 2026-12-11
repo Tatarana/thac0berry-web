@@ -85,15 +85,26 @@ export function followPSPLevel(p: Psionics, from: number, to: number, wisdom: nu
   return { ...p, pspMaxOverride: shift(p.pspMaxOverride), pspCurrent: shift(p.pspCurrent) }
 }
 
-// --- Kit Untutored One (Dragon Magazine #194; 2026-12-04) ---------------------------
-// Não ganha modos de defesa (aprende-os como poderes de Telepatia, ocupando vaga)
-// e ganha um wild talent ao acaso, fora dos limites, com os PSPs dele somados.
+// --- Kits Untutored One (Dragon Magazine #194; 2026-12-04) e Tribal Psionicist
+// (The Will and the Way; 2026-12-11) -------------------------------------------------
+// Não ganham modos de defesa (aprendem-nos como poderes de Telepatia, ocupando vaga)
+// e ganham um wild talent ao acaso, fora dos limites, com os PSPs dele somados. O
+// Tribal Psionicist começa com Mind Blank, que não ocupa vaga.
 
 export const untutoredKit = 'Untutored One'
+export const tribalKit = 'Tribal Psionicist'
+const untaughtKits = [untutoredKit, tribalKit]
 
 type KitCharacter = Pick<PlayerCharacter, 'kit' | 'characterClass' | 'level' | 'multiClasses' | 'formerClasses'>
 
-export const isUntutored = (c: KitCharacter) => c.kit === untutoredKit && hasClass(c, 'Psionicist')
+/** Psionicist de kit "sem escola" (Untutored One ou Tribal Psionicist). */
+export const isUntutored = (c: KitCharacter) => !!c.kit && untaughtKits.includes(c.kit) && hasClass(c, 'Psionicist')
+
+/** O nome do kit sem escola, para a tela ('Untutored One' fora deles). */
+export const untaughtKitName = (c: Pick<PlayerCharacter, 'kit'>) => (c.kit && untaughtKits.includes(c.kit) ? c.kit : untutoredKit)
+
+/** O modo de defesa que o kit dá de graça (Tribal Psionicist: Mind Blank). */
+export const freeDefenseOf = (c: KitCharacter) => (c.kit === tribalKit && hasClass(c, 'Psionicist') ? 'Mind Blank' : null)
 
 /** Os PSPs que o wild talent soma ao poço do Untutored One. */
 export const untutoredBonus = (c: KitCharacter & Pick<PlayerCharacter, 'wildTalent'>) => (isUntutored(c) ? Math.max(0, c.wildTalent?.psionicStrengthPoints ?? 0) : 0)
@@ -107,12 +118,16 @@ export function psionicMaximum(c: KitCharacter & Pick<PlayerCharacter, 'wildTale
 /** Como o personagem aprende: o Untutored One conta os modos de defesa e já sabe os poderes do wild talent. */
 export interface LearnContext {
   untutored?: boolean
+  /** O nome do kit, para a tela. */
+  kitName?: string
+  /** Modo de defesa de graça, fora das vagas (Tribal Psionicist: Mind Blank). */
+  freeDefense?: string
   /** Nomes dos poderes de wild talent (não contam nos limites, nem se esquecem). */
   wild?: string[]
 }
 
 export const learnContext = (c: KitCharacter & Pick<PlayerCharacter, 'wildTalent'>): LearnContext =>
-  isUntutored(c) ? { untutored: true, wild: c.wildTalent?.powers ?? [] } : {}
+  isUntutored(c) ? { untutored: true, kitName: untaughtKitName(c), wild: c.wildTalent?.powers ?? [], ...(freeDefenseOf(c) ? { freeDefense: freeDefenseOf(c)! } : {}) } : {}
 
 /** Os modos de defesa como poderes de Telepatia (Tower of Iron Will é ciência). */
 const modeEntry = (name: string): PsionicPowerEntry => ({
@@ -124,7 +139,9 @@ const modeEntry = (name: string): PsionicPowerEntry => ({
 
 /** O que ocupa vaga de ciência ou devoção. */
 export function countedPowers(psi: Pick<Psionics, 'powers' | 'defenseModes'>, context: LearnContext = {}): PsionicPowerEntry[] {
-  return [...(psi.powers ?? []), ...(context.untutored ? (psi.defenseModes ?? []).map(modeEntry) : [])]
+  const free = context.freeDefense ? powerKey(context.freeDefense) : null
+  const modes = context.untutored ? (psi.defenseModes ?? []).filter((m) => powerKey(m) !== free).map(modeEntry) : []
+  return [...(psi.powers ?? []), ...modes]
 }
 
 /** Máximo valendo: o escrito à mão, senão o calculado. */
@@ -376,14 +393,16 @@ export function learnVerdict(power: PowerChoice, level: number, psi: Psionics, a
   const wild = new Set((context.wild ?? []).map(powerKey))
   if (wild.has(power.key) && !mine.has(power.key)) return { ok: false, action: 'forget', reason: 'Your wild talent: it came on its own, and it stays.' }
   const knownKeys = new Set([...mine, ...wild])
-  // No Untutored One o modo de defesa é um poder de Telepatia como outro qualquer.
-  const branch = context.untutored && power.discipline === 'Defense' ? 'Telepathy' : power.discipline
+  // Sem escola, o modo de defesa é um poder de Telepatia como outro qualquer (menos o de graça).
+  const free = !!context.freeDefense && power.key === powerKey(context.freeDefense)
+  const branch = context.untutored && power.discipline === 'Defense' && !free ? 'Telepathy' : power.discipline
   const counts = disciplineCounts(known)
   const total = powerCounts(known)
   const primary = psi.primaryDiscipline ?? null
   const none: TierCount = { sciences: 0, devotions: 0 }
   const tier = (science: boolean) => (science ? 'sciences' : 'devotions')
 
+  if (free && knownKeys.has(power.key)) return { ok: false, action: 'forget', reason: `You start with ${power.title}: it takes no slot.` }
   if (knownKeys.has(power.key)) {
     const needers = all.filter((q) => mine.has(q.key) && q.prerequisites.some((r) => r.kind === 'power' && r.key === power.key))
     if (needers.length > 0) return { ok: false, action: 'forget', reason: `Needed by ${needers.map((q) => q.title).join(', ')} — forget that first.` }
@@ -401,6 +420,7 @@ export function learnVerdict(power: PowerChoice, level: number, psi: Psionics, a
     return { ok: true, action: 'forget' }
   }
 
+  if (free) return { ok: true, action: 'learn' }
   if (branch === 'Defense') {
     if (modes.length < prog.defenseModes) return { ok: true, action: 'learn' }
     return { ok: false, action: 'learn', reason: `All ${prog.defenseModes} defense mode slot${prog.defenseModes > 1 ? 's are' : ' is'} used at level ${level}.` }

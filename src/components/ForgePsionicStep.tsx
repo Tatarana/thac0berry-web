@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { editionOf, type PsionicEdition } from '../rules/psionicEditions'
-import { emptyPsionics } from '../rules/psionics'
+import { emptyPsionics, freeDefenseOf } from '../rules/psionics'
 import type { PlayerCharacter } from '../types/library'
 import { ForgeEmbers, ForgeFooter, ForgeHelpButton, ForgeHelpNote } from './ForgeParts'
 import { PsionicMap } from './PsionicMap'
@@ -31,6 +31,12 @@ export function ForgePsionicStep({
 }) {
   const [help, setHelp] = useState(false)
   const nav = { onBack, onNext: onFinish, nextLabel: creating ? 'Creating…' : finishLabel, ready: !creating }
+  // Tribal Psionicist: começa com Mind Blank, fora das vagas.
+  const free = freeDefenseOf(draft)
+  const missing = !!free && !(draft.psionics?.defenseModes ?? []).includes(free)
+  useEffect(() => {
+    if (missing && free) mutate((c) => void (c.psionics = { ...emptyPsionics(), ...(c.psionics ?? {}), defenseModes: [...(c.psionics?.defenseModes ?? []), free] }))
+  }, [missing, free, mutate])
   const setEdition = (edition: PsionicEdition) => mutate((c) => void (c.psionics = { ...emptyPsionics(), ...(c.psionics ?? {}), edition }))
 
   return (
