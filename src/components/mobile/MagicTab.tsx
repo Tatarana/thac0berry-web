@@ -5,7 +5,8 @@ import { damageText, shortCastingTime, type SpellIndexEntry } from '../../data/s
 import { useSheetSpells } from '../../lib/useSheetSpells'
 import { casterLevel, hasClass, hasSpellSheetAny, levelOf } from '../../rules/multiclass'
 import { editionOf, pspCostText } from '../../rules/psionicEditions'
-import { emptyPsionics, isUntutored, powerScoreFor, psionicMaximum, pspMax, shortRange } from '../../rules/psionics'
+import { emptyPsionics, isUntutored, psionicMaximum, pspMax, shortRange } from '../../rules/psionics'
+import { characterPowerScore } from '../../rules/kitPsionics'
 import { gypsyKnownSpellsOnly } from '../../rules/ravenloft'
 import { preparedSpells } from '../../rules/sharedCharacter'
 import { findWildPower, hasWildTalent } from '../../rules/wildTalent'
@@ -62,7 +63,6 @@ export function MagicTab({ character: c, sheets, edit, campaignID = null }: { ch
   const levels = [...new Set(book.map((s) => s.level ?? 0))]
 
   const edition = editionOf(c.psionics)
-  const abilities = c.abilities as unknown as Record<string, number>
   const total = psionicist ? pspMax(c.psionics, psionicMaximum(c, levelOf(c, 'Psionicist') ?? c.level)) : null
   const known = c.psionics?.powers ?? []
   const modes = c.psionics?.defenseModes ?? []
@@ -83,9 +83,10 @@ export function MagicTab({ character: c, sheets, edit, campaignID = null }: { ch
     edit?.((x) => void (x.wildTalent = { ...(x.wildTalent ?? { powers: [], psionicStrengthPoints: 0 }), pspCurrent: next.current, active: next.active }))
   const powerRow = (key: string, name: string, extra?: string, pool: 'psionics' | 'wild' = 'psionics', defense = false) => {
     const found = findWildPower(name, powers)
-    const score = found && edition === 'original' ? powerScoreFor(found.powerScore, abilities) : null
+    // Na aba do psiônico o kit vale; no wild talent de quem não é Psionicist, não (kitPowerScore confere).
+    const score = found && edition === 'original' ? characterPowerScore(c, found) : null
     const detail = [extra, found && `PSP ${pspCostText(found, edition) || '—'}`, found && `range ${shortRange(found.parameters.range)}`].filter(Boolean).join(' · ')
-    return <Row key={key} name={name} detail={detail || undefined} side={score ? `score ${score.value}` : undefined} onOpen={found ? () => setOpenPower({ power: found, pool, defense }) : undefined} />
+    return <Row key={key} name={name} detail={detail || undefined} side={score ? `score ${score.value}${score.kit ? '*' : ''}` : undefined} onOpen={found ? () => setOpenPower({ power: found, pool, defense }) : undefined} />
   }
 
   return (
