@@ -4,10 +4,10 @@ import type { Weapon } from '../data/gear'
 import { weaponProficiencyKey } from '../rules/rules'
 
 /**
- * O #AT do livro (Tabela 44) de uma linha de arma da ficha: pelo id da base,
- * ou pelo nome. Enquanto a base carrega (ou arma caseira), undefined.
+ * A arma da base (Tabela 44) de uma linha da ficha: pelo id da base, ou pelo
+ * nome. Enquanto a base carrega (ou arma caseira), undefined.
  */
-export function useWeaponBook(): (w: { matchedWeaponID?: string | null; name: string }) => string | undefined {
+export function useWeaponBook(): (w: { matchedWeaponID?: string | null; name: string }) => Weapon | undefined {
   const [weapons, setWeapons] = useState<Weapon[] | null>(null)
   useEffect(() => {
     let cancelled = false
@@ -21,6 +21,6 @@ export function useWeaponBook(): (w: { matchedWeaponID?: string | null; name: st
   return (w) => {
     if (!weapons) return undefined
     const key = weaponProficiencyKey(w.name)
-    return (weapons.find((x) => x.id === w.matchedWeaponID) ?? weapons.find((x) => weaponProficiencyKey(x.name) === key))?.attacksPerRound
+    return (weapons.find((x) => x.id === w.matchedWeaponID) ?? weapons.find((x) => weaponProficiencyKey(x.name) === key))
   }
 }

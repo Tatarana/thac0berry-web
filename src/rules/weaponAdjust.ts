@@ -28,7 +28,7 @@ export function weaponUse(w: Pick<WeaponEntry, 'name' | 'range'>): WeaponUse {
 type Hero = Pick<PlayerCharacter, 'abilities' | 'details' | 'race' | 'activeEffects'>
 
 /** "+2", "−1", "Normal", "None", "—" → número. */
-const number = (text: string | null | undefined) => {
+export const adjustNumber = (text: string | null | undefined) => {
   const match = /[+\-–−]?\s*\d+/.exec(text ?? '')
   return match ? Number(match[0].replace(/[–−]/, '-').replace(/\s/g, '')) : 0
 }
@@ -37,7 +37,7 @@ const number = (text: string | null | undefined) => {
 function detail(c: Hero, key: Extract<AbilityDetailKey, 'strengthHit' | 'strengthDamage' | 'dexterityMissile'>): number {
   const ability = key === 'dexterityMissile' ? 'dexterity' : 'strength'
   const written = (c.details as unknown as Record<string, string | null | undefined> | undefined)?.[key]
-  return number(!abilityEffect(c, ability) && written?.trim() ? written : abilityDetail(key, c.abilities))
+  return adjustNumber(!abilityEffect(c, ability) && written?.trim() ? written : abilityDetail(key, c.abilities))
 }
 
 const bowsAndSwordsLabel = /bows.*swords/i
@@ -52,7 +52,7 @@ function racialHit(c: Hero, w: Pick<WeaponEntry, 'name'>, use: WeaponUse, thrown
   return racialCombatModifiers(matchRace(c.race)).toHit.reduce((sum, m) => {
     const bowsAndSwords = bowsAndSwordsLabel.test(m.label) && (use === 'bow' || (!thrown && /^(long|short) sword$/.test(key)))
     const thrownAndSlings = thrownAndSlingsLabel.test(m.label) && (thrown || use === 'sling')
-    return bowsAndSwords || thrownAndSlings ? sum + number(m.value) : sum
+    return bowsAndSwords || thrownAndSlings ? sum + adjustNumber(m.value) : sum
   }, 0)
 }
 

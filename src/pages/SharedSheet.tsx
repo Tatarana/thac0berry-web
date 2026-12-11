@@ -244,7 +244,7 @@ function Hero({ loaded }: { loaded: Loaded }) {
                       {w.name}
                       {w.isSpecialized && <span className="sh-mark"> ★ specialized</span>}
                     </td>
-                    <td title={attacksPerRound(c, w, bookRate(w)).why}>{attacksPerRound(c, w, bookRate(w)).text}</td>
+                    <td title={attacksPerRound(c, w, bookRate(w)?.attacksPerRound).why}>{attacksPerRound(c, w, bookRate(w)?.attacksPerRound).text}</td>
                     <td>
                       {weaponAdjustText(c, w).hit}
                       {weaponAdjustText(c, w).extra && <span className="weapon-extra">{weaponAdjustText(c, w).extra}</span>}

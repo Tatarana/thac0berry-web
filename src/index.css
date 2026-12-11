@@ -15776,3 +15776,6 @@ button.sh-chip:hover {
 .style-effect {
   margin: 2px 0 0;
 }
+.weapon-extra-tight {
+  white-space: nowrap;
+}

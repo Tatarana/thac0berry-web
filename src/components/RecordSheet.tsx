@@ -1,6 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { BlankPlay } from '../lib/blankPlay'
-import { inWeaponAdjust, weaponAdjust } from '../rules/weaponAdjust'
+import { adjustNumber, inWeaponAdjust, signedAdjust, weaponAdjust } from '../rules/weaponAdjust'
 import { createPortal } from 'react-dom'
 import type { CharacterClass, EquipmentItem, PlayerCharacter, ProficiencyGrant, SavingThrows } from '../types/library'
 import { loadSpellIndex } from '../data/spells'
@@ -68,7 +68,7 @@ import { SphereRow } from './SphereIcons'
 import { TableText } from './TableRef'
 import { attacksPerRound } from '../rules/attacksPerRound'
 import { useWeaponBook } from '../lib/useWeaponBook'
-import { cycleStyle, fightingStyles, knownStyles, singleWeaponAC, styleSlots, styleSlotsSpent, styleWarnings, twoHanderSpeed } from '../rules/fightingStyles'
+import { cycleStyle, fightingStyles, knownStyles, singleWeaponAC, styleSlots, styleSlotsSpent, styleWarnings, twoHanderBonus } from '../rules/fightingStyles'
 
 /** Aplica uma mudança na ficha (a página grava sozinha). Ausente = só leitura. */
 export type Edit = (mutate: (c: PlayerCharacter) => void) => void
@@ -1446,6 +1446,39 @@ function FightingStyles({ c, edit }: { c: PlayerCharacter; edit?: Edit }) {
   )
 }
 
+/**
+ * Speed: com Two-Hander Style, a arma sempre de duas mãos mostra o −3 na
+ * própria coluna (o número do livro fica gravado, como no iPad; o escrito à
+ * mão prevalece); a de uma mão que vai às duas ganha uma segunda linha.
+ */
+function SpeedCell({ c, w, edit, book, plain }: { c: PlayerCharacter; w: PlayerCharacter['weapons'][number]; edit?: Edit; book?: number; plain: ReactNode }) {
+  const stored = (w.speed ?? '').trim()
+  const fromBook = book !== undefined && (stored === '' || stored === String(book))
+  const bonus = twoHanderBonus(c, w, fromBook ? book : null)
+  if (!bonus || bonus.speed === null) return <>{plain}</>
+  const why = `Two-Hander Style Specialization (CFH, Chapter 4): Speed Factor −3 wielded two-handed${bonus.damage ? ', and +1 damage with this one-handed weapon' : ''}`
+  if (!bonus.always || !fromBook)
+    return (
+      <>
+        {plain}
+        <span className="weapon-extra weapon-extra-tight" title={why}>
+          2H {bonus.speed}
+        </span>
+      </>
+    )
+  const name = w.name || 'Weapon'
+  return (
+    <span title={`${why}. Book: ${book}.`}>
+      {edit ? (
+        <InkInput className="ink-auto" value="" placeholder={String(bonus.speed)} label={`${name} speed`} onChange={(v) => edit((x) => void (x.weapons = x.weapons.map((y) => (y.id === w.id ? { ...y, speed: v === '' ? String(book) : v } : y))))} />
+      ) : (
+        bonus.speed
+      )}
+      <span className="weapon-extra weapon-extra-tight">2H style</span>
+    </span>
+  )
+}
+
 /** #AT: o calculado (Tabelas 15 e 35) como sugestão; o escrito prevalece. */
 function AttacksCell({ c, w, edit, book }: { c: PlayerCharacter; w: PlayerCharacter['weapons'][number]; edit?: Edit; book?: string }) {
   const a = attacksPerRound(c, w, book)
@@ -1464,6 +1497,8 @@ function AttacksCell({ c, w, edit, book }: { c: PlayerCharacter; w: PlayerCharac
 
 function AdjustCell({ c, w, edit }: { c: PlayerCharacter; w: PlayerCharacter['weapons'][number]; edit?: Edit }) {
   const a = weaponAdjust(c, w)
+  // Two-Hander Style: a arma de uma mão usada com as duas ganha +1 de dano.
+  const twoHands = twoHanderBonus(c, w)?.damage ?? 0
   const set = (patch: { thac0?: string; dmgAdj?: string | null }) => edit?.((x) => void (x.weapons = x.weapons.map((y) => (y.id === w.id ? { ...y, ...patch } : y))))
   const name = w.name || 'Weapon'
   return (
@@ -1477,6 +1512,11 @@ function AdjustCell({ c, w, edit }: { c: PlayerCharacter; w: PlayerCharacter['we
         `${a.typedHit || a.autoHit} / ${a.typedDmg || a.autoDmg}`
       )}
       {a.extra && <span className="weapon-extra">{a.extra}</span>}
+      {twoHands && (
+        <span className="weapon-extra" title="Two-Hander Style Specialization (CFH, Chapter 4): +1 damage with this one-handed weapon wielded two-handed">
+          2H {a.typedHit || a.autoHit} / {signedAdjust(adjustNumber(a.typedDmg || a.autoDmg) + twoHands)}
+        </span>
+      )}
     </>
   )
 }
@@ -1492,7 +1532,7 @@ function RowRemove({ label, onClick }: { label: string; onClick: () => void }) {
 
 function Weapons({ c, edit, campaignSettings }: { c: PlayerCharacter; edit?: Edit; campaignSettings?: string[] | null }) {
   const [picking, setPicking] = useState(false)
-  const bookRate = useWeaponBook()
+  const bookOf = useWeaponBook()
   // Seletor: armas de cenário só se a campanha as permite (sem campanha, todas); as que já estão na ficha ficam.
   const loadPickable = useCallback(async () => {
     const owned = new Set(c.weapons.flatMap((w) => (w.matchedWeaponID ? [w.matchedWeaponID] : [])))
@@ -1592,17 +1632,12 @@ function Weapons({ c, edit, campaignSettings }: { c: PlayerCharacter; edit?: Edi
                   )}
                 </td>
                 <td className="rec-value rec-attacks">
-                  <AttacksCell c={c} w={w} edit={edit} book={bookRate(w)} />
+                  <AttacksCell c={c} w={w} edit={edit} book={bookOf(w)?.attacksPerRound} />
                 </td>
                 <td className="rec-value">{field(w, 'size', 'size')}</td>
                 <td className="rec-value">{field(w, 'weaponType', 'type')}</td>
                 <td className="rec-value">
-                  {field(w, 'speed', 'speed')}
-                  {twoHanderSpeed(c, w) !== null && (
-                    <span className="weapon-extra" title="Two-Hander Style Specialization: Speed Factor −3 wielded two-handed (CFH, Chapter 4)">
-                      2-hand {twoHanderSpeed(c, w)}
-                    </span>
-                  )}
+                  <SpeedCell c={c} w={w} edit={edit} book={bookOf(w)?.speedFactor} plain={field(w, 'speed', 'speed')} />
                 </td>
                 <td className="rec-value rec-pair">
                   <AdjustCell c={c} w={w} edit={edit} />
