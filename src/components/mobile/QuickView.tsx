@@ -20,6 +20,7 @@ import { MoreTab } from './MoreTab'
 import { Block, Pairs } from './parts'
 import type { Edit } from '../RecordSheet'
 import { attacksPerRound } from '../../rules/attacksPerRound'
+import { styleLines } from '../../rules/fightingStyles'
 import { useWeaponBook } from '../../lib/useWeaponBook'
 
 // A ficha no celular (2026-12-04): feita para consulta, não para a mesa. Só
@@ -191,6 +192,11 @@ function FightTab({ c }: { c: PlayerCharacter }) {
 
       <Block title="Weapons">
         {weapons.length === 0 && <p className="qv-hint">No weapons on the sheet.</p>}
+        {styleLines(c).map((line) => (
+          <p key={line} className="qv-hint">
+            {line}
+          </p>
+        ))}
         {weapons.map((w) => (
           <article key={w.id} className="qv-weapon">
             <h3>

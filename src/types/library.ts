@@ -408,6 +408,8 @@ export interface PlayerCharacter {
   wizardSpellbook: WizardSpellbookEntry[]
   /** Especialização de escola (2026-09-30, Table 22) — `nil` é generalista (comportamento de sempre: nenhum bônus, nenhuma restrição). Fica opcional/`nil` de propósito pra fichas antigas (Mago criado antes desta versão) continuarem decodificando sem ficar preso a uma escola que nunca escolheu. */
   wizardSchool?: WizardSchool | null
+  /** Style Specializations (CFH cap. 4), cada uma custando slots de proficiência em arma; ausente = nenhuma — feito primeiro na web. */
+  styleSpecializations?: StyleSpecialization[] | null
   /** Companheiros animais do personagem (Animal Friendship, Find Companion, seguidor do ranger...); ausente = nenhum — feito primeiro na web. */
   companions?: Companion[] | null
   /** Outras classes de um multiclasse (semi-humanos), com o nível de cada uma; ausente = classe única. */
@@ -598,6 +600,13 @@ export interface SpellSlotBoard {
 }
 
 export type SphereAccessLevel = "major" | "minor"
+
+export interface StyleSpecialization {
+  /** Estilo de luta (Complete Fighter's Handbook, cap. 4). */
+  style: "single-weapon" | "two-hander" | "weapon-and-shield" | "two-weapon"
+  /** Slots de proficiência em arma gastos (1; Single-Weapon e Weapon and Shield aceitam 2). */
+  slots: number
+}
 
 export interface ThievingSkillEntry {
   id: string

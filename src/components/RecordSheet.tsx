@@ -68,6 +68,7 @@ import { SphereRow } from './SphereIcons'
 import { TableText } from './TableRef'
 import { attacksPerRound } from '../rules/attacksPerRound'
 import { useWeaponBook } from '../lib/useWeaponBook'
+import { cycleStyle, fightingStyles, knownStyles, singleWeaponAC, styleSlots, styleSlotsSpent, styleWarnings, twoHanderSpeed } from '../rules/fightingStyles'
 
 /** Aplica uma mudança na ficha (a página grava sozinha). Ausente = só leitura. */
 export type Edit = (mutate: (c: PlayerCharacter) => void) => void
@@ -1260,6 +1261,12 @@ const itemACModifiers = (c: PlayerCharacter): AutoModifier[] =>
     title: 'From Magic Items (page 2): items in use with an AC bonus',
   }))
 
+/** Single-Weapon Style especializado, como linha de AC Modifiers (só vale numa mão, com a outra livre). */
+const styleACModifiers = (c: PlayerCharacter): AutoModifier[] =>
+  singleWeaponAC(c) > 0
+    ? [{ label: 'Single-Weapon Style: one-handed weapon, off hand empty', value: signed(-singleWeaponAC(c)), tag: 'style', title: 'From Style Specialization (Weapon Combat): Complete Fighter’s Handbook, Chapter 4' }]
+    : []
+
 function ModifierList({
   title,
   items,
@@ -1339,7 +1346,7 @@ function CombatModifiers({ c, edit }: { c: PlayerCharacter; edit?: Edit }) {
       <div className="rec-modifier-grid">
         <ModifierList title="To Hit Modifiers" items={c.toHitModifiers} field="toHitModifiers" edit={edit} auto={racial.toHit.map((m) => (inWeaponAdjust(m.label) ? { ...m, tag: 'race · in weapons', title: 'Already counted in the Hit Adj of those weapons below: do not add it again' } : m))} />
         <ModifierList title="Damage Modifiers" items={c.damageModifiers} field="damageModifiers" edit={edit} />
-        <ModifierList title="AC Modifiers" items={c.acModifiers} field="acModifiers" edit={edit} auto={[...itemACModifiers(c), ...racial.ac]} />
+        <ModifierList title="AC Modifiers" items={c.acModifiers} field="acModifiers" edit={edit} auto={[...itemACModifiers(c), ...styleACModifiers(c), ...racial.ac]} />
       </div>
     </section>
   )
@@ -1362,7 +1369,7 @@ function WeaponSlotsLine({ c }: { c: PlayerCharacter }) {
       cancelled = true
     }
   }, [c.kit])
-  const spent = weaponSlotsSpent(c.weapons)
+  const spent = weaponSlotsSpent(c.weapons) + styleSlotsSpent(c)
   // Multiclasse: maior número inicial e ritmo mais rápido (PHB cap. 3).
   // Classe dupla (MC4d, decisão 17): iniciais e slots por nível de cada classe (Tabela 34).
   // Classe única: a Tabela 34, ou os slots do kit quando ele os define.
@@ -1397,6 +1404,48 @@ const loadWeapons = () => loadData<Weapon[]>('weapons.json')
 const loadProficiencies = () => loadData<Proficiency[]>('proficiencies.json')
 
 /** Hit/Dmg Adj: o campo vazio mostra o calculado (weaponAdjust.ts); o que se escreve prevalece. */
+/** Fighting Styles (CFH cap. 4): os quatro carimbos; um clique especializa (custa slot de arma). */
+function FightingStyles({ c, edit }: { c: PlayerCharacter; edit?: Edit }) {
+  const known = knownStyles(c)
+  const chosen = fightingStyles.filter((s) => styleSlots(c, s.style) > 0)
+  if (!edit && chosen.length === 0) return null
+  const warnings = styleWarnings(c)
+  return (
+    <div className="style-line">
+      <span className="style-label">
+        Fighting Styles <RuleLink ruleID="cfh_ch04_fighting_styles" title="Fighting Styles (Complete Fighter’s Handbook)" />
+      </span>
+      <span className="style-stamps">
+        {(edit ? fightingStyles : chosen).map((s) => {
+          const slots = styleSlots(c, s.style)
+          const stars = s.maxSlots > 1 || slots > 0 ? '★'.repeat(slots) + '☆'.repeat(Math.max(0, s.maxSlots - slots)) : '☆'
+          const how = slots > 0 ? s.effect[slots - 1] : known.has(s.style) ? `Known style. Click to specialize: ${s.effect[0]} (1 weapon proficiency slot)` : 'Your class does not know this style (CFH)'
+          const cls = ['psi-act', 'style-stamp', slots > 0 ? 'psi-act-strong' : '', known.has(s.style) ? '' : 'style-unknown'].filter(Boolean).join(' ')
+          return edit ? (
+            <button key={s.style} type="button" className={cls} title={how} aria-label={`${s.name} Style: ${slots} of ${s.maxSlots} slots`} onClick={() => edit((x) => void (x.styleSpecializations = cycleStyle(x.styleSpecializations, s.style)))}>
+              {s.name} <span className="style-stars">{stars}</span>
+            </button>
+          ) : (
+            <span key={s.style} className={cls} title={how}>
+              {s.name} <span className="style-stars">{'★'.repeat(slots)}</span>
+            </span>
+          )
+        })}
+      </span>
+      {chosen.map((s) => (
+        <p key={s.style} className="rec-soft style-effect">
+          {s.name}: {s.effect[styleSlots(c, s.style) - 1]}
+        </p>
+      ))}
+      {warnings.map((line) => (
+        <p key={line} className="rec-soft rec-red">
+          {line}
+        </p>
+      ))}
+    </div>
+  )
+}
+
 /** #AT: o calculado (Tabelas 15 e 35) como sugestão; o escrito prevalece. */
 function AttacksCell({ c, w, edit, book }: { c: PlayerCharacter; w: PlayerCharacter['weapons'][number]; edit?: Edit; book?: string }) {
   const a = attacksPerRound(c, w, book)
@@ -1547,7 +1596,14 @@ function Weapons({ c, edit, campaignSettings }: { c: PlayerCharacter; edit?: Edi
                 </td>
                 <td className="rec-value">{field(w, 'size', 'size')}</td>
                 <td className="rec-value">{field(w, 'weaponType', 'type')}</td>
-                <td className="rec-value">{field(w, 'speed', 'speed')}</td>
+                <td className="rec-value">
+                  {field(w, 'speed', 'speed')}
+                  {twoHanderSpeed(c, w) !== null && (
+                    <span className="weapon-extra" title="Two-Hander Style Specialization: Speed Factor −3 wielded two-handed (CFH, Chapter 4)">
+                      2-hand {twoHanderSpeed(c, w)}
+                    </span>
+                  )}
+                </td>
                 <td className="rec-value rec-pair">
                   <AdjustCell c={c} w={w} edit={edit} />
                 </td>
@@ -1593,6 +1649,7 @@ function Weapons({ c, edit, campaignSettings }: { c: PlayerCharacter; edit?: Edi
           onClose={() => setPicking(false)}
         />
       )}
+      <FightingStyles c={c} edit={edit} />
       <WeaponSlotsLine c={c} />
       {c.nonProficiencyPenalty && <p className="rec-soft">Non-proficiency penalty: {c.nonProficiencyPenalty}</p>}
     </section>
