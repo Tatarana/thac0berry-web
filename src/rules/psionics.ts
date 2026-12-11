@@ -187,7 +187,11 @@ export function powerScoreFor(score: PowerScoreSource, abilities: Record<string,
 }
 
 /** Alcance curto para a lista ("special (50 yards - Revised)" → "special"); o completo fica no tooltip. */
-export const shortRange = (range: string) => range.replace(/\s*\(.*\)\s*$/, '').trim() || range
+export const shortRange = (range: string) => {
+  const short = range.replace(/\s*\(.*\)\s*$/, '').trim() || range
+  // "Touch" e "touch" vêm dos dados: na ficha, tudo em minúscula.
+  return short.charAt(0).toLowerCase() + short.slice(1)
+}
 
 /**
  * XP sugerido dos usos de uma sessão (Tabela 3): 10 XP por PSP para superar um
