@@ -80,6 +80,7 @@ export function CheckRoll({
   roll,
   onRoll,
   results,
+  notes = [],
 }: {
   score: number | null
   cost: number
@@ -87,6 +88,8 @@ export function CheckRoll({
   onRoll: (v: number | null) => void
   /** O que o livro diz do score exato e do 20 (73 poderes têm). */
   results?: { powerScoreSuccess: string; criticalFailure20: string } | null
+  /** Situações do kit que mudam o score (o jogador aplica). */
+  notes?: string[]
 }) {
   if (score === null) return null
   const check = roll === null ? null : powerCheck(roll, score, cost)
@@ -100,6 +103,11 @@ export function CheckRoll({
       {check && <span className={check.result === 'failure' ? 'rec-red psi-check-note' : 'psi-check-note'}>{check.note}</span>}
       {check?.result === 'special' && results?.powerScoreSuccess && <span className="psi-check-book">{results.powerScoreSuccess}</span>}
       {roll === 20 && results?.criticalFailure20 && <span className="psi-check-book rec-red">{results.criticalFailure20}</span>}
+      {notes.map((n) => (
+        <span key={n} className="psi-check-book rec-soft">
+          {n}
+        </span>
+      ))}
     </span>
   )
 }

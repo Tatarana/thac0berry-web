@@ -7,7 +7,8 @@ import { supabase } from '../lib/supabase'
 import { abilityEffect, abilityStats } from '../rules/effects'
 import { classLevels, dualClassRestriction, isDualClass, isMultiClass, levelOf } from '../rules/multiclass'
 import { canonicalClass } from '../rules/rules'
-import { defenseModes, disciplines, emptyPsionics, powerCounts, countedPowers, untakenDisciplines, learnContext, powerScoreFor, progression, psionicMaximum, psionicXP, pspMax, shortRange, untutoredBonus } from '../rules/psionics'
+import { defenseModes, disciplines, emptyPsionics, powerCounts, countedPowers, untakenDisciplines, learnContext, progression, psionicMaximum, psionicXP, pspMax, shortRange, untutoredBonus } from '../rules/psionics'
+import { characterPowerScore } from '../rules/kitPsionics'
 import { findWildPower } from '../rules/wildTalent'
 import { editionNames, editionOf, editionText, initialPSP, pspCostText } from '../rules/psionicEditions'
 import { EditionChips } from './EditionChips'
@@ -250,7 +251,15 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
   }
   const scoreOf = (name: string) => {
     const data = dataOf(name)
-    return data && edition === 'original' ? (powerScoreFor(data.powerScore, c.abilities as unknown as Record<string, number>)?.value ?? null) : null
+    return data && edition === 'original' ? (characterPowerScore(c, data)?.value ?? null) : null
+  }
+  const kitTouched = (name: string) => {
+    const s = dataOf(name) ? characterPowerScore(c, dataOf(name)!) : null
+    return !!s && (s.kit || s.notes.length > 0)
+  }
+  const notesOf = (name: string) => {
+    const data = dataOf(name)
+    return data ? (characterPowerScore(c, data)?.notes ?? []) : []
   }
   const paid = paidAfter(usePSP, usePower ? scoreOf(usePower) : null, roll)
   const attacks = known.map((k) => k.name).filter(isAttackMode)
@@ -392,7 +401,7 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
               <InkNumber value={usePSP} min={0} max={999} label="PSPs spent" onChange={setUsePSP} />
             </label>
             <CostHelper power={usePower ? dataOf(usePower) : undefined} edition={edition} psp={usePSP} onPSP={setUsePSP} />
-            <CheckRoll score={usePower ? scoreOf(usePower) : null} cost={usePSP} roll={roll} onRoll={setRoll} results={usePower ? dataOf(usePower)?.description.sections.powerScoreRollResults : null} />
+            <CheckRoll score={usePower ? scoreOf(usePower) : null} cost={usePSP} roll={roll} onRoll={setRoll} results={usePower ? dataOf(usePower)?.description.sections.powerScoreRollResults : null} notes={usePower ? notesOf(usePower) : []} />
             <MaintainChoice maintenance={maintenance} keep={keep} psp={keepPSP} onKeep={setKeep} onPSP={setKeepPSP} target={target} onTarget={setTarget} />
             <button className="psi-act psi-act-strong" disabled={busy || paid.psp <= 0} onClick={() => void registerUse()}>
               {paid.check ? `Use (−${paid.psp} PSP)` : 'Use'}
@@ -528,7 +537,7 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
                   <tbody>
                     {inSection.map((k) => {
                       const data = powers?.find((x) => x.id === k.powerID)
-                      const score = data && edition === 'original' ? powerScoreFor(data.powerScore, c.abilities as unknown as Record<string, number>) : null
+                      const score = data && edition === 'original' ? characterPowerScore(c, data) : null
                       const range = data ? editionText(data.parameters.range, edition) : ''
                       return (
                         <tr key={k.id}>
@@ -554,8 +563,8 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
                               </span>
                             )}
                           </td>
-                          <td className="psi-col-score" title={score ? `${score.label} (${data?.powerScore.raw})` : (data?.tacticalCombat?.mac ?? undefined)}>
-                            {edition === 'revised' ? (data?.tacticalCombat?.mac.replace(/\s*\(.*\)$/, '') ?? '—') : score ? score.value : '—'}
+                          <td className="psi-col-score" title={score ? [`${score.label} (book: ${data?.powerScore.raw})`, ...score.notes].join('\n') : (data?.tacticalCombat?.mac ?? undefined)}>
+                            {edition === 'revised' ? (data?.tacticalCombat?.mac.replace(/\s*\(.*\)$/, '') ?? '—') : score ? <>{score.value}{(score.kit || score.notes.length > 0) && <span className="psi-kit-mark" aria-label="changed by the kit">*</span>}</> : '—'}
                           </td>
                           <td className="psi-col-psp">{data ? pspCostText(data, edition) : '—'}</td>
                           <td className="psi-col-range" title={range || undefined}>
@@ -586,6 +595,7 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
           )
         })}
         {known.some((k) => k.enhanced) && <p className="rec-soft psi-note">✦ {enhancedRule}</p>}
+        {edition === 'original' && known.some((k) => kitTouched(k.name)) && <p className="rec-soft psi-note">* {c.kit} kit: the score has a kit adjustment or a situational note (hover it).</p>}
         {wild.filter(Boolean).length > 0 && (
           <section className="psi-tier-section">
             <h4 className="psi-tier-title">
@@ -596,7 +606,7 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
               <tbody>
                 {wild.filter(Boolean).map((name) => {
                   const data = dataOf(name)
-                  const score = data && edition === 'original' ? powerScoreFor(data.powerScore, c.abilities as unknown as Record<string, number>) : null
+                  const score = data && edition === 'original' ? characterPowerScore(c, data) : null
                   const range = data ? editionText(data.parameters.range, edition) : ''
                   return (
                     <tr key={name}>
@@ -609,7 +619,7 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
                           <span className="rec-value">{name}</span>
                         )}
                       </td>
-                      <td className="psi-col-score">{edition === 'revised' ? (data?.tacticalCombat?.mac.replace(/\s*\(.*\)$/, '') ?? '—') : score ? score.value : '—'}</td>
+                      <td className="psi-col-score">{edition === 'revised' ? (data?.tacticalCombat?.mac.replace(/\s*\(.*\)$/, '') ?? '—') : score ? <>{score.value}{(score.kit || score.notes.length > 0) && <span className="psi-kit-mark" aria-label="changed by the kit">*</span>}</> : '—'}</td>
                       <td className="psi-col-psp">{data ? pspCostText(data, edition) : '—'}</td>
                       <td className="psi-col-range" title={range || undefined}>
                         {range ? shortRange(range) : '—'}

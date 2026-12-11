@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { activeSessionID } from '../../lib/sessions'
 import { initialPSP, type PsionicEdition } from '../../rules/psionicEditions'
 import { recordUse, upkeepOf } from '../../rules/psionicMaintenance'
-import { emptyPsionics, powerScoreFor } from '../../rules/psionics'
+import { emptyPsionics } from '../../rules/psionics'
+import { characterPowerScore } from '../../rules/kitPsionics'
 import { isoNow } from '../../rules/spellSheets'
 import type { PlayerCharacter, PsionicUse } from '../../types/library'
 import type { PsionicPower } from '../PowerDetail'
@@ -46,7 +47,8 @@ export function MobilePowerUse({
   const [keepPSP, setKeepPSP] = useState(upkeep?.psp ?? upkeep?.suggested ?? 0)
   const [target, setTarget] = useState('')
   const [busy, setBusy] = useState(false)
-  const score = edition === 'original' ? (powerScoreFor(power.powerScore, c.abilities as unknown as Record<string, number>)?.value ?? null) : null
+  const kitScore = characterPowerScore(c, power)
+  const score = edition === 'original' ? (kitScore?.value ?? null) : null
   const paid = paidAfter(psp, score, roll)
   const worked = paid.check?.result !== 'failure'
 
@@ -85,7 +87,7 @@ export function MobilePowerUse({
           <span className="rec-soft">of {current}</span>
         </label>
         <CostHelper power={power} edition={edition} psp={psp} onPSP={setPSP} />
-        <CheckRoll score={score} cost={psp} roll={roll} onRoll={setRoll} results={power.description.sections.powerScoreRollResults} />
+        <CheckRoll score={score} cost={psp} roll={roll} onRoll={setRoll} results={power.description.sections.powerScoreRollResults} notes={kitScore?.notes ?? []} />
         <MaintainChoice maintenance={upkeep} keep={keep} psp={keepPSP} onKeep={setKeep} onPSP={setKeepPSP} target={target} onTarget={setTarget} />
         <button className="psi-act psi-act-strong" disabled={busy || paid.psp <= 0 || paid.psp > current} onClick={() => void use()}>
           {paid.check ? `Use (−${paid.psp} PSP)` : 'Use'}

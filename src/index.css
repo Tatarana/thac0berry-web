@@ -14482,6 +14482,11 @@ button.sp-line {
   border-style: dashed;
 }
 
+.psi-kit-mark {
+  margin-left: 1px;
+  opacity: 0.7;
+}
+
 .psi-enhanced {
   margin-left: 6px;
   font-size: 0.72rem;
