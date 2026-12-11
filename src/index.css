@@ -15779,3 +15779,19 @@ button.sh-chip:hover {
 .weapon-extra-tight {
   white-space: nowrap;
 }
+
+/* Lápis de renomear o item mágico do compêndio (o nome é link para a descrição). */
+.item-rename {
+  flex: none;
+  border: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+  padding: 0 4px;
+  cursor: pointer;
+  opacity: 0.55;
+}
+.item-rename:hover {
+  opacity: 1;
+  color: var(--pen-ink);
+}

@@ -580,6 +580,14 @@ function QuantityList({
   const userID = session?.user.id ?? null
   const [customRows, setCustomRows] = useState<CustomItemRow[]>([])
   const [customDetail, setCustomDetail] = useState<QuantifiedItem | null>(null)
+  // Item do compêndio: o nome é link; o lápis abre o campo (a linha continua ligada ao item).
+  const [renaming, setRenaming] = useState<string | null>(null)
+  // Enter, Esc ou sair do campo: volta o link (nome apagado: volta o do livro).
+  const finishRename = (item: QuantifiedItem, entry: MagicItemIndexEntry | null) => {
+    if (renaming !== item.id) return
+    if (item.name.trim() === '' && entry) set(item.id, { name: entry.name })
+    setRenaming(null)
+  }
   const [editor, setEditor] = useState<{ row: CustomItemRow | null } | null>(null)
   const customIDs = rows.flatMap((r) => (r.customItem ? [r.customItem.id] : [])).join(',')
   const refresh = useEffectEvent((list: CustomItemRow[]) => {
@@ -649,14 +657,34 @@ function QuantityList({
             return (
               <tr key={item.id}>
                 <td className="rec-value sheet-rows-name">
-                  {edit ? (
+                  {edit && open && renaming !== item.id ? (
                     <span className="row-with-remove">
-                      <InkInput value={item.name} label={`${title} item`} placeholder="…" onChange={(v) => set(item.id, { name: v, matchedItemID: null })} />
-                      {open && (
-                        <button className="info-btn" aria-label={`About ${item.name}`} title="Read the item description" onClick={open}>
-                          ⓘ
+                      <button className="memorized-link" title="Read the item description" onClick={open}>
+                        {item.name}
+                      </button>
+                      {!item.customItem && (
+                        <button
+                          className="item-rename"
+                          aria-label={`Rename ${item.name}`}
+                          title="Rename (keeps the description)"
+                          onClick={() => {
+                            // Ligado só pelo nome: grava o id antes, para o nome novo não soltar a descrição.
+                            if (entry && !item.matchedItemID) set(item.id, { matchedItemID: entry.id })
+                            setRenaming(item.id)
+                          }}
+                        >
+                          ✎
                         </button>
                       )}
+                    </span>
+                  ) : edit ? (
+                    <span
+                      className="row-with-remove"
+                      ref={(el) => void (renaming === item.id && el && !el.contains(document.activeElement) && el.querySelector('input')?.focus())}
+                      onKeyDown={(e) => (e.key === 'Enter' || e.key === 'Escape') && finishRename(item, entry)}
+                      onBlur={() => finishRename(item, entry)}
+                    >
+                      <InkInput value={item.name} label={`${title} item`} placeholder="…" onChange={(v) => set(item.id, renaming === item.id ? { name: v } : { name: v, matchedItemID: null })} />
                     </span>
                   ) : open ? (
                     <button className="memorized-link" title="Read the item description" onClick={open}>
