@@ -205,7 +205,7 @@ function FightTab({ c }: { c: PlayerCharacter }) {
             </h3>
             <Pairs
               rows={[
-                ['Attacks per round', attacksPerRound(c, w, bookRate(w)).text],
+                ['Attacks per round', attacksPerRound(c, w, bookRate(w)?.attacksPerRound).text],
                 ['Hit / Dmg adj', adjustLine(weaponAdjustText(c, w))],
                 ['Damage S-M / L', `${filled(w.damageSmall)} / ${filled(w.damageLarge)}`],
                 ['Speed', filled(w.speed)],

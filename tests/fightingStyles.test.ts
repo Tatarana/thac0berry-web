@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { cycleStyle, fightingStyles, isTwoHanded, knownStyles, singleWeaponAC, specializesInAllStyles, styleSlotsSpent, styleWarnings, twoHanderSpeed } from '../src/rules/fightingStyles.ts'
+import { cycleStyle, fightingStyles, isTwoHanded, knownStyles, singleWeaponAC, specializesInAllStyles, styleSlotsSpent, styleWarnings, twoHanderBonus, twoHanderSpeed } from '../src/rules/fightingStyles.ts'
 
 type Hero = Parameters<typeof styleWarnings>[0]
 const hero = (characterClass: string, extra: Partial<Hero> = {}): Hero => ({ characterClass, level: 5, multiClasses: [], formerClasses: [], ...extra }) as Hero
@@ -44,7 +44,11 @@ test('Two-Hander: Speed −3 só em arma de duas mãos', () => {
   assert.equal(twoHanderSpeed(c, { name: 'Two-handed sword', range: '—', size: 'L', speed: '10' }), 7)
   assert.equal(twoHanderSpeed(c, { name: 'Bastard sword (Two-handed grip)', range: '—', size: 'M', speed: '8' }), 5)
   assert.equal(twoHanderSpeed(c, { name: 'Quarterstaff', range: '—', size: 'L', speed: '4' }), 1)
-  assert.equal(twoHanderSpeed(c, { name: 'Long sword', range: '—', size: 'M', speed: '5' }), null)
+  // Arma de uma mão que vai às duas (CFH): Speed −3 e +1 de dano, à escolha.
+  assert.deepEqual(twoHanderBonus(c, { name: 'Long sword', range: '—', size: 'M', speed: '5' }), { speed: 2, always: false, damage: 1 })
+  assert.deepEqual(twoHanderBonus(c, { name: 'Battle axe', range: '—', size: 'M', speed: '7' }), { speed: 4, always: false, damage: 1 })
+  assert.equal(twoHanderBonus(c, { name: 'Two-handed sword', range: '—', size: 'L', speed: '99' }, 10)?.speed, 7)
+  assert.equal(twoHanderSpeed(c, { name: 'Short sword', range: '—', size: 'S', speed: '3' }), null)
   assert.equal(twoHanderSpeed({ styleSpecializations: [] }, { name: 'Two-handed sword', range: '—', size: 'L', speed: '10' }), null)
   assert.ok(!isTwoHanded({ name: 'Long bow', range: '7/14/21', size: 'L' }))
 })

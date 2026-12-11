@@ -7,7 +7,7 @@
 
 import type { PlayerCharacter, StyleSpecialization, WeaponEntry } from '../types/library.ts'
 import { allClasses, isDualClass, isMultiClass } from './multiclass.ts'
-import { classGroup, type ClassGroup } from './rules.ts'
+import { classGroup, weaponProficiencyKey, type ClassGroup } from './rules.ts'
 import { weaponUse } from './weaponAdjust.ts'
 
 export type FightingStyle = StyleSpecialization['style']
@@ -36,7 +36,7 @@ export const fightingStyles: StyleInfo[] = [
     name: 'Two-Hander',
     ruleId: 'cfh_ch04_two_hander_style',
     maxSlots: 1,
-    effect: ['Speed Factor −3 when wielding a weapon two-handed'],
+    effect: ['Speed Factor −3 when wielding a weapon two-handed; +1 damage when a one-handed weapon is used two-handed'],
   },
   {
     style: 'weapon-and-shield',
@@ -111,19 +111,45 @@ export function styleWarnings(c: Hero & Pick<PlayerCharacter, 'styleSpecializati
   return lines
 }
 
-/** A arma se usa com as duas mãos: grande (L), "two-handed" no nome ou bordão; só corpo a corpo. */
-export function isTwoHanded(w: Pick<WeaponEntry, 'name' | 'range' | 'size'>): boolean {
+/**
+ * Armas de uma mão que também se usam com as duas (CFH, "One-Handed Weapons
+ * Used Two-Handed"): com Two-Hander Style, ganham também +1 de dano.
+ */
+const oneHandedTwoHandable = new Set(['battle axe', 'club', "footman's flail", "footman's pick", "horseman's flail", "horseman's mace", "horseman's pick", 'morning star', 'long sword', 'warhammer'])
+
+/** Como a arma vai às duas mãos: sempre (grande, "two-handed", bordão), à escolha (a lista do CFH) ou nunca. Só corpo a corpo. */
+export function twoHandUse(w: Pick<WeaponEntry, 'name' | 'range' | 'size'>): 'always' | 'optional' | null {
   const use = weaponUse(w)
-  if (use !== 'melee' && use !== 'hurlable') return false
-  return /^\s*L\b/i.test(w.size ?? '') || /two-handed|quarterstaff/i.test(w.name)
+  if (use !== 'melee' && use !== 'hurlable') return null
+  if (/^\s*L\b/i.test(w.size ?? '') || /two-handed|quarterstaff/i.test(w.name)) return 'always'
+  return oneHandedTwoHandable.has(weaponProficiencyKey(w.name)) ? 'optional' : null
 }
 
-/** Two-Hander especializado: o Speed Factor da arma de duas mãos, −3; null quando não se aplica. */
-export function twoHanderSpeed(c: Pick<PlayerCharacter, 'styleSpecializations'>, w: Pick<WeaponEntry, 'name' | 'range' | 'size' | 'speed'>): number | null {
-  if (styleSlots(c, 'two-hander') === 0 || !isTwoHanded(w)) return null
-  const m = /\d+/.exec(w.speed ?? '')
-  return m ? Math.max(0, Number(m[0]) - 3) : null
+export const isTwoHanded = (w: Pick<WeaponEntry, 'name' | 'range' | 'size'>) => twoHandUse(w) === 'always'
+
+export interface TwoHanderBonus {
+  /** O Speed Factor com as duas mãos (−3); null sem número de base. */
+  speed: number | null
+  /** A arma é sempre de duas mãos (o valor da coluna muda); senão, é à escolha. */
+  always: boolean
+  /** +1 de dano na arma de uma mão usada com as duas. */
+  damage: number
 }
+
+/**
+ * Two-Hander Style especializado: o que muda nesta arma; null quando não se
+ * aplica. `base`: o Speed Factor de partida (o do livro, ou o da linha).
+ */
+export function twoHanderBonus(c: Pick<PlayerCharacter, 'styleSpecializations'>, w: Pick<WeaponEntry, 'name' | 'range' | 'size' | 'speed'>, base?: number | null): TwoHanderBonus | null {
+  const how = twoHandUse(w)
+  if (styleSlots(c, 'two-hander') === 0 || !how) return null
+  const m = /\d+/.exec(w.speed ?? '')
+  const from = base ?? (m ? Number(m[0]) : null)
+  return { speed: from === null ? null : Math.max(0, from - 3), always: how === 'always', damage: how === 'optional' ? 1 : 0 }
+}
+
+/** Compatível: só o Speed com as duas mãos. */
+export const twoHanderSpeed = (c: Pick<PlayerCharacter, 'styleSpecializations'>, w: Pick<WeaponEntry, 'name' | 'range' | 'size' | 'speed'>) => twoHanderBonus(c, w)?.speed ?? null
 
 /** Single-Weapon especializado: o bônus de AC (1 ou 2); 0 sem especialização. */
 export const singleWeaponAC = (c: Pick<PlayerCharacter, 'styleSpecializations'>) => Math.min(2, styleSlots(c, 'single-weapon'))
