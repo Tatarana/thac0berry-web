@@ -9,6 +9,7 @@ import { kitWeaponPicks, kitWeaponWarnings } from '../rules/kitRequirements'
 import { kitWeaponHints } from '../rules/proficiencyCost'
 import { weaponsForSettings } from '../rules/campaignFilter'
 import { weaponProficiencyKey, weaponSlotsSpent } from '../rules/rules'
+import { cycleStyle, fightingStyles, knownStyles, styleSlots, styleSlotsSpent, styleWarnings } from '../rules/fightingStyles'
 import { canSpecializeWeapon, kitSpecialization, kitSpecializationWarning, multiClassSpecializationNote, specializationRule } from '../rules/specialization'
 import { toggleSpecialization, weaponFromCompendium } from '../rules/sheetEdits'
 import type { PlayerCharacter } from '../types/library'
@@ -112,7 +113,8 @@ export function ForgeWeaponStep({
 
   // Slots do kit, quando ele muda a Tabela 34 (classe única).
   const weaponTotal = weaponProficiencySlots(draft, kit?.mechanics.weaponSlots)
-  const weaponUsed = weaponSlotsSpent(draft.weapons)
+  const weaponUsed = weaponSlotsSpent(draft.weapons) + styleSlotsSpent(draft)
+  const knownStyleSet = knownStyles(draft)
   const query = search.trim().toLowerCase()
 
   // Especialização (regra única, a mesma da ficha): src/rules/specialization.ts.
@@ -301,6 +303,35 @@ export function ForgeWeaponStep({
           </ForgeCarousel>
         )
       })}
+
+      {/* Style Specialization (CFH cap. 4): um slot de arma por estrela; o que foge da classe só avisa. */}
+      <p className="forge-panel-label">Fighting Styles · Complete Fighter’s Handbook</p>
+      <p className="forge-panel-note">Every class already knows some styles. Spend a weapon slot to specialize in one — tap again for a second star where the style allows it.</p>
+      <div className="kit-grid">
+        {fightingStyles.map((s) => {
+          const slots = styleSlots(draft, s.style)
+          const known = knownStyleSet.has(s.style)
+          return (
+            <div key={s.style} className={`kit-tile${slots > 0 ? ' kit-tile-chosen' : ''}${known ? '' : ' kit-tile-outside'}`}>
+              <button type="button" className="kit-tile-hit" aria-pressed={slots > 0} onClick={() => mutate((c) => void (c.styleSpecializations = cycleStyle(c.styleSpecializations, s.style)))}>
+                <span className="kit-tile-name">
+                  {s.name} Style <span className="style-stars">{'★'.repeat(slots) + '☆'.repeat(s.maxSlots - slots)}</span>
+                </span>
+                <span className="kit-tile-sub">{s.effect[Math.max(0, slots - 1)]}</span>
+                <span className="adj-pills adj-pills-left">
+                  <span className="adj-pill">{s.maxSlots > 1 ? '1–2 slots' : '1 slot'}</span>
+                  {!known && <span className="adj-pill adj-down">Not for {gear.who}</span>}
+                </span>
+              </button>
+            </div>
+          )
+        })}
+      </div>
+      {styleWarnings(draft).map((line) => (
+        <p key={line} className="forge-warn-line">
+          ! {line}
+        </p>
+      ))}
 
       {weaponUsed < weaponTotal && (
         <p className="forge-panel-note">

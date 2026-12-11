@@ -15748,3 +15748,31 @@ button.sh-chip:hover {
 .qv-block .rec-soft {
   color: rgb(232 216 180 / 0.7);
 }
+
+/* Fighting Styles (CFH cap. 4) na Weapon Combat: carimbos de tinta. */
+.style-line {
+  margin: 6px 0 2px;
+}
+.style-label {
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-right: 8px;
+}
+.style-stamps {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  vertical-align: middle;
+}
+.style-stamp .style-stars {
+  letter-spacing: 0;
+  margin-left: 2px;
+}
+.style-unknown {
+  opacity: 0.4;
+  border-style: dashed;
+}
+.style-effect {
+  margin: 2px 0 0;
+}

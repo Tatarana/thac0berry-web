@@ -31,6 +31,7 @@ import { weaponAdjustText } from '../rules/weaponAdjust'
 import { findWildPower, hasWildTalent } from '../rules/wildTalent'
 import type { PlayerCharacter } from '../types/library'
 import { attacksPerRound } from '../rules/attacksPerRound'
+import { styleLines } from '../rules/fightingStyles'
 import { useWeaponBook } from '../lib/useWeaponBook'
 
 // A ficha compartilhada por link (#/s/<código>), sem login (2026-12-04), só
@@ -258,6 +259,11 @@ function Hero({ loaded }: { loaded: Loaded }) {
                 ))}
               </tbody>
             </table>
+            {styleLines(c).map((line) => (
+              <p key={line} className="sh-text">
+                {line}
+              </p>
+            ))}
           </Panel>
         )}
 
