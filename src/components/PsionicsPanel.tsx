@@ -7,7 +7,7 @@ import { supabase } from '../lib/supabase'
 import { abilityEffect, abilityStats } from '../rules/effects'
 import { classLevels, dualClassRestriction, isDualClass, isMultiClass, levelOf } from '../rules/multiclass'
 import { canonicalClass } from '../rules/rules'
-import { defenseModes, disciplines, emptyPsionics, powerCounts, countedPowers, untakenDisciplines, learnContext, progression, psionicMaximum, psionicXP, pspMax, shortRange, untutoredBonus } from '../rules/psionics'
+import { powerKey, defenseModes, disciplines, emptyPsionics, powerCounts, countedPowers, untakenDisciplines, learnContext, progression, psionicMaximum, psionicXP, pspMax, shortRange, untutoredBonus } from '../rules/psionics'
 import { characterPowerScore } from '../rules/kitPsionics'
 import { findWildPower } from '../rules/wildTalent'
 import { editionNames, editionOf, editionText, initialPSP, pspCostText } from '../rules/psionicEditions'
@@ -186,6 +186,9 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
   const context = learnContext(c)
   const wild = context.wild ?? []
   const enhancedRule = enhancedRules[context.kitName ?? ''] ?? enhancedRules['Untutored One']
+  // Aprimorado: marcado pelo teste, ou escolhido que o wild talent repetiu (mesmo se o poder entrou na ficha depois).
+  const wildKeys = new Set(wild.filter(Boolean).map(powerKey))
+  const isEnhanced = (k: { name: string; enhanced?: boolean | null }) => !!k.enhanced || (!!context.untutored && wildKeys.has(powerKey(k.name)))
   const bonus = untutoredBonus(c)
   const counts = powerCounts(countedPowers(p, context))
   const untaken = untakenDisciplines(p, context)
@@ -557,7 +560,7 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
                             </span>
                             {/* A seção já diz o tipo; só o que não é ciência nem devoção (ex.: Psionic Enhancement) aparece. */}
                             {k.tier && k.tier !== 'Science' && k.tier !== 'Devotion' && <span className="rec-soft"> {k.tier}</span>}
-                            {k.enhanced && (
+                            {isEnhanced(k) && (
                               <span className="psi-enhanced" title={enhancedRule}>
                                 ✦ enhanced
                               </span>
@@ -594,7 +597,7 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
             </section>
           )
         })}
-        {known.some((k) => k.enhanced) && <p className="rec-soft psi-note">✦ {enhancedRule}</p>}
+        {known.some(isEnhanced) && <p className="rec-soft psi-note">✦ {enhancedRule}</p>}
         {edition === 'original' && known.some((k) => kitTouched(k.name)) && <p className="rec-soft psi-note">* {c.kit} kit: the score has a kit adjustment or a situational note (hover it).</p>}
         {wild.filter(Boolean).length > 0 && (
           <section className="psi-tier-section">
@@ -611,12 +614,24 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
                   return (
                     <tr key={name}>
                       <td className="psi-col-name">
-                        {data ? (
-                          <button className="memorized-link rec-value" title="Read the power description" onClick={() => setOpenPower(data)}>
-                            {name}
-                          </button>
-                        ) : (
-                          <span className="rec-value">{name}</span>
+                        <span className="rec-value psi-power-name">
+                          {data && (
+                            <span role="img" aria-label={data.discipline} title={data.discipline}>
+                              <DisciplineIcon discipline={data.discipline} size={15} />
+                            </span>
+                          )}
+                          {data ? (
+                            <button className="memorized-link" title="Read the power description" onClick={() => setOpenPower(data)}>
+                              {name}
+                            </button>
+                          ) : (
+                            name
+                          )}
+                        </span>
+                        {known.some((k) => powerKey(k.name) === powerKey(name) && isEnhanced(k)) && (
+                          <span className="psi-enhanced" title={enhancedRule}>
+                            ✦ enhanced
+                          </span>
                         )}
                       </td>
                       <td className="psi-col-score">{edition === 'revised' ? (data?.tacticalCombat?.mac.replace(/\s*\(.*\)$/, '') ?? '—') : score ? <>{score.value}{(score.kit || score.notes.length > 0) && <span className="psi-kit-mark" aria-label="changed by the kit">*</span>}</> : '—'}</td>

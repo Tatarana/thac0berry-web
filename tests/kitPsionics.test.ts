@@ -60,3 +60,10 @@ test('o que depende da situação fica em nota, sem mudar o número', () => {
   assert.match(crystal.notes[0], /−4/)
   assert.equal(characterPowerScore(psi('The Voice'), power('Mindlink', 'Telepathy', 'Wis -5'))!.notes.length, 1)
 })
+
+test('shortRange: tira o parêntese e padroniza a primeira letra em minúscula', async () => {
+  const { shortRange } = await import('../src/rules/psionics.ts')
+  assert.equal(shortRange('Touch'), 'touch')
+  assert.equal(shortRange('touch'), 'touch')
+  assert.equal(shortRange('30 yards (see text)'), '30 yards')
+})
