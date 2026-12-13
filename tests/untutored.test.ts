@@ -98,3 +98,9 @@ test('Tribal Psionicist: mesmo caminho do Untutored, com Mind Blank de graça', 
   // O wild talent soma no poço, como no Untutored.
   assert.equal(P.untutoredBonus({ ...tribal, wildTalent: { powers: ['Danger Sense'], psionicStrengthPoints: 7 } }), 7)
 })
+
+test('wild talent do Untutored: "up to" conta o mínimo e os +4 valem desde o 1º nível', () => {
+  const cell = [{ title: 'Cell Adjustment', pspCost: { initial: '5', maintenance: 'up to 20/round', summary: '5+' } }]
+  assert.equal(W.wildPSP(['Cell Adjustment'], cell as never, 'original'), 25)
+  assert.equal(W.untutoredLevelPSP(untutored({ level: 3 })), 8)
+})

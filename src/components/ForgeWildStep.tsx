@@ -13,6 +13,7 @@ import {
   handChoices,
   untutoredLimit,
   markEnhanced,
+  untutoredLevelPSP,
   wildFinished,
   newWildSession,
   parseRoll,
@@ -95,7 +96,7 @@ export function ForgeWildStep({
   const unfinished = !!pending || (stage === 'powers' && !finished && started) || (untutored && !finished)
 
   // O personagem acompanha o resultado (também quando o herói muda e o mesmo dado passa a valer outra coisa).
-  const grant = wildGrant({ ...session, edition }, { ...progress, stage })
+  const grant = wildGrant({ ...session, edition }, { ...progress, stage }, untutoredLevelPSP(draft))
   const granted = powers ? JSON.stringify({ talent: grant, enhanced: finished ? progress.enhanced : [] }) : null
   useEffect(() => {
     if (granted === null) return

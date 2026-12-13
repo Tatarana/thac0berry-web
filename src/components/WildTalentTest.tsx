@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { editionOf, initialPSP } from '../rules/psionicEditions'
 import { emptyPsionics, isUntutored, untaughtKitName } from '../rules/psionics'
-import { handChoices, markEnhanced, newWildSession, parseRoll, rollText, wildChance, wildChoices, wildChoiceText, wildProgress, wildTableName, type WildEvent } from '../rules/wildTalent'
+import { handChoices, markEnhanced, newWildSession, parseRoll, rollText, hasWildTalent, untutoredLevelPSP, wildChance, wildChoices, wildChoiceText, wildProgress, wildTableName, type WildEvent } from '../rules/wildTalent'
 import type { PlayerCharacter } from '../types/library'
 import { PaperModal } from './DetailBits'
 import { WildTablesChips } from './EditionChips'
@@ -67,18 +67,20 @@ export function WildTalentTest({ c, edit, powers, automatic, onClose }: { c: Pla
 
   const save = () => {
     edit((x) => {
+      // Untutored One: o primeiro talento já traz os +4 dos níveis que o personagem tem.
+      const psp = progress.psp + (progress.powers.length > 0 && !hasWildTalent(x.wildTalent) ? untutoredLevelPSP(x) : 0)
       if (untutored) {
         x.psionics = markEnhanced({ ...emptyPsionics(), ...(x.psionics ?? {}) }, progress.enhanced)
         // Os PSPs novos já vêm cheios no poço.
-        if (x.psionics.pspCurrent != null) x.psionics.pspCurrent += progress.psp
-        if (x.psionics.pspMaxOverride != null) x.psionics.pspMaxOverride += progress.psp
+        if (x.psionics.pspCurrent != null) x.psionics.pspCurrent += psp
+        if (x.psionics.pspMaxOverride != null) x.psionics.pspMaxOverride += psp
       }
       const t = x.wildTalent ?? { powers: [], psionicStrengthPoints: 0 }
       x.wildTalent = {
         ...t,
         powers: [...t.powers.filter(Boolean), ...progress.powers],
         // Os poderes novos somam os PSPs deles ao que já havia (com os bônus de nível já ganhos).
-        psionicStrengthPoints: Math.max(0, t.psionicStrengthPoints) + progress.psp,
+        psionicStrengthPoints: Math.max(0, t.psionicStrengthPoints) + psp,
         pspCurrent: null,
         edition: session.edition,
       }

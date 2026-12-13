@@ -8,9 +8,9 @@
 // campanha de Dark Sun o talento é automático.
 
 import type { PlayerCharacter, Psionics, WildTalent } from '../types/library.ts'
-import { allClasses } from './multiclass.ts'
+import { allClasses, levelOf } from './multiclass.ts'
 import { editionPrerequisites, initialPSP, pspCostText, type EditionSource, type PsionicEdition } from './psionicEditions.ts'
-import { powerKey, powerPrerequisites, psionicBook } from './psionics.ts'
+import { isUntutored, powerKey, powerPrerequisites, psionicBook } from './psionics.ts'
 import { isHumanRace, matchRace } from './raceKit.ts'
 import { canonicalClass, hasSpellSheet } from './rules.ts'
 import { watwNote, watwRoll, watwTalentLimit, watwTitles, type WatwRollTask, type WatwTableID, type WatwTask } from './wildTalentWatW.ts'
@@ -267,6 +267,8 @@ export function withPrerequisites(names: string[], all: WildPower[], owned: stri
 /** O custo de manter uma vez (o número depois do inicial), 0 se não se mantém. */
 function maintenancePSP(p: EditionSource, edition: PsionicEdition): number {
   const text = edition === 'revised' ? (pspCostText(p, 'revised').split('/')[1] ?? '') : (p.pspCost.maintenance ?? '')
+  // "up to 20/round" (Cell Adjustment) é um teto: a manutenção mínima é o custo de usar uma vez.
+  if (/up to/i.test(text)) return initialPSP(p, edition)
   const match = /\d+/.exec(text)
   return match ? Number(match[0]) : 0
 }
@@ -280,6 +282,10 @@ export function wildPSP(names: string[], all: WildPower[], edition: PsionicEditi
 }
 
 export const wildPSPPerLevel = 4
+
+/** Untutored One: o talento nasce com o personagem, então os +4 contam desde o 1º nível. */
+export const untutoredLevelPSP = (c: Parameters<typeof isUntutored>[0] & Parameters<typeof levelOf>[0]) =>
+  isUntutored(c) ? wildPSPPerLevel * (Math.max(1, levelOf(c, 'Psionicist') ?? 1) - 1) : 0
 
 /** O wild talent tem algo gravado. */
 export const hasWildTalent = (t: WildTalent | null | undefined): t is WildTalent => !!t && (t.powers.length > 0 || t.psionicStrengthPoints > 0)
@@ -475,9 +481,9 @@ export function clearEnhanced(psi: Psionics): Psionics {
 export const untutoredRolled = (c: Pick<PlayerCharacter, 'wildTalent' | 'psionics'>) => hasWildTalent(c.wildTalent) || !!c.psionics?.powers?.some((p) => p.enhanced)
 
 /** O que vai para o personagem quando o teste termina com poderes; null enquanto falta algo. */
-export function wildGrant(session: WildSession, progress: WildProgress): WildTalent | null {
+export function wildGrant(session: WildSession, progress: WildProgress, levelPSP = 0): WildTalent | null {
   if (!wildFinished(progress) || progress.powers.length === 0) return null
-  return { powers: progress.powers, psionicStrengthPoints: progress.psp, pspCurrent: null, edition: session.edition }
+  return { powers: progress.powers, psionicStrengthPoints: progress.psp + levelPSP, pspCurrent: null, edition: session.edition }
 }
 
 /** "00" é 100; fora de 1–100 não vale. */
