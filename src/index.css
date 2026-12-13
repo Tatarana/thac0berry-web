@@ -3945,7 +3945,9 @@ button.slot-dot:hover {
 /* ---- Caderno da campanha (NotebookView do iPad) ---- */
 
 .notebook-page {
-  margin-top: 14px;
+  width: 100%;
+  max-width: 794px; /* A4 a 96 dpi */
+  margin: 14px auto 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -3968,7 +3970,11 @@ button.slot-dot:hover {
 .notebook-paper {
   --notebook-line: rgb(107 92 70 / 0.28);
   width: 100%;
-  min-height: 60vh;
+  /* Folha A4 em retrato, qualquer que seja a orientação da tela; texto maior rola dentro. */
+  aspect-ratio: 210 / 297;
+  flex: none;
+  box-sizing: border-box;
+  overflow: auto;
   padding: 0 6px;
   border: 1px solid rgb(47 39 28 / 0.25);
   background-color: rgb(255 255 255 / 0.25);
@@ -3977,7 +3983,7 @@ button.slot-dot:hover {
   font-size: 1.25rem;
   line-height: 28px;
   color: var(--pen-ink);
-  resize: vertical;
+  resize: none;
 }
 
 .notebook-paper:focus {
