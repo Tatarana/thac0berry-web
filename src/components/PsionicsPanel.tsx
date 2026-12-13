@@ -8,7 +8,7 @@ import { abilityEffect, abilityStats } from '../rules/effects'
 import { classLevels, dualClassRestriction, isDualClass, isMultiClass, levelOf } from '../rules/multiclass'
 import { canonicalClass } from '../rules/rules'
 import { powerKey, defenseModes, disciplines, emptyPsionics, powerCounts, countedPowers, untakenDisciplines, learnContext, progression, psionicMaximum, psionicXP, pspMax, shortRange, untutoredBonus } from '../rules/psionics'
-import { characterPowerScore } from '../rules/kitPsionics'
+import { characterPowerScore, hasCrystalFocus, isCrystalFocus } from '../rules/kitPsionics'
 import { findWildPower } from '../rules/wildTalent'
 import { editionNames, editionOf, editionText, initialPSP, pspCostText } from '../rules/psionicEditions'
 import { EditionChips } from './EditionChips'
@@ -251,6 +251,24 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
     setKeep(!!m)
     setKeepPSP(m?.psp ?? m?.suggested ?? 0)
     setRoll(null)
+  }
+  // Crystal Focus: um poder de cada vez; clicar no marcado tira o foco.
+  const crystal = hasCrystalFocus(c)
+  const focusMark = (name: string) => {
+    if (!crystal) return null
+    const on = isCrystalFocus(c, name)
+    if (!edit) return on ? <span className="psi-focus psi-focus-on" role="img" aria-label="Crystal focus" title="Crystal Focus: +1 on this power check">◆</span> : null
+    return (
+      <button
+        className={on ? 'paper-link psi-focus psi-focus-on' : 'paper-link psi-focus'}
+        aria-pressed={on}
+        aria-label={`Crystal focus on ${name}`}
+        title={on ? 'Crystal Focus: +1 on this power check (click to remove)' : 'Put the crystal focus on this power'}
+        onClick={() => change((x) => void (x.crystalFocus = on ? null : name))}
+      >
+        {on ? '◆' : '◇'}
+      </button>
+    )
   }
   const scoreOf = (name: string) => {
     const data = dataOf(name)
@@ -560,6 +578,7 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
                             </span>
                             {/* A seção já diz o tipo; só o que não é ciência nem devoção (ex.: Psionic Enhancement) aparece. */}
                             {k.tier && k.tier !== 'Science' && k.tier !== 'Devotion' && <span className="rec-soft"> {k.tier}</span>}
+                            {focusMark(k.name)}
                             {isEnhanced(k) && (
                               <span className="psi-enhanced" title={enhancedRule}>
                                 ✦ enhanced
@@ -628,6 +647,7 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
                             name
                           )}
                         </span>
+                        {focusMark(name)}
                         {known.some((k) => powerKey(k.name) === powerKey(name) && isEnhanced(k)) && (
                           <span className="psi-enhanced" title={enhancedRule}>
                             ✦ enhanced

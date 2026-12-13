@@ -80,12 +80,23 @@ export function kitPowerScore(c: Kitted, p: PowerRef): KitScore | null {
 
 const signed = (n: number) => (n === 0 ? '' : ` ${n > 0 ? '+' : '−'}${Math.abs(n)}`)
 
+type Focused = Pick<PlayerCharacter, 'proficiencies' | 'psionics'>
+
+/** Tem a proficiência Crystal Focus (The Will and the Way). */
+export const hasCrystalFocus = (c: Pick<PlayerCharacter, 'proficiencies'>) =>
+  !!c.proficiencies?.some((p) => p.matchedProficiencyID === 'crystal_focus' || powerKey(p.name ?? '') === powerKey('Crystal Focus'))
+
+/** O foco está neste poder: +1 no power check. */
+export const isCrystalFocus = (c: Focused, name: string) =>
+  hasCrystalFocus(c) && !!c.psionics?.crystalFocus && powerKey(c.psionics.crystalFocus) === powerKey(name)
+
 /**
  * O power score com o kit: o do livro (ou a base do kit) mais o ajuste fixo.
- * `label` explica a conta; `notes` são as situações; `kit` diz se o número mudou.
+ * `label` explica a conta; `notes` são as situações; `kit` diz se o número mudou pelo kit.
+ * O Crystal Focus soma +1 no poder marcado.
  */
 export function characterPowerScore(
-  c: Kitted & Pick<PlayerCharacter, 'abilities'>,
+  c: Kitted & Focused & Pick<PlayerCharacter, 'abilities'>,
   power: { title: string; discipline?: string | null; powerTier?: string | null; powerScore: PowerScoreSource },
 ): { value: number; label: string; notes: string[]; kit: boolean } | null {
   const abilities = c.abilities as unknown as Record<string, number>
@@ -93,7 +104,9 @@ export function characterPowerScore(
   const source = k?.base ? { raw: `${k.base.ability.slice(0, 3)}${signed(k.base.modifier)}`, baseAbility: k.base.ability, modifier: k.base.modifier } : power.powerScore
   const book = powerScoreFor(source, abilities)
   if (!book) return null
-  if (!k) return { ...book, notes: [], kit: false }
-  const label = `${book.label}${signed(k.delta)}${k.base || k.delta ? ` (${c.kit})` : ''}`
-  return { value: book.value + k.delta, label, notes: k.notes, kit: !!k.base || k.delta !== 0 }
+  const focus = isCrystalFocus(c, power.title) ? 1 : 0
+  const focusLabel = focus ? ' +1 (Crystal Focus)' : ''
+  if (!k) return { value: book.value + focus, label: `${book.label}${focusLabel}`, notes: [], kit: false }
+  const label = `${book.label}${signed(k.delta)}${k.base || k.delta ? ` (${c.kit})` : ''}${focusLabel}`
+  return { value: book.value + k.delta + focus, label, notes: k.notes, kit: !!k.base || k.delta !== 0 }
 }

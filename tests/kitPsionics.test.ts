@@ -67,3 +67,12 @@ test('shortRange: tira o parêntese e padroniza a primeira letra em minúscula',
   assert.equal(shortRange('touch'), 'touch')
   assert.equal(shortRange('30 yards (see text)'), '30 yards')
 })
+
+test('Crystal Focus: +1 só no poder marcado, e só com a proficiência', () => {
+  const power = { title: 'Magnetize', discipline: 'Psychokinesis', powerTier: 'Devotion', powerScore: { raw: 'Wis -3', baseAbility: 'Wisdom', modifier: -3 } }
+  const base = psi(null, { abilities: { wisdom: 17 } as never, psionics: { crystalFocus: 'Magnetize' } })
+  assert.equal(characterPowerScore(base, power)!.value, 14)
+  const focused = { ...base, proficiencies: [{ name: 'Crystal Focus' }] }
+  assert.equal(characterPowerScore(focused, power)!.value, 15)
+  assert.equal(characterPowerScore(focused, { ...power, title: 'Biofeedback' })!.value, 14)
+})
