@@ -5,7 +5,7 @@ import { loadData } from '../data/load'
 import { editionNames, editionText, initialPSP, pspCostText, type PsionicEdition } from '../rules/psionicEditions'
 import { hasClass } from '../rules/multiclass'
 import { disciplines, isUntutored, untaughtKitName, powerScoreFor, shortRange } from '../rules/psionics'
-import { findWildPower, hasWildTalent, untutoredRolled, wildPSP, wildPSPPerLevel } from '../rules/wildTalent'
+import { findWildPower, hasWildTalent, untutoredLevelPSP, untutoredRolled, wildPSP, wildPSPPerLevel } from '../rules/wildTalent'
 import type { PlayerCharacter, WildTalent } from '../types/library'
 import { EditionChips } from './EditionChips'
 import { PowerDetail, type PsionicPower } from './PowerDetail'
@@ -56,6 +56,19 @@ export function WildTalentBlock({ c, edit, campaignSettings = null }: { c: Playe
   const change = (mutate: (t: WildTalent) => WildTalent) => edit?.((x) => void (x.wildTalent = mutate(x.wildTalent ?? empty)))
   const find = (name: string) => (powers ? findWildPower(name, powers) : undefined)
   const fromPowers = powers ? wildPSP(talent.powers, powers, edition) : 0
+  // O que os poderes (e, no kit, os níveis) dão; o gravado abaixo disso oferece o acerto.
+  const expected = fromPowers + untutoredLevelPSP(c)
+  const setExpected = () =>
+    edit?.((x) => {
+      const t = x.wildTalent ?? empty
+      const delta = expected - Math.max(0, t.psionicStrengthPoints)
+      x.wildTalent = { ...t, psionicStrengthPoints: expected, pspCurrent: null }
+      // No Untutored One o poço é o psiônico: o que se digitou nele acompanha.
+      if (untutored && x.psionics) {
+        if (x.psionics.pspCurrent != null) x.psionics.pspCurrent += delta
+        if (x.psionics.pspMaxOverride != null) x.psionics.pspMaxOverride += delta
+      }
+    })
   const abilities = c.abilities as unknown as Record<string, number>
   const usedData = used ? find(used) : undefined
   const usedScore = usedData && edition === 'original' ? (powerScoreFor(usedData.powerScore, abilities)?.value ?? null) : null
@@ -80,9 +93,9 @@ export function WildTalentBlock({ c, edit, campaignSettings = null }: { c: Playe
                 <span className="rec-value">{max}</span>
               )}
               <span className="rec-soft">+{wildPSPPerLevel} per new level</span>
-              {edit && max === 0 && fromPowers > 0 && (
-                <button className="paper-link" onClick={() => change((t) => ({ ...t, psionicStrengthPoints: fromPowers, pspCurrent: null }))}>
-                  set {fromPowers} from the powers
+              {edit && fromPowers > 0 && max < expected && (
+                <button className="paper-link" onClick={setExpected}>
+                  set {expected} from the powers{expected > fromPowers ? ' and levels' : ''}
                 </button>
               )}
             </label>
