@@ -14501,6 +14501,11 @@ button.sp-line {
 
 .psi-focus-on {
   opacity: 1;
+  white-space: nowrap;
+}
+
+.psi-focus-text {
+  font-size: 0.72rem;
 }
 
 .psi-enhanced {

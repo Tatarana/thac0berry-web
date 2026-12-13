@@ -85,8 +85,8 @@ export function MagicTab({ character: c, sheets, edit, campaignID = null }: { ch
     const found = findWildPower(name, powers)
     // Na aba do psiônico o kit vale; no wild talent de quem não é Psionicist, não (kitPowerScore confere).
     const score = found && edition === 'original' ? characterPowerScore(c, found) : null
-    const detail = [extra, found && `PSP ${pspCostText(found, edition) || '—'}`, found && `range ${shortRange(found.parameters.range)}`].filter(Boolean).join(' · ')
-    return <Row key={key} name={name} detail={detail || undefined} side={score ? `score ${score.value}${score.kit ? '*' : ''}${isCrystalFocus(c, name) ? ' ◆' : ''}` : undefined} onOpen={found ? () => setOpenPower({ power: found, pool, defense }) : undefined} />
+    const detail = [extra, found && `PSP ${pspCostText(found, edition) || '—'}`, found && `range ${shortRange(found.parameters.range)}`, isCrystalFocus(c, name) && '◆ crystal focus'].filter(Boolean).join(' · ')
+    return <Row key={key} name={name} detail={detail || undefined} side={score ? `score ${score.value}${score.kit ? '*' : ''}` : undefined} onOpen={found ? () => setOpenPower({ power: found, pool, defense }) : undefined} />
   }
 
   return (
