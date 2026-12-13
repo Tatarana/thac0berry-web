@@ -257,7 +257,7 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
   const focusMark = (name: string) => {
     if (!crystal) return null
     const on = isCrystalFocus(c, name)
-    if (!edit) return on ? <span className="psi-focus psi-focus-on" role="img" aria-label="Crystal focus" title="Crystal Focus: +1 on this power check">◆</span> : null
+    if (!edit) return on ? <span className="psi-focus psi-focus-on" role="img" aria-label="Crystal focus" title="Crystal Focus: +1 on this power check">◆<span className="psi-focus-text"> crystal focus</span></span> : null
     return (
       <button
         className={on ? 'paper-link psi-focus psi-focus-on' : 'paper-link psi-focus'}
@@ -266,7 +266,7 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
         title={on ? 'Crystal Focus: +1 on this power check (click to remove)' : 'Put the crystal focus on this power'}
         onClick={() => change((x) => void (x.crystalFocus = on ? null : name))}
       >
-        {on ? '◆' : '◇'}
+        {on ? <>◆<span className="psi-focus-text"> crystal focus</span></> : '◇'}
       </button>
     )
   }
