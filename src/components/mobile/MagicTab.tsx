@@ -6,7 +6,7 @@ import { useSheetSpells } from '../../lib/useSheetSpells'
 import { casterLevel, hasClass, hasSpellSheetAny, levelOf } from '../../rules/multiclass'
 import { editionOf, pspCostText } from '../../rules/psionicEditions'
 import { emptyPsionics, isUntutored, psionicMaximum, pspMax, shortRange } from '../../rules/psionics'
-import { characterPowerScore } from '../../rules/kitPsionics'
+import { characterPowerScore, isCrystalFocus } from '../../rules/kitPsionics'
 import { gypsyKnownSpellsOnly } from '../../rules/ravenloft'
 import { preparedSpells } from '../../rules/sharedCharacter'
 import { findWildPower, hasWildTalent } from '../../rules/wildTalent'
@@ -86,7 +86,7 @@ export function MagicTab({ character: c, sheets, edit, campaignID = null }: { ch
     // Na aba do psiônico o kit vale; no wild talent de quem não é Psionicist, não (kitPowerScore confere).
     const score = found && edition === 'original' ? characterPowerScore(c, found) : null
     const detail = [extra, found && `PSP ${pspCostText(found, edition) || '—'}`, found && `range ${shortRange(found.parameters.range)}`].filter(Boolean).join(' · ')
-    return <Row key={key} name={name} detail={detail || undefined} side={score ? `score ${score.value}${score.kit ? '*' : ''}` : undefined} onOpen={found ? () => setOpenPower({ power: found, pool, defense }) : undefined} />
+    return <Row key={key} name={name} detail={detail || undefined} side={score ? `score ${score.value}${score.kit ? '*' : ''}${isCrystalFocus(c, name) ? ' ◆' : ''}` : undefined} onOpen={found ? () => setOpenPower({ power: found, pool, defense }) : undefined} />
   }
 
   return (

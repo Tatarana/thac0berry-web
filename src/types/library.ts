@@ -498,6 +498,8 @@ export interface Psionics {
   uses?: PsionicUse[]
   /** Versão dos poderes: original (CPsiH / Deck of Psionic Powers) ou revised (Skills & Powers); ausente = original. */
   edition?: "original" | "revised" | null
+  /** Crystal Focus (proficiência): o poder que está com o foco; ausente = nenhum — feito primeiro na web. */
+  crystalFocus?: string | null
   /** Poderes mantidos agora; ausente = nenhum — feito primeiro na web (2026-12-09). */
   active?: PsionicActive[]
 }
