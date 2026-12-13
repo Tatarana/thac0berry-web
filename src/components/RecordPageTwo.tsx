@@ -1,7 +1,9 @@
 import type { EncumbranceRow, LevelChangeRow, LevelChangesTable, MovementRates, PlayerCharacter, QuantifiedItem } from '../types/library'
 import { dash } from '../lib/format'
 import { defaultEncumbranceTable, levelChanges, xpNeededForNextLevel, xpNote } from '../rules/rules'
-import { classProgress, isMultiClass } from '../rules/multiclass'
+import { classLevels, classProgress, isMultiClass } from '../rules/multiclass'
+import { shortLevelChanges, type KitPaces, type ShortRow } from '../rules/levelChanges'
+import { loadAllKits } from '../data/kits'
 import { useContext, useEffect, useEffectEvent, useState } from 'react'
 import { BlankPlay } from '../lib/blankPlay'
 import { createPortal } from 'react-dom'
@@ -373,19 +375,28 @@ function Experience({ c, edit }: { c: PlayerCharacter; edit?: Edit }) {
 type LevelChangeKey = keyof LevelChangesTable
 
 function LevelChanges({ c, edit }: { c: PlayerCharacter; edit?: Edit }) {
-  // Linhas de THAC0 e saves vazias: o iPad as preenche ao abrir a ficha.
-  const shownTable = (x: PlayerCharacter): LevelChangesTable => {
-    const computed = levelChanges(x.characterClass, x.abilities)
-    const stored = x.levelChanges
-    const filled = (row: LevelChangeRow | undefined) => !!row && (row.by !== '' || row.atLevels !== '')
-    return {
-      thac0: filled(stored?.thac0) ? stored!.thac0 : computed.thac0,
-      savingThrows: filled(stored?.savingThrows) ? stored!.savingThrows : computed.savingThrows,
-      weaponProficiencies: stored?.weaponProficiencies ?? { by: '', atLevels: '' },
-      nonWeaponProficiencies: stored?.nonWeaponProficiencies ?? { by: '', atLevels: '' },
+  // Na tela vai o ritmo curto; o texto longo gravado (o do iPad) conta como calculado.
+  const [kit, setKit] = useState<KitPaces>({})
+  useEffect(() => {
+    let cancelled = false
+    void loadAllKits().then((kits) => {
+      const found = kits.find((k) => k.name === c.kit)?.mechanics
+      if (!cancelled) setKit({ weapon: found?.weaponSlots, nonweapon: found?.nonweaponSlots })
+    })
+    return () => {
+      cancelled = true
     }
+  }, [c.kit])
+  const classes = isMultiClass(c) ? classLevels(c).map((k) => String(k.characterClass)) : [String(c.characterClass)]
+  const short = shortLevelChanges(classes, c.abilities, kit)
+  const long = levelChanges(c.characterClass, c.abilities)
+  const typed = (row: LevelChangeKey) => {
+    const stored = c.levelChanges?.[row]
+    if (!stored || (stored.by === '' && stored.atLevels === '')) return null
+    const generated = long[row]
+    return stored.by === generated.by && stored.atLevels === generated.atLevels ? null : stored
   }
-  const t = shownTable(c)
+  const shown = (row: LevelChangeKey): ShortRow => typed(row) ?? short[row]
   const rows: [string, LevelChangeKey][] = [
     ['THAC0', 'thac0'],
     ['Saving Throws', 'savingThrows'],
@@ -395,18 +406,20 @@ function LevelChanges({ c, edit }: { c: PlayerCharacter; edit?: Edit }) {
   const cell = (row: LevelChangeKey, key: keyof LevelChangeRow, label: string) =>
     edit ? (
       <InkInput
-        value={t[row][key]}
+        value={shown(row)[key]}
         label={`${label} ${key === 'by' ? 'by' : 'at levels'}`}
         onChange={(v) =>
           edit((x) => {
-            // Grava a tabela como ela aparece (as linhas calculadas incluídas).
-            const table = shownTable(x)
-            x.levelChanges = { ...table, [row]: { ...table[row], [key]: v } }
+            // Só a linha mexida passa a ser escrita à mão.
+            const empty = { by: '', atLevels: '' }
+            const table = x.levelChanges ?? { thac0: empty, savingThrows: empty, weaponProficiencies: empty, nonWeaponProficiencies: empty }
+            const { by, atLevels } = shown(row)
+            x.levelChanges = { ...table, [row]: { by, atLevels, [key]: v } }
           })
         }
       />
     ) : (
-      dash(t[row][key])
+      dash(shown(row)[key])
     )
   return (
     <section className="rec-section">
@@ -423,8 +436,8 @@ function LevelChanges({ c, edit }: { c: PlayerCharacter; edit?: Edit }) {
           {rows.map(([label, row]) => (
             <tr key={row}>
               <td className="rec-row-label">{label}</td>
-              <td className="rec-value">{cell(row, 'by', label)}</td>
-              <td className="rec-value">{cell(row, 'atLevels', label)}</td>
+              <td className="rec-value" title={shown(row).detail}>{cell(row, 'by', label)}</td>
+              <td className="rec-value" title={shown(row).detail}>{cell(row, 'atLevels', label)}</td>
             </tr>
           ))}
         </tbody>
