@@ -392,6 +392,7 @@ export function CharacterForge() {
           <ForgeDescriptionStep
             draft={draft}
             mutate={mutate}
+            settings={settings}
             portraitURL={portrait?.url ?? null}
             onPortrait={changePortrait}
             creating={creating}

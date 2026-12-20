@@ -160,3 +160,25 @@ test('pantheonGroups: cenários, semi-humanos, Legends & Lore e monstros', { ski
   assert.ok(groups[2].pantheons.includes('Norse') && groups[2].pantheons.includes('Greek'))
   assert.equal(pantheonOf({ book: 'Faiths & Avatars' }), 'Faerûnian')
 })
+
+test('patrono no Forge segue os cenários escolhidos (Krynn não sugere deuses de Faerûn)', { skip: !hasPantheons }, () => {
+  const pick = (filter: string, settings: string[] | null, alignment = 'LG', race: string | null = 'Human') =>
+    D.patronChoices(allDeities, { filter, query: '', alignment, race, settings })
+  const krynn = names(pick('fit', ['Dragonlance']))
+  assert.ok(krynn.includes('Paladine') && krynn.includes('Kiri-Jolith'))
+  assert.ok(!krynn.includes('Torm') && !krynn.includes('Tyr'))
+  // Os semi-humanos valem em qualquer cenário; "All" continua trazendo todos.
+  assert.ok(names(pick('race', ['Dragonlance'], 'LG', 'Mountain Dwarf')).includes('Moradin'))
+  assert.ok(names(pick('all', ['Dragonlance'])).includes('Torm'))
+  // Faerûn sem Krynn; filtro vazio e Planescape = todos os panteões.
+  const realms = names(pick('fit', ['Forgotten Realms']))
+  assert.ok(realms.includes('Torm') && !realms.includes('Paladine'))
+  for (const s of [null, [], ['Planescape']]) assert.ok(['Torm', 'Paladine'].every((n) => names(pick('fit', s)).includes(n)))
+  // Dark Sun não tem deuses: só os semi-humanos.
+  assert.ok(pick('fit', ['Dark Sun']).every((d) => D.deitySetting(d) === 'Demihuman'))
+  // Os botões de cenário só mostram os escolhidos.
+  assert.deepEqual(D.patronSettingChips(['Dragonlance']), ['Dragonlance'])
+  assert.deepEqual(D.patronSettingChips(['Dark Sun']), [])
+  assert.deepEqual(D.patronSettingChips(null), ['Forgotten Realms', 'Dragonlance'])
+  assert.deepEqual(D.patronSettingChips(['Planescape']), ['Forgotten Realms', 'Dragonlance'])
+})

@@ -15,6 +15,7 @@ import {
   measureDice,
   parseInches,
   patronChoices,
+  patronSettingChips,
   raceGodsLabel,
   rollMeasure,
   type Measure,
@@ -81,6 +82,7 @@ const shownMeasure = (measure: Measure, n: number) => (measure === 'height' ? fe
 export function ForgeDescriptionStep({
   draft,
   mutate,
+  settings,
   portraitURL,
   onPortrait,
   creating,
@@ -89,6 +91,8 @@ export function ForgeDescriptionStep({
 }: {
   draft: PlayerCharacter
   mutate: (fn: (c: PlayerCharacter) => void) => void
+  /** Os cenários escolhidos no Forge: limitam o patrono sugerido (só os deuses deles e os semi-humanos). */
+  settings: string[]
   /** O retrato escolhido (link local do arquivo); null = a arte da raça e da classe. */
   portraitURL: string | null
   onPortrait: (file: File | null) => void
@@ -162,7 +166,7 @@ export function ForgeDescriptionStep({
 
   // Só os deuses que o Forge oferece (os de forgeSelectable false ficam no compêndio); os semi-humanos
   // valem em qualquer cenário, e os da raça do personagem vêm primeiro, em destaque.
-  const gods = useMemo(() => patronChoices(deities ?? [], { filter, query, alignment: mine, race }), [deities, query, filter, mine, race])
+  const gods = useMemo(() => patronChoices(deities ?? [], { filter, query, alignment: mine, race, settings }), [deities, query, filter, mine, race, settings])
   const raceLabel = useMemo(() => raceGodsLabel(deities ?? [], race), [deities, race])
   const repeated = useMemo(() => duplicateNames(deities ?? []), [deities])
   const portrait = portraitURL ? [portraitURL] : heroImages(race, canonicalClass(draft.characterClass), gender)
@@ -299,8 +303,7 @@ export function ForgeDescriptionStep({
                 [
                   ['fit', 'Fits your alignment'],
                   ...(raceLabel ? ([['race', raceLabel]] as const) : ([['Demihuman', 'Demihuman gods']] as const)),
-                  ['Forgotten Realms', 'Forgotten Realms'],
-                  ['Dragonlance', 'Dragonlance'],
+                  ...patronSettingChips(settings).map((s) => [s, s] as const),
                   ['all', 'All'],
                 ] as const
               ).map(([id, name]) => (

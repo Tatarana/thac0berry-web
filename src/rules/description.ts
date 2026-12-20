@@ -10,6 +10,7 @@
 //   altura, o peso e a idade inicial ficam os do humano.
 
 import { isForgeSelectable, type Deity } from '../data/deities.ts'
+import { allowedBySettings } from './campaignFilter.ts'
 import { baseRaceRecord, isRaceOf, raceRecord, type RaceName } from './raceKit.ts'
 import type { Gender } from '../lib/forgeImages.ts'
 
@@ -154,6 +155,22 @@ export function deitySetting(deity: Pick<Deity, 'book' | 'race' | 'pantheon'> | 
   return book === 'Tales of the Lance' ? 'Dragonlance' : book === 'Faiths & Avatars' || book === 'Powers & Pantheons' ? 'Forgotten Realms' : book
 }
 
+/**
+ * O deus vale nos cenários escolhidos? Os semi-humanos valem em qualquer um;
+ * os de um cenário (Forgotten Realms, Dragonlance) só quando ele está entre os
+ * escolhidos. Filtro vazio = todos. Planescape (os planos de todos os deuses)
+ * libera todos os panteões.
+ */
+export function deityInSettings(deity: Pick<Deity, 'book' | 'race' | 'pantheon'>, settings: string[] | null | undefined): boolean {
+  if (!settings || settings.length === 0 || settings.includes('Planescape')) return true
+  const setting = deitySetting(deity)
+  return setting === DEMIHUMAN || allowedBySettings(setting, settings)
+}
+
+/** Os cenários com panteão próprio que entram nos botões do patrono: os que valem nos escolhidos. */
+export const patronSettingChips = (settings: string[] | null | undefined): string[] =>
+  ['Forgotten Realms', 'Dragonlance'].filter((s) => deityInSettings({ book: s === 'Dragonlance' ? 'Tales of the Lance' : 'Faiths & Avatars' }, settings))
+
 /** Quem o Forge oferece como patrono: fora os de `forgeSelectable: false` (só compêndio). */
 export const forgeDeities = <T extends Pick<Deity, 'forgeSelectable'>>(deities: T[]): T[] => deities.filter(isForgeSelectable)
 
@@ -189,18 +206,20 @@ export function raceGodsLabel(deities: Pick<Deity, 'race' | 'pantheon'>[], race:
  * A lista do patrono no Forge. `filter`: 'fit' (alinhamento), 'race' (deuses da
  * raça), 'all', ou o cenário/grupo ("Forgotten Realms", "Dragonlance",
  * "Demihuman"). Os deuses semi-humanos não dependem do cenário da campanha.
- * Os da raça do personagem vêm primeiro; o resto, em ordem alfabética.
+ * `settings` (os cenários do Forge): 'fit' e 'race' só trazem os deuses desses
+ * cenários (mais os semi-humanos); 'all' traz todos. Os da raça do personagem
+ * vêm primeiro; o resto, em ordem alfabética.
  */
 export function patronChoices(
   deities: Deity[],
-  opts: { filter: string; query: string; alignment: string | null | undefined; race: RaceName | null | undefined },
+  opts: { filter: string; query: string; alignment: string | null | undefined; race: RaceName | null | undefined; settings?: string[] | null },
 ): Deity[] {
   const q = opts.query.trim().toLowerCase()
   return forgeDeities(deities)
     .filter((g) => {
       if (q && !`${g.name} ${g.portfolio ?? ''}`.toLowerCase().includes(q)) return false
-      if (opts.filter === 'fit') return deityFits(g.alignment, opts.alignment)
-      if (opts.filter === 'race') return deityOfRace(g, opts.race)
+      if (opts.filter === 'fit') return deityInSettings(g, opts.settings) && deityFits(g.alignment, opts.alignment)
+      if (opts.filter === 'race') return deityInSettings(g, opts.settings) && deityOfRace(g, opts.race)
       if (opts.filter === 'all') return true
       return deitySetting(g) === opts.filter
     })
