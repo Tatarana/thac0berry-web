@@ -27,3 +27,10 @@ test('raças de Krynn: limites do Tales of the Lance e ajustes de ladrão', () =
   assert.notEqual(thievingSeedTotal('Read Languages', 'Thief', 'Gully Dwarf', 12), thievingSeedTotal('Read Languages', 'Thief', 'Dwarf', 12))
   assert.equal(bodyTable('Gully Dwarf').maxAge, 55)
 })
+
+test('Kender e Gully Dwarf: limites do Tales of the Lance', () => {
+  assert.equal(K.levelLimit('Kender', 'Ranger'), 9)
+  assert.equal(K.levelLimit('Kender', 'Bard'), 6)
+  assert.equal(K.levelLimit('Gully Dwarf', 'Fighter'), 6)
+  assert.equal(K.levelLimit('Gully Dwarf', 'Thief'), 8)
+})
