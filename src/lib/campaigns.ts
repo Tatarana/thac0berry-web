@@ -33,6 +33,7 @@ export const campaignSettings = [
   'Al-Qadim',
   'Council of Wyrms',
   'Dark Sun',
+  'Dragonlance',
   'Forgotten Realms',
   'Greyhawk',
   'Planescape',

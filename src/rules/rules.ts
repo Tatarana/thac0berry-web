@@ -615,10 +615,16 @@ const planarThiefAdjustments: Record<string, Record<string, number>> = {
   Tiefling: { 'Find/Remove Traps': 5, 'Move Silently': 10, 'Hide in Shadows': 10, 'Read Languages': 5 },
 }
 
+// Raças de Krynn que não seguem a raça-base (CBGH Kender; CBD Gully Dwarf).
+const krynnThiefAdjustments: Record<string, Record<string, number>> = {
+  Kender: { 'Pick Pockets': 5, 'Open Locks': 5, 'Find/Remove Traps': 5, 'Move Silently': 10, 'Hide in Shadows': 15, 'Detect Noise': 5, 'Climb Walls': -15, 'Read Languages': -5 },
+  'Gully Dwarf': { 'Pick Pockets': 10, 'Open Locks': -5, 'Find/Remove Traps': 5, 'Hide in Shadows': -5, 'Climb Walls': -5, 'Read Languages': -25 },
+}
+
 export function racialAdjustment(skill: string, race: string): number {
   const target = normalize(race)
   if (target === '') return 0
-  const table = { ...T['ThievingSkillsTable.racialAdjustments'], ...planarThiefAdjustments }
+  const table = { ...T['ThievingSkillsTable.racialAdjustments'], ...planarThiefAdjustments, ...krynnThiefAdjustments }
   const keys = Object.keys(table).sort((a, b) => normalize(b).length - normalize(a).length)
   for (const key of keys) {
     if (target.includes(normalize(key))) return table[key][skill] ?? 0
