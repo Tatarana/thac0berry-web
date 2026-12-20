@@ -52,6 +52,11 @@ export const bodyTables: Partial<Record<RaceName, BodyTable>> = {
   Tiefling: { height: [59, 57, dice(2, 10)], weight: [140, 90, dice(6, 10)], age: [17, dice(2, 4)], maxAge: 100 },
   Modron: { height: [72, 72, null], weight: [500, 500, null], age: null, maxAge: null },
   'Half-Vistani': human,
+  // Krynn (Tales of the Lance). Kender: idade da raça-base. Gully Dwarf e Minotaur:
+  // o livro dá a idade máxima, não a inicial; o peso do minotauro não vem (fica o humano).
+  Kender: { height: [36, 32, dice(2, 8)], weight: [80, 75, dice(3, 10)], age: [20, dice(3, 4)], maxAge: 100 },
+  'Gully Dwarf': { height: [44, 44, dice(1, 6)], weight: [100, 90, dice(5, 10)], age: null, maxAge: 55 },
+  'Krynn Minotaur': { height: [72, 66, dice(4, 6)], weight: human.weight, age: null, maxAge: 150 },
 }
 
 /** A tabela da raça; subraça sem tabela própria usa a da raça-base; raça fora das tabelas: a humana. */

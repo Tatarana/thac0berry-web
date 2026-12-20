@@ -36,7 +36,8 @@ test('ids e nomes são únicos; toda raça escondida tem motivo; baseRace aponta
 test('jogáveis novas por cenário', () => {
   const count = (setting: string | null, baseOnly?: boolean) =>
     playable.filter((r) => (r.campaignSetting ?? null) === setting && (baseOnly === undefined || !!r.baseRace === baseOnly)).length
-  assert.equal(playable.length, 83)
+  assert.equal(playable.length, 88)
+  assert.equal(count('Dragonlance'), 5)
   assert.equal(count('Dark Sun'), 10)
   assert.equal(count(null, true), 17) // subraças dos Complete Books (Core)
   assert.equal(count(null, false), 6) // PHB
@@ -55,7 +56,7 @@ test('as 17 de antes vêm primeiro e abrem a lista das que têm arte própria', 
 })
 
 test('humanoides, cenários fora do Forge e duplicatas nunca são jogáveis nem casam com o texto da ficha', () => {
-  for (const name of ['Orc', 'Goblin', 'Half-Orc', 'Kender', 'Gully Dwarf', 'Tinker Gnome', 'Hengeyokai', 'Tortle', 'Hill Dwarf (duplicate entry)', 'Athasian Halfling (CBGH)', 'Avariel']) {
+  for (const name of ['Orc', 'Goblin', 'Half-Orc', 'Kender (Monstrous Compendium)', 'Bakali', 'Silver Half-Dragon (Krynn)', 'Hengeyokai', 'Tortle', 'Hill Dwarf (duplicate entry)', 'Athasian Halfling (CBGH)', 'Avariel']) {
     assert.ok(K.raceRecord(name), name)
     assert.equal(K.matchRace(name), null, name)
     assert.ok(!K.allRaces.includes(name), name)
@@ -63,7 +64,7 @@ test('humanoides, cenários fora do Forge e duplicatas nunca são jogáveis nem 
   }
   assert.equal(K.raceRecord('Kender')?.campaignSetting, 'Dragonlance')
   assert.equal(K.raceRecord('Orc')?.hiddenReason, 'humanoid-not-playable')
-  assert.equal(K.raceRecord('Kender')?.hiddenReason, 'setting-not-in-forge')
+  assert.equal(K.raceRecord('Bakali')?.hiddenReason, 'setting-not-in-forge')
 })
 
 test('seletores: cenário em construção nunca aparece, nem sem filtro nem com o cenário ligado', () => {
@@ -72,7 +73,7 @@ test('seletores: cenário em construção nunca aparece, nem sem filtro nem com 
   assert.deepEqual(dragonsOrShips(all), [])
   assert.deepEqual(dragonsOrShips(K.selectableRaces(['Council of Wyrms', 'Spelljammer'])), [])
   assert.ok(K.raceRecord('Red Dragon') && K.raceRecord('Giff'))
-  assert.equal(all.length, 83 - 22 - 9)
+  assert.equal(all.length, 88 - 22 - 9)
 })
 
 test('seletores: Core mais os cenários escolhidos; a raça já escolhida fica', () => {
@@ -87,7 +88,7 @@ test('seletores: Core mais os cenários escolhidos; a raça já escolhida fica',
 
 test('grupos: PHB, subraças e depois os cenários em ordem alfabética', () => {
   const groups = K.groupRaces(K.selectableRaces(null)).map((g) => g.group)
-  assert.deepEqual(groups, ["Player's Handbook", 'Subraces', 'Dark Sun', 'Forgotten Realms', 'Greyhawk', 'Planescape', 'Ravenloft'])
+  assert.deepEqual(groups, ["Player's Handbook", 'Subraces', 'Dark Sun', 'Dragonlance', 'Forgotten Realms', 'Greyhawk', 'Planescape', 'Ravenloft'])
   assert.deepEqual(K.groupRaces(K.selectableRaces(null))[0].races, ['Human', 'Dwarf', 'Elf', 'Gnome', 'Half-Elf', 'Halfling'])
 })
 

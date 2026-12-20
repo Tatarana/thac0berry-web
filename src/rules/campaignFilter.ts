@@ -22,6 +22,7 @@ const settingCollections: Record<string, string[]> = {
   'Al-Qadim': ['Other Campaigns / Magazines'],
   'Council of Wyrms': ['Other Campaigns / Magazines'],
   'Dark Sun': ['Dark Sun'],
+  Dragonlance: ['Dragonlance'],
   'Forgotten Realms': ['Forgotten Realms & Continents'],
   Greyhawk: ['Greyhawk'],
   Planescape: ['Planescape'],
