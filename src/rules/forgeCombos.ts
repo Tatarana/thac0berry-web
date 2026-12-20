@@ -28,6 +28,8 @@ export const forgeArtRaces: readonly RaceName[] = [
   // Dark Sun (2026-12-06)
   'Athasian Human', 'Athasian Elf', 'Athasian Dwarf', 'Athasian Half-Elf', 'Athasian Halfling', 'Athasian Aarakocra',
   'Half-Giant', 'Mul', 'Pterran', 'Thri-Kreen',
+  // Dragonlance (2026-12-20)
+  'Kender', 'Gully Dwarf', 'Tinker Gnome', 'Half-Elf (Krynn)', 'Krynn Minotaur',
 ]
 
 export const forgeClasses = ['Fighter', 'Paladin', 'Ranger', 'Mage', 'Cleric', 'Druid', 'Thief', 'Bard', 'Ninja', 'Psionicist', 'Anchorite', 'Gypsy', 'Gladiator'] as const

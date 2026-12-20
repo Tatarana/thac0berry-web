@@ -63,7 +63,7 @@ export function ForgeRaceStep({
   if (current) for (const { ability, delta } of raceAdjustments(current, draft.raceAbilityChoice)) (baseScores[ability] as number) -= delta
 
   const warningsFor = (race: RaceName): string[] => {
-    const setting = raceSettingWarning(race, null)
+    const setting = settings.length ? raceSettingWarning(race, settings) : null // filtro vazio = todos
     return [...abilityWarnings(race, baseScores), ...(setting ? [setting] : [])]
   }
 
