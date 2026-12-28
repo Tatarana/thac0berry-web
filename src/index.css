@@ -13545,6 +13545,72 @@ button.sp-line {
   background: linear-gradient(270deg, transparent, var(--brass));
 }
 
+/* Busca: campo sob o fio dourado; os resultados trocam o mosaico por uma grade
+   de miniaturas no mesmo cartão dos capítulos. */
+.plate-search {
+  width: min(420px, 100%);
+  margin-top: 18px;
+}
+
+.plate-search-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 14px;
+  border: 1px solid rgba(201, 162, 39, 0.55);
+  border-radius: 4px;
+  background: var(--obsidian-raise);
+  color: var(--on-obsidian);
+  font: inherit;
+  font-size: 16px;
+}
+
+.plate-search-input::placeholder {
+  color: var(--on-obsidian-soft);
+}
+
+.plate-search-input:focus {
+  outline: none;
+  border-color: var(--glow-bright);
+}
+
+.plate-search-results {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.plate-search-count {
+  margin: 0 0 12px;
+  font-family: var(--font-hand);
+  font-size: 22px;
+  color: var(--brass);
+  text-align: center;
+}
+
+.plate-search-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plate-search-hit {
+  aspect-ratio: 3 / 4;
+}
+
+.plate-search-more {
+  display: block;
+  margin: 18px auto 0;
+}
+
+@media (max-width: 480px) {
+  .plate-search-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+}
+
 /* Mosaico: 5 colunas; o primeiro capítulo ocupa 2x2, os demais 1 célula. */
 .plate-book-mosaic {
   display: grid;
