@@ -1,6 +1,7 @@
 // Livro de ilustrações dos monstros ("Illustrations"): regras puras que montam os
 // capítulos (um por coleção) e a navegação entre as pranchas. A tela só exibe.
 
+import { matchesName, normalize } from '../lib/search.ts'
 import { monsterCollections } from './monsters.ts'
 
 /** O mínimo do índice de monstros que o livro usa. */
@@ -8,11 +9,14 @@ export interface BookMonster {
   id: string
   name: string
   collection: string
+  /** Outros nomes do monstro (o índice traz; a busca também olha). */
+  aliases?: readonly string[]
 }
 
 export interface BookPlate {
   id: string
   name: string
+  aliases?: readonly string[]
 }
 
 export interface BookChapter {
@@ -60,8 +64,9 @@ export function buildChapters(index: readonly BookMonster[], withImage: Readonly
   for (const m of index) {
     if (!withImage.has(m.id)) continue
     const list = byCollection.get(m.collection)
-    if (list) list.push({ id: m.id, name: m.name })
-    else byCollection.set(m.collection, [{ id: m.id, name: m.name }])
+    const plate: BookPlate = m.aliases?.length ? { id: m.id, name: m.name, aliases: m.aliases } : { id: m.id, name: m.name }
+    if (list) list.push(plate)
+    else byCollection.set(m.collection, [plate])
   }
   const known: readonly string[] = monsterCollections
   const order = [...known.filter((c) => byCollection.has(c)), ...[...byCollection.keys()].filter((c) => !known.includes(c))]
@@ -122,4 +127,46 @@ export function dotWindow(total: number, current: number, max = 9): DotWindow {
   const count = Math.min(total, Math.max(1, max))
   const start = Math.min(Math.max(at - Math.floor(count / 2), 0), total - count)
   return { start, count, active: at - start }
+}
+
+// ---- Busca ----------------------------------------------------------------
+
+export interface PlateHit {
+  chapter: BookChapter
+  plate: BookPlate
+  /** 0 = o nome começa pelo texto; 1 = o nome contém (ou as iniciais); 2 = só um alias bate. */
+  rank: 0 | 1 | 2
+  /** O alias que achou a prancha (rank 2). */
+  alias?: string
+}
+
+/**
+ * Pranchas cujo nome ou alias bate com a busca (`matchesName`: sem acentos e
+ * maiúsculas, trecho ou iniciais). Ordem: nome que começa pelo texto, nome que o
+ * contém, só alias; dentro de cada grupo, alfabética e depois a ordem dos capítulos.
+ * Um monstro em duas coleções aparece duas vezes. Busca vazia: nada.
+ */
+export function searchPlates(chapters: readonly BookChapter[], query: string): PlateHit[] {
+  const target = normalize(query)
+  if (target === '') return []
+  const hits: PlateHit[] = []
+  for (const chapter of chapters) {
+    for (const plate of chapter.plates) {
+      if (normalize(plate.name).startsWith(target)) hits.push({ chapter, plate, rank: 0 })
+      else if (matchesName(plate.name, query)) hits.push({ chapter, plate, rank: 1 })
+      else {
+        const alias = plate.aliases?.find((a) => matchesName(a, query))
+        if (alias) hits.push({ chapter, plate, rank: 2, alias })
+      }
+    }
+  }
+  return hits.sort(
+    (a, b) => a.rank - b.rank || a.plate.name.localeCompare(b.plate.name, 'en', { sensitivity: 'base' }) || a.chapter.number - b.chapter.number,
+  )
+}
+
+/** "3 plates found" / "1 plate found" / "No plates found". */
+export function searchSummary(count: number): string {
+  if (count === 0) return 'No plates found'
+  return `${count} ${count === 1 ? 'plate' : 'plates'} found`
 }

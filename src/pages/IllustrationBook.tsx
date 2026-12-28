@@ -1,13 +1,15 @@
-import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { loadMonsterIndex } from '../data/monsters'
 import { fetchMonsterImages } from '../lib/siteImages'
 import { useMode } from '../lib/mode'
-import { bookSummary, buildChapters, dotWindow, plateNav, type BookChapter } from '../rules/illustrationBook'
+import { bookSummary, buildChapters, dotWindow, plateNav, searchPlates, searchSummary, type BookChapter, type PlateHit } from '../rules/illustrationBook'
 
 // Illustrations: o livro de ilustrações dos monstros, aberto a todos.
 // Endereços (HashRouter):
 //   /compendium/illustrations                       sumário
+//   /compendium/illustrations?q=<texto>             sumário com a busca
+// A prancha aberta pela busca leva o `q` junto (…?plate=<id>&q=<texto>): "‹ Contents" volta aos resultados.
 //   /compendium/illustrations/<coleção>?plate=<id>  prancha (sem ?plate=, a primeira)
 // Cada prancha é uma entrada do histórico: voltar/avançar do navegador funcionam.
 
@@ -53,6 +55,9 @@ function useBook(): { state: BookState; retry: () => void } {
 }
 
 const chapterPath = (chapter: BookChapter) => `/compendium/illustrations/${chapter.slug}`
+const platePath = (chapter: BookChapter, id: string, query = '') =>
+  `${chapterPath(chapter)}?plate=${encodeURIComponent(id)}${query ? `&q=${encodeURIComponent(query)}` : ''}`
+const contentsPath = (query = '') => `/compendium/illustrations${query ? `?q=${encodeURIComponent(query)}` : ''}`
 
 function Message({ children }: { children: ReactNode }) {
   return <div className="plate-book plate-book-center">{children}</div>
@@ -75,8 +80,48 @@ function BookGate({ children }: { children: (book: Book) => ReactNode }) {
 
 // ---- Sumário -------------------------------------------------------------
 
+/** Miniaturas mostradas antes do "Show all" (as imagens são grandes). */
+const SEARCH_PAGE = 60
+
+function SearchResults({ book, hits, query }: { book: Book; hits: PlateHit[]; query: string }) {
+  const [all, setAll] = useState(false)
+  const shown = all ? hits : hits.slice(0, SEARCH_PAGE)
+  return (
+    <section className="plate-search-results" aria-label="Search results">
+      <p className="plate-search-count" role="status">{searchSummary(hits.length)}</p>
+      {shown.length > 0 && (
+        <ul className="plate-search-grid">
+          {shown.map((hit) => (
+            <li key={`${hit.chapter.slug}/${hit.plate.id}`}>
+              <Link to={platePath(hit.chapter, hit.plate.id, query)} className="plate-book-chapter plate-search-hit">
+                <img src={book.urls.get(hit.plate.id)} alt="" loading="lazy" />
+                <span className="plate-book-chapter-text">
+                  <span className="plate-book-chapter-name">{hit.plate.name}</span>
+                  {hit.alias && <span className="plate-book-chapter-n">Also known as {hit.alias}</span>}
+                  <span className="plate-book-chapter-n">Chapter {hit.chapter.roman} · {hit.chapter.collection}</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      {shown.length < hits.length && (
+        <button className="plate-book-retry plate-search-more" onClick={() => setAll(true)}>
+          Show all {hits.length}
+        </button>
+      )}
+    </section>
+  )
+}
+
 function Contents({ book }: { book: Book }) {
-  const { chapters, urls } = book
+  const { chapters } = book
+  const [params, setParams] = useSearchParams()
+  const query = params.get('q') ?? ''
+  const hits = useMemo(() => searchPlates(chapters, query), [chapters, query])
+  const searching = query.trim() !== ''
+  // A busca fica no endereço sem criar uma entrada do histórico por letra.
+  const setQuery = (text: string) => setParams(text ? { q: text } : {}, { replace: true })
   return (
     <div className="plate-book">
       <div className="plate-book-top">
@@ -91,19 +136,36 @@ function Contents({ book }: { book: Book }) {
           <svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 1 14.6 9.4 23 12 14.6 14.6 12 23 9.4 14.6 1 12 9.4 9.4Z" fill="var(--brass)" /></svg>
           <span />
         </div>
+        <div className="plate-search">
+          <input
+            type="search"
+            className="plate-search-input"
+            placeholder="Search plates…"
+            aria-label="Search plates"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') setQuery('')
+            }}
+          />
+        </div>
       </header>
-      <nav className="plate-book-mosaic" aria-label="Chapters">
-        {chapters.map((chapter) => (
-          <Link key={chapter.slug} to={chapterPath(chapter)} className="plate-book-chapter">
-            <img src={urls.get(chapter.plates[0].id)} alt="" loading="lazy" />
-            <span className="plate-book-chapter-text">
-              <span className="plate-book-chapter-no">Chapter {chapter.roman}</span>
-              <span className="plate-book-chapter-name">{chapter.collection}</span>
-              <span className="plate-book-chapter-n">{chapter.plates.length} {chapter.plates.length === 1 ? 'plate' : 'plates'}</span>
-            </span>
-          </Link>
-        ))}
-      </nav>
+      {searching ? (
+        <SearchResults key={query} book={book} hits={hits} query={query} />
+      ) : (
+        <nav className="plate-book-mosaic" aria-label="Chapters">
+          {chapters.map((chapter) => (
+            <Link key={chapter.slug} to={chapterPath(chapter)} className="plate-book-chapter">
+              <img src={book.urls.get(chapter.plates[0].id)} alt="" loading="lazy" />
+              <span className="plate-book-chapter-text">
+                <span className="plate-book-chapter-no">Chapter {chapter.roman}</span>
+                <span className="plate-book-chapter-name">{chapter.collection}</span>
+                <span className="plate-book-chapter-n">{chapter.plates.length} {chapter.plates.length === 1 ? 'plate' : 'plates'}</span>
+              </span>
+            </Link>
+          ))}
+        </nav>
+      )}
     </div>
   )
 }
@@ -121,7 +183,7 @@ function Chevron({ dir }: { dir: 'left' | 'right' }) {
   )
 }
 
-function Plate({ book, chapter, plateId }: { book: Book; chapter: BookChapter; plateId: string }) {
+function Plate({ book, chapter, plateId, query }: { book: Book; chapter: BookChapter; plateId: string; query: string }) {
   const navigate = useNavigate()
   const mode = useMode()
   const nav = plateNav(chapter, plateId)
@@ -135,9 +197,9 @@ function Plate({ book, chapter, plateId }: { book: Book; chapter: BookChapter; p
 
   const goTo = useCallback(
     (id: string | null) => {
-      if (id) navigate(`${chapterPath(chapter)}?plate=${encodeURIComponent(id)}`)
+      if (id) navigate(platePath(chapter, id, query))
     },
-    [navigate, chapter],
+    [navigate, chapter, query],
   )
   const previousId = nav?.previousId ?? null
   const nextId = nav?.nextId ?? null
@@ -235,7 +297,7 @@ function Plate({ book, chapter, plateId }: { book: Book; chapter: BookChapter; p
       )}
 
       <div className="plate-top">
-        <Link to="/compendium/illustrations" className="plate-back">‹ Contents</Link>
+        <Link to={contentsPath(query)} className="plate-back">‹ Contents</Link>
         <div className="plate-heading">
           <span className="plate-heading-no">Chapter {chapter.roman}</span>
           <span className="plate-heading-name">{chapter.collection}</span>
@@ -298,7 +360,7 @@ export function IllustrationBook() {
         if (!chapter) return <NotFound />
         const plateId = params.get('plate') ?? chapter.plates[0].id
         if (!chapter.plates.some((p) => p.id === plateId)) return <NotFound />
-        return <Plate book={book} chapter={chapter} plateId={plateId} />
+        return <Plate book={book} chapter={chapter} plateId={plateId} query={params.get('q') ?? ''} />
       }}
     </BookGate>
   )

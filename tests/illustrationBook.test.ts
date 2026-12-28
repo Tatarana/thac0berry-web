@@ -62,3 +62,44 @@ test('janela dos pontos: no máximo 9, deslizando em volta da atual', () => {
   assert.deepEqual(B.dotWindow(41, 40), { start: 32, count: 9, active: 8 })
   assert.deepEqual(B.dotWindow(41, 99), { start: 32, count: 9, active: 8 })
 })
+
+test('busca: nome que começa, nome que contém, só alias; acentos e iniciais', () => {
+  const chapters = B.buildChapters(
+    [
+      { id: 'mm-red', name: 'Dragon, Red', collection: 'Monstrous Manual Core' },
+      { id: 'mm-bd', name: 'Black Dragon', collection: 'Monstrous Manual Core' },
+      { id: 'rl-drag', name: 'Dracolich', collection: 'Ravenloft', aliases: ['Undead Dragon'] },
+      { id: 'mm-eel', name: 'Éel, Giant', collection: 'Monstrous Manual Core' },
+      { id: 'mm-orc', name: 'Orc', collection: 'Monstrous Manual Core' },
+    ],
+    new Set(['mm-red', 'mm-bd', 'rl-drag', 'mm-eel', 'mm-orc']),
+  )
+  const ids = (q: string) => B.searchPlates(chapters, q).map((h) => h.plate.id)
+  assert.deepEqual(ids('dragon'), ['mm-red', 'mm-bd', 'rl-drag'])
+  assert.deepEqual(B.searchPlates(chapters, 'dragon').map((h) => h.rank), [0, 1, 2])
+  assert.equal(B.searchPlates(chapters, 'dragon')[2].alias, 'Undead Dragon')
+  assert.deepEqual(ids('EEL'), ['mm-eel'])
+  assert.deepEqual(ids('eel'), ['mm-eel'])
+  assert.deepEqual(ids('bd'), ['mm-bd'])
+  assert.deepEqual(ids('  '), [])
+  assert.deepEqual(ids('xyz'), [])
+})
+
+test('busca: o mesmo monstro em duas coleções aparece duas vezes, na ordem dos capítulos', () => {
+  const chapters = B.buildChapters(
+    [
+      { id: 'rl-shade', name: 'Shade', collection: 'Ravenloft' },
+      { id: 'mm-shade', name: 'Shade', collection: 'Monstrous Manual Core' },
+    ],
+    new Set(['rl-shade', 'mm-shade']),
+  )
+  const hits = B.searchPlates(chapters, 'shade')
+  assert.deepEqual(hits.map((h) => h.plate.id), ['mm-shade', 'rl-shade'])
+  assert.deepEqual(hits.map((h) => h.chapter.collection), ['Monstrous Manual Core', 'Ravenloft'])
+})
+
+test('resumo da busca', () => {
+  assert.equal(B.searchSummary(0), 'No plates found')
+  assert.equal(B.searchSummary(1), '1 plate found')
+  assert.equal(B.searchSummary(12), '12 plates found')
+})
