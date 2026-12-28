@@ -59,6 +59,14 @@ Reúne também o que estava anotado só em outros arquivos. O detalhe fica no ar
 - Ravenloft (`ravenloft.md`): esferas do Anchorite na página 4 não recalculam se o alinhamento mudar; Turn Undead
   do Anchorite (conferir no livro); pontos de ladrão do Gypsy por nível e regras centrais de Ravenloft (sem fonte).
 - Kit com restrição de gênero como campo nos dados (`criacao-de-personagem.md`).
+- **PDF da ficha, página 1** (relato do usuário, avaliado em 2026-11-30, voltou ao backlog): "quebra o layout". No
+  Chrome não deu para reproduzir uma quebra: a página 1 sempre cabe numa folha. Mas quando passa da altura,
+  `fitPages` (`PrintSheet.tsx`) aplica `zoom`, e o zoom também alarga a ficha antes de reduzir. Numa ficha cheia
+  (multiclasse com kit, 8 armas, 14 perícias e ladrão), o zoom cai para 57%: a ficha é montada com uns 1250 px em vez
+  de 718 px, a letra fica miúda, as grades de Ability Scores e Combat esticam e uns 10% do pé da folha ficam vazios.
+  Proposta: fixar a largura da página em 190 mm ÷ zoom antes de medir, para manter o layout de 718 px e só reduzir.
+  Falta o usuário dizer o navegador (Safari/iPad não foi testado) e mandar um print da quebra. Harness de teste: uma
+  página Vite que monta o `PrintSheet` com uma ficha de exemplo e gera o PDF pelo Playwright (`page.pdf`).
 
 ### Conteúdo ainda não extraído (`thac0berry-data-mining/AUDITORIA_COBERTURA.md`, anterior a entregas recentes)
 - NPCs das cartas (cerca de 1.000), módulo de classes, equipamento além do PHB, artigos "Heroes of X", capítulos
