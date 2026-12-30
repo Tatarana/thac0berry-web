@@ -247,8 +247,8 @@ Entrada: um botão novo "Build a character" ao lado do "+ New character" existen
   PHB Tabela 43 pelo grupo da classe (psionicista: CPsiH), a faixa mais
   vantajosa na multiclasse, ou o `startingCash` do kit; o jogador soma à mão
   o ouro que o mestre der (acima do 1º nível, PHB). Trocar de classe ou kit
-  depois de rolar pede outra rolagem. Três barracas (ferreiro, armeiro,
-  armazém), com selos "Trained" (lista de proficiências) e "Kit"; munição à
+  depois de rolar pede outra rolagem. Quatro barracas (ferreiro, armeiro,
+  armazém e, desde a v0.211, estábulo), com selos "Trained" (lista de proficiências) e "Kit"; munição à
   parte; uma armadura, um escudo e um elmo (comprar outro troca); pacotes
   prontos. Ao lado, o herói vestido: CA na hora, peso contra a Força
   (`strengthRow`), mochila. O sacerdote só recebe o aviso de devolver ao

@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { acNoticeDone, markACNoticeDone } from '../lib/acNotice'
 import { BlankPlay } from '../lib/blankPlay'
 import { adjustNumber, inWeaponAdjust, signedAdjust, weaponAdjust } from '../rules/weaponAdjust'
 import { createPortal } from 'react-dom'
@@ -826,23 +827,13 @@ const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0')
  * Ajuste 7 (2026-10-10): a caixa ARMOR passou a ser só a CA da armadura, e a
  * ficha soma a DEX. Ficha que já tinha a DEX somada contaria duas vezes: o
  * aviso aparece uma vez por personagem (neste aparelho) até o jogador responder.
+ * Personagem criado aqui já nasce com o aviso respondido (lib/acNotice).
  */
 function ArmorClassNotice({ c, dexAC, edit }: { c: PlayerCharacter; dexAC: number; edit: Edit }) {
-  const key = `thac0berry.acDexReviewed.${c.id.toUpperCase()}`
-  const [done, setDone] = useState(() => {
-    try {
-      return localStorage.getItem(key) === '1'
-    } catch {
-      return false
-    }
-  })
+  const [done, setDone] = useState(() => acNoticeDone(c.id))
   if (done) return null
   const dismiss = () => {
-    try {
-      localStorage.setItem(key, '1')
-    } catch {
-      // sem armazenamento: some só nesta visita
-    }
+    markACNoticeDone(c.id)
     setDone(true)
   }
   const armorOnly = c.armorClass - dexAC

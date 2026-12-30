@@ -38,7 +38,7 @@ import { TableText } from './TableRef'
 
 // Etapa "Fill Your Pack" do The Forge (protótipo "Step 9 · Equipment" no
 // canvas): rola a bolsa (PHB Tabela 43, ou o kit) com os dados na mesa, e o
-// jogador compra nas três barracas — ferreiro, armeiro e armazém. Ao lado, o
+// jogador compra nas quatro barracas — ferreiro, armeiro, armazém e estábulo. Ao lado, o
 // herói vestido: CA, peso contra a Força e a mochila. Regras em
 // src/rules/market.ts. Grava a armadura e o escudo na caixa de armadura, o
 // resto na tabela de equipamento da página 2 e o troco no tesouro. A bolsa e a
@@ -52,6 +52,12 @@ const stalls: { id: Stall; name: string; icon: string; filters: [string, string]
     name: 'The General Store',
     icon: 'M3 9l2-5h14l2 5 M3 9h18v11H3Z M9 20v-6h6v6 M3 9c0 2 1.5 3 3 3s3-1 3-3c0 2 1.5 3 3 3s3-1 3-3c0 2 1.5 3 3 3s3-1 3-3',
     filters: [['all', 'Everything'], ['gear', 'Gear'], ['clothing', 'Clothing']],
+  },
+  {
+    id: 'stables',
+    name: 'The Stables',
+    icon: 'M6 3C4 7 3.5 11 4.5 15c.6 2.4 1.7 4.3 3 6h3c-2-3-3-6-3-9.5C7.5 8 9 6 12 6s4.5 2 4.5 5.5c0 3.5-1 6.5-3 9.5h3c1.3-1.7 2.4-3.6 3-6 1-4 .5-8-1.5-12 M5.5 9h.01 M18.5 9h.01 M6 14h.01 M18 14h.01',
+    filters: [['all', 'Everything'], ['animal', 'Animals'], ['tack', 'Tack & harness'], ['transport', 'Transport']],
   },
 ]
 
@@ -201,7 +207,7 @@ export function ForgeEquipmentStep({
     if (filter === 'ammo') return w.kind === 'ammo'
     if (filter === 'armor') return w.kind === 'armor'
     if (filter === 'shield') return w.kind === 'shield' || w.kind === 'helmet'
-    if (filter === 'gear' || filter === 'clothing') return w.kind === filter
+    if (['gear', 'clothing', 'animal', 'tack', 'transport'].includes(filter)) return w.kind === filter
     return true
   })
   const shelf = fitsFirst(onShelf, (w) => fits(w) && kitAllows(w))
@@ -231,7 +237,7 @@ export function ForgeEquipmentStep({
         Fill Your Pack
         <ForgeHelpButton open={help} onToggle={() => setHelp(!help)} />
       </h2>
-      <p className="forge-sub">Roll for your purse, then walk the market — the smith, the armorer and the general store. Whatever you carry out of town is yours.</p>
+      <p className="forge-sub">Roll for your purse, then walk the market — the smith, the armorer, the general store and the stables. Whatever you carry out of town is yours.</p>
       {help && (
         <ForgeHelpNote ruleID="phb_ch06_starting_money">
           Your purse comes from your class group (PHB Table 43) — or from your kit, when it says otherwise. A multi-class hero rolls the best of their
@@ -452,6 +458,7 @@ export function ForgeEquipmentStep({
               </li>
               <li>Arrows, quarrels and bullets come by the dozen or half-dozen; the price is per bundle.</li>
               <li>One suit of armor, one shield, one helmet. Buying another swaps it.</li>
+              <li>Animals, tack and transport add nothing to the weight you carry.</li>
               <li>Carry more than your Strength allows and you slow down; the sheet keeps the full count.</li>
             </ul>
           </div>
