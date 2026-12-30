@@ -28,7 +28,7 @@ const entries: HubEntry[] = [
   { title: 'Proficiencies', subtitle: '372 proficiencies · general, class & racial', to: '/compendium/proficiencies', image: 'icon_proficiencies', accent: 'var(--teal)' },
   { title: 'Weapons', subtitle: '75 weapons · PHB & CPrH', to: '/compendium/weapons', image: 'icon_weapons', accent: 'var(--crimson)' },
   { title: 'Armor', subtitle: '20 items · armor, helmets & shields', to: '/compendium/armor', image: 'icon_armor', accent: 'var(--brass)' },
-  { title: 'Equipment', subtitle: '183 items · gear, clothing, food & more', to: '/compendium/equipment', image: 'icon_equipment', accent: 'var(--amber)' },
+  { title: 'Equipment', subtitle: '221 items · gear, clothing, food & more', to: '/compendium/equipment', image: 'icon_equipment', accent: 'var(--amber)' },
   { title: 'Magic Items', subtitle: '5,669 items · full corpus, filter by source', to: '/compendium/magic-items', image: 'icon_magic_items', accent: 'var(--glow)' },
   { title: 'Psionic Powers', subtitle: '257 powers · 6 disciplines, Complete Psionics Handbook', to: '/compendium/psionics', image: 'icon_psionic_powers', accent: 'var(--teal)' },
   // Medalhão da paleta: arte do usuário (2026-11-14), fundo branco removido.
