@@ -92,7 +92,7 @@ test('linhas da ficha: local, peso e quantidade', () => {
   ])
 })
 
-test('catálogo real: waterskin e grimórios no mercado; animais só no Compendium e na ficha', () => {
+test('catálogo real: waterskin e grimórios no armazém; animais, arreios e transporte no estábulo', () => {
   const source = resolve(process.env.DATA_DIR ?? join(import.meta.dirname, '..', '..', 'thac0berry-data', 'data'))
   const real = JSON.parse(readFileSync(join(source, 'mundane_items.json'), 'utf8')) as MundaneItem[]
   const store = new Map(M.marketWares([], [], real).map((w) => [w.name, w]))
@@ -103,7 +103,20 @@ test('catálogo real: waterskin e grimórios no mercado; animais só no Compendi
   const animals = real.filter((i) => i.category === 'Animals')
   assert.equal(animals.length, 35)
   assert.equal(animals.find((i) => i.name === 'Horse, Riding')?.cost, '75 gp')
-  assert.ok(animals.every((i) => M.parsePrice(i.cost) && !store.has(i.name)))
+  // o estábulo vende as três categorias inteiras; comida e serviços seguem fora
+  const at = (stall: M.Stall) => [...store.values()].filter((w) => w.stall === stall)
+  const count = (category: string) => real.filter((i) => i.category === category).length
+  assert.equal(at('stables').length, count('Animals') + count('Tack & Harness') + count('Transport'))
+  assert.equal(at('store').length, count('Miscellaneous Equipment') + count('Clothing'))
+  // o cavalo e a sela custam, mas não pesam nas costas do herói; a ficha guarda o id do catálogo
+  const all = new Map([...store.values()].map((w) => [w.key, w]))
+  const ride: M.Cart = { 'goods:animal_horse_riding': 1, 'goods:saddle_riding': 1, 'goods:waterskin': 1 }
+  assert.equal(M.cartCost(ride, all), 7500 + 1000 + 80)
+  assert.equal(M.cartWeight(ride, all), 1)
+  assert.deepEqual(M.equipmentRows(ride, all).slice(0, 2), [
+    { item: 'Horse, Riding', location: 'Stable', weight: '', matchedItemID: 'animal_horse_riding' },
+    { item: 'Saddle, Riding', location: 'On mount', weight: '35 lbs.', matchedItemID: 'saddle_riding' },
+  ])
   // toda categoria do catálogo tem lugar na ordem do Compendium
   assert.deepEqual([...new Set(real.map((i) => i.category))].filter((c) => !mundaneCategoryOrder.includes(c)), [])
 })

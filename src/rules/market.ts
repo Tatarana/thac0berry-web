@@ -100,8 +100,8 @@ export const rolledCopper = (f: Pick<FundsRoll, 'plus' | 'times'>, dice: number[
 
 // --- O mercado --------------------------------------------------------------------------
 
-export type Stall = 'smithy' | 'armorer' | 'store'
-export type WareKind = 'weapon' | 'ammo' | 'armor' | 'shield' | 'helmet' | 'gear' | 'clothing'
+export type Stall = 'smithy' | 'armorer' | 'store' | 'stables'
+export type WareKind = 'weapon' | 'ammo' | 'armor' | 'shield' | 'helmet' | 'gear' | 'clothing' | 'animal' | 'tack' | 'transport'
 
 export interface Ware {
   /** Chave estável na sacola ("weapon:long_sword", "ammo:Flight arrow"…). */
@@ -138,7 +138,19 @@ type GoodsData = { id: string; name: string; category: string; cost?: string | n
 /** Nome sem a munição: "Long bow (Flight arrow)" → "Long bow". */
 const launcher = (name: string) => name.replace(/\s*\((?:flight|sheaf) arrow\)|\s*\((?:hand|heavy|light) quarrel\)|\s*\((?:bullet|stone)\)/i, '').trim()
 
-/** As mercadorias das três barracas. Uma arma com várias munições vira uma só; cada munição, uma mercadoria. */
+/** Categorias do catálogo à venda; as outras (comida, serviços…) não vão ao mercado. */
+const goodsStalls: Record<string, { kind: WareKind; stall: Stall }> = {
+  'Miscellaneous Equipment': { kind: 'gear', stall: 'store' },
+  Clothing: { kind: 'clothing', stall: 'store' },
+  Animals: { kind: 'animal', stall: 'stables' },
+  'Tack & Harness': { kind: 'tack', stall: 'stables' },
+  Transport: { kind: 'transport', stall: 'stables' },
+}
+
+/** O que o herói não leva nas costas: anda sozinho, vai na montaria ou é o próprio veículo. */
+const notCarried = (kind: WareKind) => kind === 'animal' || kind === 'tack' || kind === 'transport'
+
+/** As mercadorias das quatro barracas. Uma arma com várias munições vira uma só; cada munição, uma mercadoria. */
 export function marketWares(weapons: WeaponData[], armor: ArmorData[], goods: GoodsData[]): Ware[] {
   const out: Ware[] = []
   const seen = new Set<string>()
@@ -163,9 +175,10 @@ export function marketWares(weapons: WeaponData[], armor: ArmorData[], goods: Go
     if (price) out.push({ key: `${a.kind}:${a.id}`, name: a.name, kind: a.kind, stall: 'armorer', price, weight: parseWeight(a.weight), armorClass: a.baseAC ?? null })
   }
   for (const g of goods) {
-    if (g.category !== 'Miscellaneous Equipment' && g.category !== 'Clothing') continue
+    const place = goodsStalls[g.category]
+    if (!place) continue
     const price = parsePrice(g.cost)
-    if (price) out.push({ key: `goods:${g.id}`, name: g.name, kind: g.category === 'Clothing' ? 'clothing' : 'gear', stall: 'store', price, weight: parseWeight(g.weight) })
+    if (price) out.push({ key: `goods:${g.id}`, name: g.name, ...place, price, weight: parseWeight(g.weight) })
   }
   return out
 }
@@ -177,11 +190,11 @@ export function cartCost(cart: Cart, wares: Map<string, Ware>): number {
   return Object.entries(cart).reduce((n, [key, qty]) => n + (wares.get(key)?.price.cp ?? 0) * qty, 0)
 }
 
-/** Peso total (a munição pesa por unidade do pacote). */
+/** Peso que o herói carrega (a munição pesa por unidade do pacote; arreios e transporte não contam). */
 export function cartWeight(cart: Cart, wares: Map<string, Ware>): number {
   return Object.entries(cart).reduce((n, [key, qty]) => {
     const w = wares.get(key)
-    return n + (w ? w.weight * qty * (w.kind === 'ammo' ? w.price.per : 1) : 0)
+    return n + (w && !notCarried(w.kind) ? w.weight * qty * (w.kind === 'ammo' ? w.price.per : 1) : 0)
   }, 0)
 }
 
@@ -212,7 +225,7 @@ export function armorClassOf(cart: Cart, wares: Map<string, Ware>, dexterityDefe
 
 /** As linhas da tabela de equipamento da ficha (página 2): item, local e peso. */
 export function equipmentRows(cart: Cart, wares: Map<string, Ware>): { item: string; location: string; weight: string; matchedItemID: string | null }[] {
-  const location: Record<WareKind, string> = { weapon: 'Carried', ammo: 'Quiver', armor: 'Worn', shield: 'Carried', helmet: 'Worn', gear: 'Pack', clothing: 'Worn' }
+  const location: Record<WareKind, string> = { weapon: 'Carried', ammo: 'Quiver', armor: 'Worn', shield: 'Carried', helmet: 'Worn', gear: 'Pack', clothing: 'Worn', animal: 'Stable', tack: 'On mount', transport: 'Not carried' }
   return Object.entries(cart).flatMap(([key, qty]) => {
     const w = wares.get(key)
     if (!w) return []
@@ -223,7 +236,7 @@ export function equipmentRows(cart: Cart, wares: Map<string, Ware>): { item: str
         item: count > 1 ? `${w.name} ×${count}` : w.name,
         location: location[w.kind],
         weight: weight ? `${Math.round(weight * 10) / 10} lbs.` : '',
-        matchedItemID: w.stall === 'store' ? key.replace(/^goods:/, '') : null,
+        matchedItemID: w.stall === 'store' || w.stall === 'stables' ? key.replace(/^goods:/, '') : null,
       },
     ]
   })

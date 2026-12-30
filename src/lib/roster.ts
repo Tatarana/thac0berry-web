@@ -2,6 +2,7 @@ import { hasSpellSheetAny, spellSheetAbility } from '../rules/multiclass'
 import { computedSpellSlotAllotments } from '../rules/rules'
 import { startSpellSheet } from '../rules/spellSheets'
 import type { PlayerCharacter } from '../types/library'
+import { markACNoticeDone } from './acNotice'
 import { withCharacterItems } from './itemSpells'
 import { loadValidators } from './libraryImport'
 import { defaultPlayerName } from './preferences'
@@ -113,6 +114,8 @@ export async function createCharacter(campaignID: string | null, overrides?: Par
   // O Forge já manda o retrato (attachment enviado antes) junto com a ficha nova.
   const { error } = await supabase.from('character').insert({ id: data.id, campaign_id: campaignID, data, portrait_attachment: portraitAttachment })
   if (error) throw new Error(error.message)
+  // Ficha nova já segue a regra da CA + DEX: o aviso das fichas antigas não vale para ela.
+  markACNoticeDone(data.id)
   return data.id
 }
 
