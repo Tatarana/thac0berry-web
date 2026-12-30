@@ -2,7 +2,10 @@
 // preços, compras e o que vai para a ficha.
 
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 import { test } from 'node:test'
+import { mundaneCategoryOrder, type MundaneItem } from '../src/data/gear.ts'
 import * as M from '../src/rules/market.ts'
 
 const weapons = [
@@ -87,4 +90,20 @@ test('linhas da ficha: local, peso e quantidade', () => {
     { item: 'Torch ×6', location: 'Pack', weight: '6 lbs.', matchedItemID: 'torch' },
     { item: 'Chain mail', location: 'Worn', weight: '40 lbs.', matchedItemID: null },
   ])
+})
+
+test('catálogo real: waterskin e grimórios no mercado; animais só no Compendium e na ficha', () => {
+  const source = resolve(process.env.DATA_DIR ?? join(import.meta.dirname, '..', '..', 'thac0berry-data', 'data'))
+  const real = JSON.parse(readFileSync(join(source, 'mundane_items.json'), 'utf8')) as MundaneItem[]
+  const store = new Map(M.marketWares([], [], real).map((w) => [w.name, w]))
+  assert.equal(store.get('Waterskin (1 gal.)')?.price.cp, 80)
+  assert.equal(store.get('Waterskin (1 gal.)')?.weight, 1)
+  assert.equal(store.get('Spell book (per page)')?.price.cp, 5000)
+  assert.equal(store.get('Traveling spell book (per page)')?.price.cp, 10000)
+  const animals = real.filter((i) => i.category === 'Animals')
+  assert.equal(animals.length, 35)
+  assert.equal(animals.find((i) => i.name === 'Horse, Riding')?.cost, '75 gp')
+  assert.ok(animals.every((i) => M.parsePrice(i.cost) && !store.has(i.name)))
+  // toda categoria do catálogo tem lugar na ordem do Compendium
+  assert.deepEqual([...new Set(real.map((i) => i.category))].filter((c) => !mundaneCategoryOrder.includes(c)), [])
 })

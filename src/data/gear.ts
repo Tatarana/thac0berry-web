@@ -69,5 +69,6 @@ export const mundaneCategoryOrder = [
   'Household Provisioning',
   'Services',
   'Tack & Harness',
+  'Animals',
   'Transport',
 ]
