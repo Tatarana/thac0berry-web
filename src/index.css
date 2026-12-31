@@ -15931,3 +15931,13 @@ button.sh-chip:hover {
   opacity: 1;
   color: var(--pen-ink);
 }
+
+/* O "?" do Movement: a ressalva do item embaixo do nome. */
+.movement-help small {
+  display: block;
+  opacity: 0.75;
+}
+.movement-help td:last-child {
+  text-align: right;
+  white-space: nowrap;
+}

@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { genderOf, heroImages } from '../../lib/forgeImages'
 import { expectsCompanion } from '../../rules/companions'
 import { itemACParts } from '../../rules/armorClass'
-import { loadLabel, loadModifiers } from '../../rules/encumbrance'
+import { loadLabel, loadModifiers, movementPaces } from '../../rules/encumbrance'
 import { useCombatMovement, useLoad } from '../../lib/campaignRules'
 import { combatMovementText } from '../../rules/combatMovement'
 import { abilityEffect, componentSummary, temporaryHitPoints } from '../../rules/effects'
@@ -146,7 +146,7 @@ function HeroTab({ c, portraits, own }: { c: PlayerCharacter; portraits: string[
       <Block title="Journey">
         <Pairs
           rows={[
-            ['Movement', load && load.move !== load.baseMove ? `${load.move} (normally ${load.baseMove}, ${loadLabel[load.category].toLowerCase()} load)` : c.movement],
+            ['Movement', load && load.move !== load.baseMove ? `${load.move} (normally ${load.baseMove}, ${loadLabel[load.category].toLowerCase()} load)` : movementPaces(c, load).items.value],
             ...(moves ? [['Combat movement', `${moves.move} squares (Player’s Option)`] as [string, string]] : []),
             ['Experience', c.experience.toLocaleString('en-US')],
             ['Next level', filled(nextLevelText(c))],
@@ -205,7 +205,7 @@ function FightTab({ c }: { c: PlayerCharacter }) {
               <Row key={m.kind} name={m.label} detail={m.note} side={`${m.squares} (${m.feet} ft)`} />
             ))}
           </ul>
-          <p className="qv-hint">Squares per round. Movement {combatMovementText(moves)}. A square is 5 feet.</p>
+          <p className="qv-hint">Squares per round. Movement {combatMovementText(moves)}{moves.baseItem && `, with base ${moves.normal} from ${moves.baseItem}`}. A square is 5 feet.</p>
           {!c.usesEncumbrance && <p className="qv-hint">The weight carried is not counted: turn on “Use encumbrance” on page 2 of the paper sheet.</p>}
         </Block>
       )}

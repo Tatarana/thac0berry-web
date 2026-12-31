@@ -5,7 +5,8 @@
 // (diferente da do PHB, que continua valendo para viagem). Só funções puras.
 
 import type { PlayerCharacter } from '../types/library.ts'
-import { normalMovement, type LoadCategory } from './encumbrance.ts'
+import type { LoadCategory } from './encumbrance.ts'
+import { type MovementInput, movementWithItems, timesMovement, timesText } from './movement.ts'
 import { strengthRow, dexterityReaction } from './rules.ts'
 
 export const FEET_PER_SQUARE = 5
@@ -36,7 +37,12 @@ export interface CombatMove {
 }
 
 export interface CombatMovement {
+  /** Base da raça (ou do item mágico) com os bônus dos itens. */
   normal: number
+  /** O item mágico que dá a base. */
+  baseItem: string | null
+  /** Itens que multiplicam o movimento (1 = nenhum). */
+  multiplier: number
   strength: number
   dexterity: number
   /** Movimento de combate sem carga. */
@@ -59,23 +65,26 @@ const kinds: [MoveKind, string, number, string][] = [
 const adjustment = (text: string | null | undefined) => Number(/^[+-]?\d+/.exec((text ?? '').trim().replace(/[−–]/g, '-'))?.[0] ?? 0)
 
 /** O movimento de combate do personagem. Frações para baixo (o livro não diz), nunca menos de 1 quadrado. */
-export function combatMovement(c: Pick<PlayerCharacter, 'race' | 'abilities' | 'movement' | 'page2Movement'>, category: LoadCategory = 'unencumbered'): CombatMovement {
-  const normal = normalMovement(c)
+export function combatMovement(c: MovementInput & Pick<PlayerCharacter, 'abilities'>, category: LoadCategory = 'unencumbered', carried?: number | null): CombatMovement {
+  const items = movementWithItems(c, category, carried)
+  const { base: normal, multiplier, baseItem } = items
   const strength = adjustment(strengthRow(c.abilities.strength, c.abilities.exceptionalStrength)?.hit)
   const dexterity = adjustment(dexterityReaction(c.abilities.dexterity))
-  const base = Math.max(1, Math.floor(normal) + strength + dexterity)
-  const move = combatMovementUnder(base, category)
+  const sum = Math.max(1, Math.floor(normal) + strength + dexterity)
+  const base = multiplier === 1 ? sum : timesMovement(sum, multiplier)
+  const move = items.ownWeightRule ? base : combatMovementUnder(base, category)
   const moves = kinds.map(([kind, label, times, note]) => {
     const squares = Math.max(1, Math.floor(move * times))
     return { kind, label, squares, feet: squares * FEET_PER_SQUARE, note }
   })
-  return { normal, strength, dexterity, base, category, move, moves }
+  return { normal, baseItem, multiplier, strength, dexterity, base, category, move, moves }
 }
 
 /** "12 +1 STR +1 DEX = 14; moderate load: 7". */
 export function combatMovementText(m: CombatMovement): string {
   const part = (n: number, name: string) => (n === 0 ? '' : ` ${n > 0 ? '+' : '−'}${Math.abs(n)} ${name}`)
   const parts = part(m.strength, 'STR') + part(m.dexterity, 'DEX')
-  const base = parts === '' ? `${m.base}` : `${m.normal}${parts} = ${m.base}`
-  return m.category === 'unencumbered' ? base : `${base}; ${m.category} load: ${m.move}`
+  const times = m.multiplier === 1 ? '' : ` ${timesText(m.multiplier)}`
+  const base = parts + times === '' ? `${m.base}` : `${m.normal}${parts}${times} = ${m.base}`
+  return m.category === 'unencumbered' || m.move === m.base ? base : `${base}; ${m.category} load: ${m.move}`
 }

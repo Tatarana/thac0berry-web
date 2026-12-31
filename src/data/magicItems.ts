@@ -1,7 +1,13 @@
 // Itens mágicos (schemas/magic-item.schema.json no thac0berry-data;
 // Models/MagicItem.swift e Store/MagicItemDatabase.swift no iPad).
 import { normalize } from '../lib/search'
+import { type MovementItem, setMovementItems } from '../rules/movement'
 import { loadData } from './load'
+
+/** Os itens que mudam o movimento, entregues à regra (src/rules/movement.ts) antes do primeiro render. */
+export async function loadMovementItems(): Promise<void> {
+  setMovementItems(await loadData<MovementItem[]>('magic-movement.json'))
+}
 
 export interface MagicItemIndexEntry {
   id: string

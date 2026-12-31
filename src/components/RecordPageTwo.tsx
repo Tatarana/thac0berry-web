@@ -7,9 +7,11 @@ import { loadAllKits } from '../data/kits'
 import { useContext, useEffect, useEffectEvent, useState } from 'react'
 import { BlankPlay } from '../lib/blankPlay'
 import { useCombatMovement, useLoad } from '../lib/campaignRules'
-import { combatMovementText } from '../rules/combatMovement'
+import { combatMovementText, FEET_PER_SQUARE } from '../rules/combatMovement'
 import { CLOTHING_LB, loadLabel, loadRows, type LoadRow, movementPaces } from '../rules/encumbrance'
 import { createPortal } from 'react-dom'
+import { MovementHelp } from './MovementHelp'
+import { lineMovement } from '../rules/movement'
 import { useAuth } from '../auth/context'
 import {
   createCustomItem,
@@ -270,24 +272,34 @@ const emptyMovement = (): MovementRates => ({ base: '', jog: '', runX3: '', runX
 function Movement({ c, edit }: { c: PlayerCharacter; edit?: Edit }) {
   const m = c.page2Movement
   // Casa vazia mostra a conta do PHB; o que está escrito prevalece.
-  const { move, sameAsBase, computed } = movementPaces(c, useLoad(c))
-  const cell = (label: string, key: keyof MovementRates) =>
+  const { items, changed, move, sameAsBase, computed } = movementPaces(c, useLoad(c))
+  const sources = items.parts.filter((p) => !p.ignored).map((p) => p.name)
+  const cell = (label: string, key: keyof MovementRates, auto: string = computed[key]) =>
     edit ? (
-      <Cell label={label} value={m?.[key] ?? ''} placeholder={computed[key] || undefined} onChange={(v) => edit((x) => void (x.page2Movement = { ...(x.page2Movement ?? emptyMovement()), [key]: v }))} />
+      <Cell label={label} value={m?.[key] ?? ''} placeholder={auto || undefined} onChange={(v) => edit((x) => void (x.page2Movement = { ...(x.page2Movement ?? emptyMovement()), [key]: v }))} />
     ) : (
-      <Cell label={label} value={dash(m?.[key]?.trim() || computed[key])} />
+      <Cell label={label} value={dash(m?.[key]?.trim() || auto)} />
     )
   return (
     <section className="rec-section">
-      <SectionTitle>Movement</SectionTitle>
+      <SectionTitle>
+        Movement <MovementHelp c={c} />
+      </SectionTitle>
       <div className="rec-lines rec-lines-3">
-        {cell('Base', 'base')}
+        {/* Com item mágico mudando o movimento, o Base é calculado; o escrito fica em "Without items". */}
+        {changed ? <Cell label="Base" value={computed.base} /> : cell('Base', 'base')}
         {cell('Jog (x2)', 'jog')}
         {cell('Run (x3)', 'runX3')}
         {cell('Run (x4)', 'runX4')}
         {cell('Run (x5)', 'runX5')}
         {cell('Day', 'day')}
+        {changed && cell('Without items', 'base', `${items.own}"`)}
       </div>
+      {changed && (
+        <p className="rec-soft">
+          Base {items.value} with {sources.join(', ')} ({items.own} without).
+        </p>
+      )}
       <p className="rec-soft">
         Travel and exploration (1-minute rounds).{!sameAsBase && ` Jog and run start from the current movement, ${move}.`}
       </p>
@@ -351,6 +363,7 @@ function Encumbrance({ c, edit }: { c: PlayerCharacter; edit?: Edit }) {
         <div className="rec-load-notes">
           <p className="rec-soft">
             {loadLabel[load.category]}: {load.total} lb of {load.max} lb at most.{' '}
+            {load.category === 'unencumbered' && load.total - load.magicArmor <= load.freeUpTo && <b>No effect on movement up to {load.freeUpTo} lb. </b>}
             {load.typedTotal
               ? `Total Weight written by hand; the list adds up to ${load.sum} lb.`
               : `Gear ${load.gear} lb, clothing ${CLOTHING_LB} lb${load.coins > 0 ? `, coins ${load.coins} lb` : ''}.`}
@@ -375,7 +388,13 @@ function CombatMovementBlock({ c }: { c: PlayerCharacter }) {
       <SectionTitle>
         Combat Movement <RuleLink ruleID="poct_ch01_movement" />
       </SectionTitle>
-      <p className="rec-soft">On the battle map (10–15 second rounds).</p>
+      <p className="rec-rule-on">
+        <b>
+          {m.move} {m.move === 1 ? 'square' : 'squares'}
+        </b>{' '}
+        ({m.move * FEET_PER_SQUARE} ft) per 10–15 second round: {combatMovementText(m)}
+        {m.baseItem && `, with base ${m.normal} from ${m.baseItem}`}
+      </p>
       <table className="rec-table">
         <thead>
           <tr>
@@ -397,7 +416,7 @@ function CombatMovementBlock({ c }: { c: PlayerCharacter }) {
           ))}
         </tbody>
       </table>
-      <p className="rec-soft">Movement {combatMovementText(m)}. A square is 5 feet.</p>
+      <p className="rec-soft">On the battle map. A square is 5 feet.</p>
       {!c.usesEncumbrance && <p className="rec-soft">The weight carried is not counted: turn on “Use encumbrance” above to include it.</p>}
     </section>
   )
@@ -536,6 +555,8 @@ function ItemACCell({ item, set }: { item: QuantifiedItem; set?: (patch: Partial
 
 function BonusACCell({ item, set }: { item: QuantifiedItem; set?: (patch: Partial<QuantifiedItem>) => void }) {
   const bonus = lineACBonus(item)
+  // Item que muda o movimento também se veste e se guarda, mesmo sem bônus de AC.
+  const moves = lineMovement(item) !== null
   const suggested = suggestedACBonus(item)
   const worn = item.worn !== false
   // O texto enquanto digita ("-" ou "+" sozinhos ainda não são número).
@@ -548,6 +569,8 @@ function BonusACCell({ item, set }: { item: QuantifiedItem; set?: (patch: Partia
             AC {signedAC(bonus)}
             {!worn && ' · stored'}
           </span>
+        ) : moves && !worn ? (
+          <span className="rec-soft">stored</span>
         ) : null}
       </td>
     )
@@ -568,8 +591,8 @@ function BonusACCell({ item, set }: { item: QuantifiedItem; set?: (patch: Partia
             else if (/^[+-]?\d{1,2}$/.test(t)) set({ acBonus: parseInt(t, 10) })
           }}
         />
-        {bonus ? (
-          <label className="item-ac-worn" title="Counts in Armor Class while worn">
+        {bonus || moves ? (
+          <label className="item-ac-worn" title={`Counts in ${[bonus && 'Armor Class', moves && 'Movement'].filter(Boolean).join(' and ')} while worn`}>
             <input type="checkbox" checked={worn} onChange={(e) => set({ worn: e.target.checked ? null : false })} /> worn
           </label>
         ) : null}

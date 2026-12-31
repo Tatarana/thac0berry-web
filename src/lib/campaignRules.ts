@@ -27,5 +27,5 @@ export function useLoad(c: PlayerCharacter): Load | null {
 export function useCombatMovement(c: PlayerCharacter): CombatMovement | null {
   const rules = useContext(CampaignRulesContext)
   const load = useLoad(c)
-  return rules.combatMovement ? combatMovement(c, load?.category) : null
+  return rules.combatMovement ? combatMovement(c, load?.category, load?.total) : null
 }
