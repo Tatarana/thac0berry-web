@@ -392,6 +392,7 @@ function CombatMovementBlock({ c }: { c: PlayerCharacter }) {
         </tbody>
       </table>
       <p className="rec-soft">Movement {combatMovementText(m)}. Player’s Option rounds last 10–15 seconds; a square is 5 feet.</p>
+      {!c.usesEncumbrance && <p className="rec-soft">The weight carried is not counted: turn on “Use encumbrance” above to include it.</p>}
     </section>
   )
 }

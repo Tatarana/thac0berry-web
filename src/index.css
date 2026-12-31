@@ -2049,6 +2049,14 @@ a.shield-combatant-row:hover {
   font-size: 0.78rem;
 }
 
+/* Página 1: a campanha usa uma regra opcional que muda a ficha. */
+.rec-rule-on {
+  margin: 0 0 10px;
+  padding: 4px 10px;
+  border-left: 3px solid currentColor;
+  font-size: 0.8rem;
+}
+
 .rec-move-note {
   display: block;
   font-size: 0.68rem;

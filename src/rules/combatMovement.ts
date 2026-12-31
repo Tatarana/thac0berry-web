@@ -59,7 +59,7 @@ const kinds: [MoveKind, string, number, string][] = [
 const adjustment = (text: string | null | undefined) => Number(/^[+-]?\d+/.exec((text ?? '').trim().replace(/[−–]/g, '-'))?.[0] ?? 0)
 
 /** O movimento de combate do personagem. Frações para baixo (o livro não diz), nunca menos de 1 quadrado. */
-export function combatMovement(c: Pick<PlayerCharacter, 'abilities' | 'movement' | 'page2Movement'>, category: LoadCategory = 'unencumbered'): CombatMovement {
+export function combatMovement(c: Pick<PlayerCharacter, 'race' | 'abilities' | 'movement' | 'page2Movement'>, category: LoadCategory = 'unencumbered'): CombatMovement {
   const normal = normalMovement(c)
   const strength = adjustment(strengthRow(c.abilities.strength, c.abilities.exceptionalStrength)?.hit)
   const dexterity = adjustment(dexterityReaction(c.abilities.dexterity))

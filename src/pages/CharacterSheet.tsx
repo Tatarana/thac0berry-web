@@ -214,20 +214,26 @@ export function CharacterSheet() {
   useEffect(() => {
     if (!campaignID) return
     let cancelled = false
-    void supabase
+    const read = () => void supabase
       .from('campaign')
       .select('name, enabled_settings, coins_have_weight, player_option_movement')
       .eq('id', campaignID)
       .maybeSingle()
-      .then(({ data }) => {
-        if (cancelled) return
+      .then(({ data, error }) => {
+        // Sem rede ao reler: fica o que já se sabia.
+        if (cancelled || error) return
         const row = data as { name: string; enabled_settings: string[] | null; coins_have_weight: boolean; player_option_movement: boolean } | null
         setCampaignName(row?.name ?? null)
         setCampaignSettings(row?.enabled_settings ?? null)
         setCampaignRules(row ? { coinsHaveWeight: row.coins_have_weight, combatMovement: row.player_option_movement } : noCampaignRules)
       })
+    read()
+    // O mestre pode ligar uma regra com a ficha aberta: relê ao voltar para ela.
+    const back = () => document.visibilityState === 'visible' && read()
+    document.addEventListener('visibilitychange', back)
     return () => {
       cancelled = true
+      document.removeEventListener('visibilitychange', back)
     }
   }, [campaignID])
 
