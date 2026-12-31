@@ -8,6 +8,7 @@
 
 import type { AbilityScores, EncumbranceTable, PlayerCharacter } from '../types/library.ts'
 import { acItemKind, isConcealed, lineACBonus, parsedRating } from './armorClass.ts'
+import { combatMovementUnder } from './combatMovement.ts'
 import { parseWeight } from './market.ts'
 import { isElsewhere, type ItemMovement, movementWithItems, type MovementInput, normalMovement, numberIn } from './movement.ts'
 import { defaultEncumbranceTable, strengthRow } from './rules.ts'
@@ -120,18 +121,18 @@ const round = (n: number) => Math.round(n * 10) / 10
  * movimento, Run o multiplica por 3, 4 e 5. `move` é o movimento de agora, já com
  * a carga (sem ela, o normal); o Base não muda com a carga. Day fica à mão.
  */
-export function movementPaces(c: MovementInput, load: Pick<Load, 'move' | 'items'> | null) {
-  const items = load?.items ?? movementWithItems(c)
+export function movementPaces(c: MovementInput, load: Pick<Load, 'move' | 'items'> | null, playersOption = false) {
+  const items = load?.items ?? movementWithItems(c, null, null, playersOption)
   const move = load?.move ?? items.value
-  // Com item mudando o movimento, o Base é o dele; o escrito na ficha fica guardado (`own`).
+  // Com item ou atributo mudando o movimento, o Base é calculado; o escrito na ficha fica guardado (`own`).
   const changed = items.value !== items.own
   const base = changed ? `${items.value}"` : (c.page2Movement?.base ?? '').trim() || `${items.own}"`
   const times = (n: number) => String(Math.floor(move * n))
   return { items, changed, move, sameAsBase: numberIn(base) === move, computed: { base, jog: times(2), runX3: times(3), runX4: times(4), runX5: times(5), day: '' } }
 }
 
-/** A carga do personagem e seus efeitos. */
-export function characterLoad(c: LoadInput, coinsHaveWeight: boolean): Load {
+/** A carga do personagem e seus efeitos. Com `playersOption`, a base soma os atributos e a tabela é a do Combat & Tactics. */
+export function characterLoad(c: LoadInput, coinsHaveWeight: boolean, playersOption = false): Load {
   // Peso.
   const rows = (c.page2Equipment ?? []).filter((e) => e.item.trim() !== '')
   const carried = rows.filter((e) => !isElsewhere(e.location))
@@ -158,10 +159,10 @@ export function characterLoad(c: LoadInput, coinsHaveWeight: boolean): Load {
   const category = chosen ?? byWeight
 
   // Efeitos: a linha da tabela, com o que falta calculado.
-  const items = movementWithItems(c, category, total)
+  const items = movementWithItems(c, category, total, playersOption)
   const baseMove = items.value
   // Boots of Speed: o peso já entrou na base delas, a carga não reduz de novo.
-  const under = (r: LoadRow) => (items.ownWeightRule ? baseMove : loadMovement(baseMove, r))
+  const under = (r: LoadRow) => (items.ownWeightRule ? baseMove : (playersOption ? combatMovementUnder : loadMovement)(baseMove, r))
   const computed = Object.fromEntries(
     loadRows.map((r, i) => {
       const low = Math.floor(limits[i]) + 1

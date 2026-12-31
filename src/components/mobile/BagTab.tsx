@@ -1,5 +1,5 @@
-import { useEncumbrance, useLoad } from '../../lib/campaignRules'
-import { loadLabel, movementPaces } from '../../rules/encumbrance'
+import { useEncumbrance, useLoad, useMovement } from '../../lib/campaignRules'
+import { loadLabel } from '../../rules/encumbrance'
 import { lineMovement } from '../../rules/movement'
 import { MovementHelp } from '../MovementHelp'
 import { useEffect, useState } from 'react'
@@ -74,7 +74,7 @@ export function BagTab({ character: c }: { character: PlayerCharacter }) {
     ['Movement rate', c.page2MovementRate || (carried && String(carried.move))],
   ]
   const written = c.page2Movement
-  const { items, changed, computed } = movementPaces(c, carried)
+  const { items, changed, computed } = useMovement(c)
   const pace = (key: keyof typeof computed) => (key === 'base' && changed ? '' : written?.[key]?.trim()) || computed[key]
   const paces = ([
     ['Base', pace('base')],

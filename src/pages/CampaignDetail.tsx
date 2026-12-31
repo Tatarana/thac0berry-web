@@ -154,7 +154,7 @@ function SandboxPicker({ campaignSettings, onChoose, onClose }: { campaignSettin
 const optionalRules = [
   { key: 'encumbrance', label: 'Encumbrance', note: 'The weight carried slows the characters and hinders their attacks (PHB, Chapter 6). The table shows on page 2 of each sheet.', needs: null },
   { key: 'coins_have_weight', label: 'Coins have weight', note: '50 coins weigh 1 lb. Needs Encumbrance.', needs: 'encumbrance' },
-  { key: 'player_option_movement', label: 'Player’s Option combat movement', note: 'Combat & Tactics: each sheet shows how many 5-foot squares the character can move, charge, run and sprint in a combat round.', needs: null },
+  { key: 'player_option_movement', label: 'Player’s Option movement', note: 'Combat & Tactics: the base movement adds the Strength hit adjustment and the Dexterity reaction adjustment. Each sheet also shows how many 5-foot squares the character can move, charge, run and sprint in a combat round.', needs: null },
 ] as const
 
 export function CampaignDetail() {

@@ -3,8 +3,8 @@ import { Link } from 'react-router'
 import { genderOf, heroImages } from '../../lib/forgeImages'
 import { expectsCompanion } from '../../rules/companions'
 import { itemACParts } from '../../rules/armorClass'
-import { loadLabel, loadModifiers, movementPaces } from '../../rules/encumbrance'
-import { useCombatMovement, useLoad } from '../../lib/campaignRules'
+import { loadLabel, loadModifiers } from '../../rules/encumbrance'
+import { useCombatMovement, useLoad, useMovement } from '../../lib/campaignRules'
 import { combatMovementText } from '../../rules/combatMovement'
 import { abilityEffect, componentSummary, temporaryHitPoints } from '../../rules/effects'
 import { classLabel, hasClass, hasSpellSheetAny, isMultiClass, levelLabel, multiClassThiefArmorRule, rogueClass } from '../../rules/multiclass'
@@ -51,6 +51,7 @@ const hasMagic = (c: PlayerCharacter, sheets: SpellSheet[]) =>
 
 function HeroTab({ c, portraits, own }: { c: PlayerCharacter; portraits: string[]; own: boolean }) {
   const load = useLoad(c)
+  const paces = useMovement(c)
   const moves = useCombatMovement(c)
   const [open, setOpen] = useState<string | null>(null)
   const rows = abilityRows(c)
@@ -146,7 +147,7 @@ function HeroTab({ c, portraits, own }: { c: PlayerCharacter; portraits: string[
       <Block title="Journey">
         <Pairs
           rows={[
-            ['Movement', load && load.move !== load.baseMove ? `${load.move} (normally ${load.baseMove}, ${loadLabel[load.category].toLowerCase()} load)` : movementPaces(c, load).items.value],
+            ['Movement', load && load.move !== load.baseMove ? `${load.move} (normally ${load.baseMove}, ${loadLabel[load.category].toLowerCase()} load)` : paces.items.value],
             ...(moves ? [['Combat movement', `${moves.move} squares (Player’s Option)`] as [string, string]] : []),
             ['Experience', c.experience.toLocaleString('en-US')],
             ['Next level', filled(nextLevelText(c))],

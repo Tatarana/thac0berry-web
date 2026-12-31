@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react'
 import { combatMovement, type CombatMovement } from '../rules/combatMovement'
-import { characterLoad, type Load } from '../rules/encumbrance'
+import { characterLoad, type Load, movementPaces } from '../rules/encumbrance'
 import type { PlayerCharacter } from '../types/library'
 import { BlankPlay } from './blankPlay'
 
@@ -10,7 +10,7 @@ export interface CampaignRules {
   encumbrance: boolean
   /** `campaign.coins_have_weight`: as moedas pesam (50 = 1 lb); só com a carga ligada. */
   coinsHaveWeight: boolean
-  /** `campaign.player_option_movement`: movimento de combate do Combat & Tactics. */
+  /** `campaign.player_option_movement`: o Combat & Tactics (a base soma Força e Destreza; quadrados por rodada). */
   combatMovement: boolean
 }
 
@@ -23,9 +23,15 @@ export const useEncumbrance = () => useContext(CampaignRulesContext).encumbrance
 
 /** A carga do personagem aberto (null: regra desligada, ou impressão em branco, em que a carga muda na mesa). */
 export function useLoad(c: PlayerCharacter): Load | null {
-  const { encumbrance, coinsHaveWeight } = useContext(CampaignRulesContext)
+  const { encumbrance, coinsHaveWeight, combatMovement: playersOption } = useContext(CampaignRulesContext)
   const blank = useContext(BlankPlay)
-  return blank || !encumbrance ? null : characterLoad(c, coinsHaveWeight)
+  return blank || !encumbrance ? null : characterLoad(c, coinsHaveWeight, playersOption)
+}
+
+/** O movimento do personagem aberto (Base, Jog, Run) com os itens, a carga e a regra da campanha. */
+export function useMovement(c: PlayerCharacter) {
+  const { combatMovement: playersOption } = useContext(CampaignRulesContext)
+  return movementPaces(c, useLoad(c), playersOption)
 }
 
 /** O movimento de combate, se a campanha usa a regra (sem a regra de carga, conta como sem carga). */

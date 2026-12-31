@@ -1,15 +1,14 @@
 import type { PlayerCharacter } from '../types/library'
-import { useCombatMovement, useLoad } from '../lib/campaignRules'
-import { combatMovementText } from '../rules/combatMovement'
-import { loadLabel, movementPaces } from '../rules/encumbrance'
-import { ownMovementSource } from '../rules/movement'
+import { useCombatMovement, useLoad, useMovement } from '../lib/campaignRules'
+import { loadLabel } from '../rules/encumbrance'
+import { ownMovementSource, signed } from '../rules/movement'
 import { RuleLink } from './RuleLink'
 
 /** O "?" do Movement: de onde sai cada número (raça, itens mágicos, carga) e o que ele mede. */
 export function MovementHelp({ c }: { c: PlayerCharacter }) {
   const load = useLoad(c)
   const combat = useCombatMovement(c)
-  const { items, move, computed } = movementPaces(c, load)
+  const { items, move, computed } = useMovement(c)
   const counted = items.parts.filter((p) => !p.ignored)
   const others = items.parts.filter((p) => p.ignored)
   return (
@@ -29,6 +28,22 @@ export function MovementHelp({ c }: { c: PlayerCharacter }) {
               <td>{p.effect}</td>
             </tr>
           ))}
+          {items.strength !== 0 && (
+            <tr>
+              <td>
+                Strength<small>Hit adjustment (Player’s Option).</small>
+              </td>
+              <td>{signed(items.strength)}</td>
+            </tr>
+          )}
+          {items.dexterity !== 0 && (
+            <tr>
+              <td>
+                Dexterity<small>Reaction (surprise) adjustment (Player’s Option).</small>
+              </td>
+              <td>{signed(items.dexterity)}</td>
+            </tr>
+          )}
           <tr>
             <td>
               <b>Base movement</b>
@@ -81,8 +96,7 @@ export function MovementHelp({ c }: { c: PlayerCharacter }) {
       {combat && (
         <>
           <p>
-            <b>Combat</b> uses another scale: 5-foot squares in a 10–15 second round. It starts from the same base and adds the Strength and Dexterity adjustments:{' '}
-            {combatMovementText(combat)}.
+            <b>Combat</b> uses another scale: 5-foot squares in a 10–15 second round. Each point of the movement above is one square.
           </p>
           <table className="ac-rationale movement-help">
             <tbody>
