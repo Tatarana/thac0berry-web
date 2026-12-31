@@ -6,6 +6,8 @@ import { shortLevelChanges, type KitPaces, type ShortRow } from '../rules/levelC
 import { loadAllKits } from '../data/kits'
 import { useContext, useEffect, useEffectEvent, useState } from 'react'
 import { BlankPlay } from '../lib/blankPlay'
+import { useLoad } from '../lib/encumbrance'
+import { CLOTHING_LB, loadLabel, loadRows, type LoadRow } from '../rules/encumbrance'
 import { createPortal } from 'react-dom'
 import { useAuth } from '../auth/context'
 import {
@@ -87,6 +89,7 @@ function ArmorPieceSelect({
 }
 
 function Armor({ c, edit }: { c: PlayerCharacter; edit?: Edit }) {
+  const load = useLoad(c)
   const [pieces, setPieces] = useState<ArmorPiece[] | null>(null)
   useEffect(() => {
     let cancelled = false
@@ -141,6 +144,11 @@ function Armor({ c, edit }: { c: PlayerCharacter; edit?: Edit }) {
           <Cell label="Movement" value={c.movement} />
         )}
       </div>
+      {load && load.move !== load.baseMove && (
+        <p className="rec-soft">
+          Movement now {load.move} (normally {load.baseMove}): {loadLabel[load.category].toLowerCase()} load
+        </p>
+      )}
     </SheetBlock>
   )
 }
@@ -203,6 +211,7 @@ function EquipmentColumn({ rows, edit }: { rows: EquipmentRow[]; edit?: Edit }) 
 const orNull = (v: string) => (v === '' ? null : v)
 
 function Equipment({ c, edit }: { c: PlayerCharacter; edit?: Edit }) {
+  const load = useLoad(c)
   const [picking, setPicking] = useState(false)
   // Item novo vai para a coluna com menos itens (Page2EquipmentForm do iPad).
   const add = (entry: { item: string; weight: string; matchedItemID: string | null }) =>
@@ -214,11 +223,12 @@ function Equipment({ c, edit }: { c: PlayerCharacter; edit?: Edit }) {
   // Editando, mostra também as linhas vazias (o iPad grava 10 para preencher).
   const all = (c.page2Equipment ?? []).map((e, index) => ({ ...e, index, column: e.column ?? index % 2 }))
   const shown = all.filter((e) => edit || e.item.trim() !== '' || e.location.trim() !== '' || e.weight.trim() !== '')
-  const footer = (label: string, key: 'page2TotalWeight' | 'page2EquipmentEncumbrance' | 'page2MovementRate') =>
+  // Com a regra de carga ligada, a casa vazia mostra o valor calculado; o escrito à mão prevalece.
+  const footer = (label: string, key: 'page2TotalWeight' | 'page2EquipmentEncumbrance' | 'page2MovementRate', auto?: string) =>
     edit ? (
-      <Cell label={label} value={c[key] ?? ''} onChange={(v) => edit((x) => void (x[key] = orNull(v)))} />
+      <Cell label={label} value={c[key] ?? ''} placeholder={auto} onChange={(v) => edit((x) => void (x[key] = orNull(v)))} />
     ) : (
-      <Cell label={label} value={dash(c[key])} />
+      <Cell label={label} value={dash(c[key] || auto)} />
     )
   return (
     <section className="rec-section">
@@ -245,9 +255,9 @@ function Equipment({ c, edit }: { c: PlayerCharacter; edit?: Edit }) {
         />
       )}
       <div className="rec-lines rec-lines-3">
-        {footer('Total Weight', 'page2TotalWeight')}
-        {footer('Encumbrance', 'page2EquipmentEncumbrance')}
-        {footer('Movement Rate', 'page2MovementRate')}
+        {footer('Total Weight', 'page2TotalWeight', load ? `${load.sum} lb` : undefined)}
+        {footer('Encumbrance', 'page2EquipmentEncumbrance', load ? loadLabel[load.category] : undefined)}
+        {footer('Movement Rate', 'page2MovementRate', load ? String(load.move) : undefined)}
       </div>
     </section>
   )
@@ -278,21 +288,16 @@ function Movement({ c, edit }: { c: PlayerCharacter; edit?: Edit }) {
   )
 }
 
-type EncumbranceKey = 'light' | 'moderate' | 'heavy' | 'severe'
-
 function Encumbrance({ c, edit }: { c: PlayerCharacter; edit?: Edit }) {
   // Sem tabela gravada, o iPad grava a do livro ao abrir a página.
   const t = c.page2EncumbranceTable ?? defaultEncumbranceTable()
-  const rows: [string, EncumbranceKey][] = [
-    ['Light', 'light'],
-    ['Moderate', 'moderate'],
-    ['Heavy', 'heavy'],
-    ['Severe', 'severe'],
-  ]
-  const cell = (row: EncumbranceKey, key: keyof EncumbranceRow, label: string) =>
+  const load = useLoad(c)
+  const auto = (row: LoadRow, key: keyof EncumbranceRow) => (load && (key === 'weightCarried' || key === 'moveRate') ? load.computed[row][key] : undefined)
+  const cell = (row: LoadRow, key: keyof EncumbranceRow, label: string) =>
     edit ? (
       <InkInput
         value={t[row][key]}
+        placeholder={auto(row, key)}
         label={`${row} ${label}`}
         onChange={(v) =>
           edit((x) => {
@@ -302,11 +307,17 @@ function Encumbrance({ c, edit }: { c: PlayerCharacter; edit?: Edit }) {
         }
       />
     ) : (
-      dash(t[row][key])
+      dash(t[row][key] || auto(row, key))
     )
   return (
     <section className="rec-section">
       <SectionTitle>Encumbrance</SectionTitle>
+      {edit && (
+        <label className="rec-load-switch">
+          <input type="checkbox" checked={c.usesEncumbrance === true} onChange={(e) => edit((x) => void (x.usesEncumbrance = e.target.checked))} />
+          Use encumbrance (optional rule)
+        </label>
+      )}
       <table className="rec-table">
         <thead>
           <tr>
@@ -318,9 +329,9 @@ function Encumbrance({ c, edit }: { c: PlayerCharacter; edit?: Edit }) {
           </tr>
         </thead>
         <tbody>
-          {rows.map(([label, row]) => (
-            <tr key={row}>
-              <td className="rec-row-label">{label}</td>
+          {loadRows.map((row) => (
+            <tr key={row} className={load?.category === row ? 'rec-load-now' : undefined} aria-current={load?.category === row || undefined}>
+              <td className="rec-row-label">{loadLabel[row]}</td>
               <td className="rec-value">{cell(row, 'weightCarried', 'weight')}</td>
               <td className="rec-value">{cell(row, 'moveRate', 'move')}</td>
               <td className="rec-value">{cell(row, 'attackPenalty', 'attack')}</td>
@@ -329,6 +340,21 @@ function Encumbrance({ c, edit }: { c: PlayerCharacter; edit?: Edit }) {
           ))}
         </tbody>
       </table>
+      {load && (
+        <div className="rec-load-notes">
+          <p className="rec-soft">
+            {loadLabel[load.category]}: {load.total} lb of {load.max} lb at most.{' '}
+            {load.typedTotal
+              ? `Total Weight written by hand; the list adds up to ${load.sum} lb.`
+              : `Gear ${load.gear} lb, clothing ${CLOTHING_LB} lb${load.coins > 0 ? `, coins ${load.coins} lb` : ''}.`}
+          </p>
+          {load.magicArmor > 0 && <p className="rec-soft">Magical armor ({load.magicArmor} lb) counts only toward the maximum.</p>}
+          {load.beyondTable && <p className="rec-soft">Table 47 stops at Strength 18/00; these limits continue its pattern.</p>}
+          {load.overMax && <p className="save-error">Over the maximum: too heavy to move.</p>}
+          {load.missing.length > 0 && <p className="save-error">Not weighed (add to Equipment, with a weight): {load.missing.join(', ')}.</p>}
+          {edit && <p className="rec-soft">Gear located at “Stable”, “On mount” or “Not carried” is left out.</p>}
+        </div>
+      )}
     </section>
   )
 }

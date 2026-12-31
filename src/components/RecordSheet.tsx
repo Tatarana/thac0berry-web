@@ -26,6 +26,8 @@ import {
 import { backstabMultiplier, canonicalClass, dexDefenseAdjustment, finalArmorClass, hitDieType, rearArmorClass, shieldlessArmorClass, thievingSkillsShown, weaponProficiencyKey, weaponSlotsSpent } from '../rules/rules'
 import { loadAllKits } from '../data/kits'
 import { weaponsForSettings } from '../rules/campaignFilter'
+import { loadModifiers } from '../rules/encumbrance'
+import { useLoad } from '../lib/encumbrance'
 import { armorBoxFromPieces, itemACBonus, itemACParts, parsedRating, type ItemACPart } from '../rules/armorClass'
 import { abilityRows, saveRows } from './sheetRows'
 import { RuleLink } from './RuleLink'
@@ -1331,13 +1333,15 @@ function ModifierList({
 }
 
 function CombatModifiers({ c, edit }: { c: PlayerCharacter; edit?: Edit }) {
+  const load = loadModifiers(useLoad(c))
+  const loadLine = (m: { label: string; value: string }): AutoModifier => ({ ...m, tag: 'encumbrance', title: 'From the weight carried (page 2, Encumbrance); not included in the THAC0 or Armor Class above' })
   const racial = racialCombatModifiers(matchRace(c.race))
   return (
     <section className="rec-section">
       <div className="rec-modifier-grid">
-        <ModifierList title="To Hit Modifiers" items={c.toHitModifiers} field="toHitModifiers" edit={edit} auto={racial.toHit.map((m) => (inWeaponAdjust(m.label) ? { ...m, tag: 'race · in weapons', title: 'Already counted in the Hit Adj of those weapons below: do not add it again' } : m))} />
+        <ModifierList title="To Hit Modifiers" items={c.toHitModifiers} field="toHitModifiers" edit={edit} auto={[...racial.toHit.map((m) => (inWeaponAdjust(m.label) ? { ...m, tag: 'race · in weapons', title: 'Already counted in the Hit Adj of those weapons below: do not add it again' } : m)), ...load.toHit.map(loadLine)]} />
         <ModifierList title="Damage Modifiers" items={c.damageModifiers} field="damageModifiers" edit={edit} />
-        <ModifierList title="AC Modifiers" items={c.acModifiers} field="acModifiers" edit={edit} auto={[...itemACModifiers(c), ...styleACModifiers(c), ...racial.ac]} />
+        <ModifierList title="AC Modifiers" items={c.acModifiers} field="acModifiers" edit={edit} auto={[...itemACModifiers(c), ...styleACModifiers(c), ...racial.ac, ...load.ac.map(loadLine)]} />
       </div>
     </section>
   )

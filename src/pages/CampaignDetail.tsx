@@ -402,6 +402,21 @@ export function CampaignDetail() {
             )}
           </section>
 
+          <section className="ember-card">
+            <h2 className="card-title">Optional Rules</h2>
+            <div className="chip-row">
+              <button
+                className={`setting-chip${campaign.coins_have_weight ? ' setting-chip-on' : ''}`}
+                aria-pressed={campaign.coins_have_weight}
+                disabled={!isGM}
+                onClick={() => update({ coins_have_weight: !campaign.coins_have_weight })}
+              >
+                Coins have weight
+              </button>
+            </div>
+            <p className="soft">50 coins weigh 1 lb. It counts on the sheets that use encumbrance (turned on in each sheet, page 2).</p>
+          </section>
+
           {userID && <CampaignPlayers campaignID={campaign.id} userID={userID} isGM={isGM} onMembersChanged={() => setCastVersion((v) => v + 1)} live={live} />}
 
           {userID && <CampaignParty campaignID={campaign.id} userID={userID} isGM={isGM} version={castVersion + live} />}

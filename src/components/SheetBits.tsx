@@ -80,6 +80,7 @@ export function Cell({
   value,
   onChange,
   className,
+  placeholder,
 }: {
   label?: string
   /** Só leitura: o que mostrar. Editável: o texto cru (sem o "—"). */
@@ -87,12 +88,14 @@ export function Cell({
   onChange?: (text: string) => void
   /** Classe extra (destaque de consequência, por exemplo). */
   className?: string
+  /** Editável: o que aparece na casa vazia (um valor calculado, por exemplo). */
+  placeholder?: string
 }) {
   return (
     <div className={className ? `rec-cell ${className}` : 'rec-cell'}>
       {label && <span className="rec-cell-label">{label}</span>}
       {onChange ? (
-        <InkInput value={typeof value === 'string' ? value : String(value ?? '')} onChange={onChange} label={label} />
+        <InkInput value={typeof value === 'string' ? value : String(value ?? '')} onChange={onChange} label={label} placeholder={placeholder} />
       ) : (
         <span className="rec-value">{value}</span>
       )}
