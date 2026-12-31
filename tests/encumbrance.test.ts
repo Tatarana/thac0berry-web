@@ -122,3 +122,14 @@ test('linhas dos modificadores', () => {
   assert.deepEqual(m, { toHit: [{ label: 'Heavy load', value: '−2' }], ac: [{ label: 'Heavy load', value: '+1' }] })
   assert.deepEqual(E.loadModifiers(load({ page2EquipmentEncumbrance: 'Light' })), { toHit: [], ac: [] })
 })
+
+test('tabela Movement: Jog x2 e Run x3, x4, x5 (PHB cap. 14); com carga, a partir do movimento de agora', () => {
+  const rates = (base: string) => ({ base, jog: '', runX3: '', runX4: '', runX5: '', day: '' })
+  const free = E.movementPaces(hero({ page2Movement: rates('12"') }), null)
+  assert.deepEqual(free, { move: 12, sameAsBase: true, computed: { base: '12"', jog: '24', runX3: '36', runX4: '48', runX5: '60', day: '' } })
+  const c = hero({ page2Movement: rates('12"'), page2EquipmentEncumbrance: 'Moderate' })
+  const loaded = E.movementPaces(c, E.characterLoad(c, false))
+  assert.equal(loaded.sameAsBase, false)
+  assert.deepEqual(loaded.computed, { base: '12"', jog: '12', runX3: '18', runX4: '24', runX5: '30', day: '' })
+  assert.equal(E.movementPaces(hero(), null).computed.base, '12"')
+})

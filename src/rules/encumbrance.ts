@@ -126,6 +126,18 @@ export function normalMovement(c: Pick<PlayerCharacter, 'race' | 'movement' | 'p
   return numberIn(c.page2Movement?.base) ?? raceMovement(c.race) ?? c.movement
 }
 
+/**
+ * As casas da tabela Movement (PHB cap. 14, "Jogging and Running"): Jog dobra o
+ * movimento, Run o multiplica por 3, 4 e 5. `move` é o movimento de agora, já com
+ * a carga (sem ela, o normal); o Base não muda com a carga. Day fica à mão.
+ */
+export function movementPaces(c: Pick<PlayerCharacter, 'race' | 'movement' | 'page2Movement'>, load: Pick<Load, 'move'> | null) {
+  const move = load?.move ?? normalMovement(c)
+  const base = (c.page2Movement?.base ?? '').trim() || `${normalMovement(c)}"`
+  const times = (n: number) => String(Math.floor(move * n))
+  return { move, sameAsBase: numberIn(base) === move, computed: { base, jog: times(2), runX3: times(3), runX4: times(4), runX5: times(5), day: '' } }
+}
+
 /** A carga do personagem e seus efeitos; null com a regra desligada. */
 export function characterLoad(c: LoadInput, coinsHaveWeight: boolean): Load | null {
   if (!c.usesEncumbrance) return null
