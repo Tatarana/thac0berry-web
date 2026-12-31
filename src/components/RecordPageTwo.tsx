@@ -8,7 +8,7 @@ import { useContext, useEffect, useEffectEvent, useState } from 'react'
 import { BlankPlay } from '../lib/blankPlay'
 import { useCombatMovement, useLoad } from '../lib/campaignRules'
 import { combatMovementText } from '../rules/combatMovement'
-import { CLOTHING_LB, loadLabel, loadRows, type LoadRow } from '../rules/encumbrance'
+import { CLOTHING_LB, loadLabel, loadRows, type LoadRow, movementPaces } from '../rules/encumbrance'
 import { createPortal } from 'react-dom'
 import { useAuth } from '../auth/context'
 import {
@@ -269,11 +269,13 @@ const emptyMovement = (): MovementRates => ({ base: '', jog: '', runX3: '', runX
 
 function Movement({ c, edit }: { c: PlayerCharacter; edit?: Edit }) {
   const m = c.page2Movement
+  // Casa vazia mostra a conta do PHB; o que está escrito prevalece.
+  const { move, sameAsBase, computed } = movementPaces(c, useLoad(c))
   const cell = (label: string, key: keyof MovementRates) =>
     edit ? (
-      <Cell label={label} value={m?.[key] ?? ''} onChange={(v) => edit((x) => void (x.page2Movement = { ...(x.page2Movement ?? emptyMovement()), [key]: v }))} />
+      <Cell label={label} value={m?.[key] ?? ''} placeholder={computed[key] || undefined} onChange={(v) => edit((x) => void (x.page2Movement = { ...(x.page2Movement ?? emptyMovement()), [key]: v }))} />
     ) : (
-      <Cell label={label} value={dash(m?.[key])} />
+      <Cell label={label} value={dash(m?.[key]?.trim() || computed[key])} />
     )
   return (
     <section className="rec-section">
@@ -286,6 +288,9 @@ function Movement({ c, edit }: { c: PlayerCharacter; edit?: Edit }) {
         {cell('Run (x5)', 'runX5')}
         {cell('Day', 'day')}
       </div>
+      <p className="rec-soft">
+        Travel and exploration (1-minute rounds).{!sameAsBase && ` Jog and run start from the current movement, ${move}.`}
+      </p>
     </section>
   )
 }
@@ -370,6 +375,7 @@ function CombatMovementBlock({ c }: { c: PlayerCharacter }) {
       <SectionTitle>
         Combat Movement <RuleLink ruleID="poct_ch01_movement" />
       </SectionTitle>
+      <p className="rec-soft">On the battle map (10–15 second rounds).</p>
       <table className="rec-table">
         <thead>
           <tr>
@@ -391,7 +397,7 @@ function CombatMovementBlock({ c }: { c: PlayerCharacter }) {
           ))}
         </tbody>
       </table>
-      <p className="rec-soft">Movement {combatMovementText(m)}. Player’s Option rounds last 10–15 seconds; a square is 5 feet.</p>
+      <p className="rec-soft">Movement {combatMovementText(m)}. A square is 5 feet.</p>
       {!c.usesEncumbrance && <p className="rec-soft">The weight carried is not counted: turn on “Use encumbrance” above to include it.</p>}
     </section>
   )

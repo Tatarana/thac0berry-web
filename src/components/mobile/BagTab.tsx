@@ -1,5 +1,5 @@
 import { useLoad } from '../../lib/campaignRules'
-import { loadLabel } from '../../rules/encumbrance'
+import { loadLabel, movementPaces } from '../../rules/encumbrance'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { loadMagicIndex, matchMagicItem, type MagicItemIndexEntry } from '../../data/magicItems'
@@ -70,17 +70,17 @@ export function BagTab({ character: c }: { character: PlayerCharacter }) {
     ['Encumbrance', c.page2EquipmentEncumbrance || (carried && loadLabel[carried.category])],
     ['Movement rate', c.page2MovementRate || (carried && String(carried.move))],
   ] as const
-  const moves = c.page2Movement
-  const paces = moves
-    ? ([
-        ['Base', moves.base],
-        ['Jog (x2)', moves.jog],
-        ['Run (x3)', moves.runX3],
-        ['Run (x4)', moves.runX4],
-        ['Run (x5)', moves.runX5],
-        ['Day', moves.day],
-      ] as const).filter(([, v]) => v?.trim())
-    : []
+  const written = c.page2Movement
+  const { computed } = movementPaces(c, carried)
+  const pace = (key: keyof typeof computed) => written?.[key]?.trim() || computed[key]
+  const paces = ([
+    ['Base', pace('base')],
+    ['Jog (x2)', pace('jog')],
+    ['Run (x3)', pace('runX3')],
+    ['Run (x4)', pace('runX4')],
+    ['Run (x5)', pace('runX5')],
+    ['Day', pace('day')],
+  ] as const).filter(([, v]) => v)
   const table = c.page2EncumbranceTable
   const levels = table
     ? (['light', 'moderate', 'heavy', 'severe'] as const).filter((k) => Object.values(table[k] ?? {}).some((v) => String(v ?? '').trim()))
@@ -135,7 +135,7 @@ export function BagTab({ character: c }: { character: PlayerCharacter }) {
         <Pairs rows={[['Movement', c.movement], ...load.map(([k, v]): [string, string] => [k, filled(v)])]} />
         {paces.length > 0 && (
           <>
-            <p className="sh-label">Movement rates</p>
+            <p className="sh-label">Travel and exploration (1-minute rounds)</p>
             <Pairs rows={paces.map(([k, v]) => [k, v])} />
           </>
         )}
