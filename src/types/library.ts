@@ -428,6 +428,8 @@ export interface PlayerCharacter {
   vistaniTribe?: string | null
   /** Atributo escolhido no ajuste à escolha da raça ("+1 DEX or CON" do Stout Halfling: "DEX", "CON"...); ausente = a primeira opção — feito primeiro na web. */
   raceAbilityChoice?: string | null
+  /** Regra opcional de carga (PHB cap. 6, cinco categorias) ligada neste personagem; ausente = desligada — feito primeiro na web. */
+  usesEncumbrance?: boolean | null
 }
 
 export interface ProficiencyEntry {

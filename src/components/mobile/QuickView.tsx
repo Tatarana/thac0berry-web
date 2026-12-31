@@ -3,6 +3,8 @@ import { Link } from 'react-router'
 import { genderOf, heroImages } from '../../lib/forgeImages'
 import { expectsCompanion } from '../../rules/companions'
 import { itemACParts } from '../../rules/armorClass'
+import { loadLabel, loadModifiers } from '../../rules/encumbrance'
+import { useLoad } from '../../lib/encumbrance'
 import { abilityEffect, componentSummary, temporaryHitPoints } from '../../rules/effects'
 import { classLabel, hasClass, hasSpellSheetAny, isMultiClass, levelLabel, multiClassThiefArmorRule, rogueClass } from '../../rules/multiclass'
 import { matchRace, racialCombatModifiers } from '../../rules/raceKit'
@@ -47,6 +49,7 @@ const hasMagic = (c: PlayerCharacter, sheets: SpellSheet[]) =>
   sheets.length > 0 || hasSpellSheetAny(c) || (c.wizardSpellbook ?? []).length > 0 || Object.keys(c.sphereAccess ?? {}).length > 0 || hasClass(c, 'Psionicist') || hasWildTalent(c.wildTalent)
 
 function HeroTab({ c, portraits, own }: { c: PlayerCharacter; portraits: string[]; own: boolean }) {
+  const load = useLoad(c)
   const [open, setOpen] = useState<string | null>(null)
   const rows = abilityRows(c)
   const details = c.details as unknown as Record<string, string | null | undefined>
@@ -141,7 +144,7 @@ function HeroTab({ c, portraits, own }: { c: PlayerCharacter; portraits: string[
       <Block title="Journey">
         <Pairs
           rows={[
-            ['Movement', c.movement],
+            ['Movement', load && load.move !== load.baseMove ? `${load.move} (normally ${load.baseMove}, ${loadLabel[load.category].toLowerCase()} load)` : c.movement],
             ['Experience', c.experience.toLocaleString('en-US')],
             ['Next level', filled(nextLevelText(c))],
             ['Languages', filled((c.languages ?? []).filter(Boolean).join(', '))],
@@ -153,6 +156,7 @@ function HeroTab({ c, portraits, own }: { c: PlayerCharacter; portraits: string[
 }
 
 function FightTab({ c }: { c: PlayerCharacter }) {
+  const load = loadModifiers(useLoad(c))
   const [target, setTarget] = useState(10)
   const need = c.thac0TargetOverrides?.[String(target)] || c.thac0 - target
   const weapons = (c.weapons ?? []).filter((w) => w.name)
@@ -161,9 +165,9 @@ function FightTab({ c }: { c: PlayerCharacter }) {
   const items = itemACParts(c.page2MagicItems, c).map((p) => ({ label: p.ignored ? `${p.name} (${p.ignored})` : p.name, value: p.ignored ? '—' : signed(-p.bonus) }))
   const typed = (list: PlayerCharacter['toHitModifiers']) => (list ?? []).filter((m) => m.name.trim() || m.note.trim()).map((m) => ({ label: m.name || '—', value: m.note || '—' }))
   const modifiers = [
-    ['To hit', [...racial.toHit.map((m) => (inWeaponAdjust(m.label) ? { ...m, label: `${m.label} (already in the weapons)` } : m)), ...typed(c.toHitModifiers)]],
+    ['To hit', [...racial.toHit.map((m) => (inWeaponAdjust(m.label) ? { ...m, label: `${m.label} (already in the weapons)` } : m)), ...load.toHit, ...typed(c.toHitModifiers)]],
     ['Damage', typed(c.damageModifiers)],
-    ['Armor Class', [...items, ...racial.ac, ...typed(c.acModifiers)]],
+    ['Armor Class', [...items, ...racial.ac, ...load.ac, ...typed(c.acModifiers)]],
   ] as const
   const step = (by: number) => setTarget((t) => Math.min(10, Math.max(-10, t + by)))
   return (

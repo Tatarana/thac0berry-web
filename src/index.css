@@ -2029,6 +2029,26 @@ a.shield-combatant-row:hover {
   white-space: nowrap;
 }
 
+/* Carga (página 2): a linha da categoria atual e as notas da soma. */
+.rec-load-now td {
+  background: rgb(107 92 70 / 0.2);
+  font-weight: 700;
+}
+
+.rec-load-switch {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.rec-load-notes p {
+  margin: 4px 0 0;
+  font-size: 0.78rem;
+}
+
 .rec-modifier-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));

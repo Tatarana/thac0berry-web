@@ -1,3 +1,5 @@
+import { useLoad } from '../../lib/encumbrance'
+import { loadLabel } from '../../rules/encumbrance'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { loadMagicIndex, matchMagicItem, type MagicItemIndexEntry } from '../../data/magicItems'
@@ -62,10 +64,11 @@ export function BagTab({ character: c }: { character: PlayerCharacter }) {
     return item.quantity > 1 ? `×${item.quantity}` : undefined
   }
   const spent = (item: QuantifiedItem) => item.quantity > 0 && (item.usedCount ?? 0) >= item.quantity
+  const carried = useLoad(c)
   const load = [
-    ['Total weight', c.page2TotalWeight],
-    ['Encumbrance', c.page2EquipmentEncumbrance],
-    ['Movement rate', c.page2MovementRate],
+    ['Total weight', c.page2TotalWeight || (carried && `${carried.total} lb of ${carried.max} lb`)],
+    ['Encumbrance', c.page2EquipmentEncumbrance || (carried && loadLabel[carried.category])],
+    ['Movement rate', c.page2MovementRate || (carried && String(carried.move))],
   ] as const
   const moves = c.page2Movement
   const paces = moves
