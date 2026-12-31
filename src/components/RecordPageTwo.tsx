@@ -6,12 +6,12 @@ import { shortLevelChanges, type KitPaces, type ShortRow } from '../rules/levelC
 import { loadAllKits } from '../data/kits'
 import { useContext, useEffect, useEffectEvent, useState } from 'react'
 import { BlankPlay } from '../lib/blankPlay'
-import { useCombatMovement, useEncumbrance, useLoad } from '../lib/campaignRules'
+import { useCombatMovement, useEncumbrance, useLoad, useMovement } from '../lib/campaignRules'
 import { FEET_PER_SQUARE } from '../rules/combatMovement'
-import { CLOTHING_LB, loadLabel, loadRows, type LoadRow, movementPaces } from '../rules/encumbrance'
+import { CLOTHING_LB, loadLabel, loadRows, type LoadRow } from '../rules/encumbrance'
 import { createPortal } from 'react-dom'
 import { MovementHelp } from './MovementHelp'
-import { lineMovement } from '../rules/movement'
+import { lineMovement, movementText } from '../rules/movement'
 import { useAuth } from '../auth/context'
 import {
   createCustomItem,
@@ -277,8 +277,7 @@ function Movement({ c, edit }: { c: PlayerCharacter; edit?: Edit }) {
   const load = useLoad(c)
   const combat = useCombatMovement(c)
   // Casa vazia mostra a conta do PHB; o que está escrito prevalece.
-  const { items, changed, move, sameAsBase, computed } = movementPaces(c, load)
-  const sources = items.parts.filter((p) => !p.ignored).map((p) => p.name)
+  const { items, changed, move, sameAsBase, computed } = useMovement(c)
   const cell = (label: string, key: keyof MovementRates) =>
     edit ? (
       <Cell label={label} value={m?.[key] ?? ''} placeholder={computed[key] || undefined} onChange={(v) => edit((x) => void (x.page2Movement = { ...(x.page2Movement ?? emptyMovement()), [key]: v }))} />
@@ -294,7 +293,7 @@ function Movement({ c, edit }: { c: PlayerCharacter; edit?: Edit }) {
         {combat && (
           <div className="rec-cell rec-moves-row">Travel</div>
         )}
-        {/* Com item mágico mudando o movimento, o Base é o dele; o escrito volta quando o item é guardado. */}
+        {/* Com item mágico ou atributo (Player's Option) mudando o movimento, o Base é calculado; o próprio se escreve embaixo. */}
         {changed ? <Cell label="Base" value={computed.base} /> : cell('Base', 'base')}
         {cell('Jog (x2)', 'jog')}
         {cell('Run (x3)', 'runX3')}
@@ -316,7 +315,22 @@ function Movement({ c, edit }: { c: PlayerCharacter; edit?: Edit }) {
       </div>
       {changed && (
         <p className="rec-soft">
-          Base {items.value} with {sources.join(', ')} ({items.own} without).
+          Base {items.value}: {movementText(items)}.
+          {edit && c.movement === 12 ? (
+            <>
+              {' '}
+              Own base{' '}
+              <InkInput
+                className="ink-short"
+                label="Own base movement, before items and abilities"
+                value={m?.base ?? ''}
+                placeholder={String(items.own)}
+                onChange={(v) => edit((x) => void (x.page2Movement = { ...(x.page2Movement ?? emptyMovement()), base: v }))}
+              />
+            </>
+          ) : (
+            items.normal !== items.own && ` Own base ${items.own}.`
+          )}
         </p>
       )}
       {load && !sameAsBase && (

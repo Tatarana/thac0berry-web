@@ -10,6 +10,7 @@ import { normalize } from '../lib/search.ts'
 import { isConcealed } from './armorClass.ts'
 import { parseWeight } from './market.ts'
 import { matchRace, raceMovement } from './raceKit.ts'
+import { dexterityReaction, strengthRow } from './rules.ts'
 
 /** Schema MovementEffect do thac0berry-data. */
 export interface MovementEffect {
@@ -72,7 +73,7 @@ export function numberIn(text: string | null | undefined): number | null {
 }
 
 type OwnInput = Pick<PlayerCharacter, 'race' | 'movement' | 'page2Movement'>
-export type MovementInput = OwnInput & Partial<Pick<PlayerCharacter, 'page2MagicItems' | 'page2Equipment' | 'weight'>>
+export type MovementInput = OwnInput & Partial<Pick<PlayerCharacter, 'abilities' | 'page2MagicItems' | 'page2Equipment' | 'weight'>>
 
 /**
  * Movimento próprio, sem itens nem carga: o campo Movement, se mudou do padrão
@@ -97,7 +98,12 @@ export interface MovementPart {
 export interface ItemMovement {
   /** Sem itens. */
   own: number
-  /** Com a base e os bônus dos itens, antes dos multiplicadores. */
+  /** Com a base e os bônus dos itens, sem os atributos. */
+  normal: number
+  /** Ajustes da Força (acerto) e da Destreza (reação): só com a regra do Player's Option. */
+  strength: number
+  dexterity: number
+  /** Com itens e atributos, antes dos multiplicadores. */
   base: number
   multiplier: number
   /** O movimento normal, com os itens e sem a carga. */
@@ -110,13 +116,21 @@ export interface ItemMovement {
 }
 
 const loads = ['unencumbered', 'light', 'moderate', 'heavy', 'severe']
-const signed = (n: number) => (n < 0 ? `−${-n}` : `+${n}`)
+export const signed = (n: number) => (n < 0 ? `−${-n}` : `+${n}`)
 export const timesText = (n: number) => (Math.abs(n - 0.5) < 0.01 ? '×½' : Math.abs(n - 2 / 3) < 0.01 ? '×⅔' : Math.abs(n - 1 / 3) < 0.01 ? '×⅓' : `×${Math.round(n * 100) / 100}`)
 /** Multiplica com fração para baixo (0,6667 × 12 = 8), nunca menos de 1. */
 export const timesMovement = (n: number, by: number) => (n <= 0 ? 0 : Math.max(1, Math.floor(n * by + 0.01)))
 
-/** O movimento normal com os itens em uso. `category` e `carried` (lb) vêm da carga, quando ela conta. */
-export function movementWithItems(c: MovementInput, category?: string | null, carried?: number | null): ItemMovement {
+/** "+2", "−1", "Normal", "None" → número. */
+const adjustment = (text: string | null | undefined) => numberIn(text) ?? 0
+
+/**
+ * O movimento normal com os itens em uso. `category` e `carried` (lb) vêm da carga,
+ * quando ela conta. `playersOption` (regra da campanha; Combat & Tactics, cap. 1): a
+ * base soma o ajuste de acerto da Força e o de reação da Destreza, e tudo o que sai
+ * dela muda junto (confirmado pelo mestre em 2026-12-31).
+ */
+export function movementWithItems(c: MovementInput, category?: string | null, carried?: number | null, playersOption = false): ItemMovement {
   const own = normalMovement(c)
   const lines = (c.page2MagicItems ?? []).filter((l) => l.worn !== false && l.quantity !== 0)
   const found = lines.flatMap((line) => {
@@ -148,10 +162,18 @@ export function movementWithItems(c: MovementInput, category?: string | null, ca
   const best = active.filter((f) => f.base != null).reduce<(typeof active)[number] | null>((a, f) => (a && a.base! >= f.base! ? a : f), null)
   const wins = best && best.base! > own ? best : null
   for (const f of active) if (f.base != null && f !== wins && !f.bonus && f.times === 1) f.part.ignored = wins ? 'base rates don’t combine (the best counts)' : 'no better than your own movement'
-  const base = Math.max(own > 0 ? 1 : 0, (wins?.base ?? own) + active.reduce((n, f) => n + f.bonus, 0))
+  const least = own > 0 ? 1 : 0
+  const normal = Math.max(least, (wins?.base ?? own) + active.reduce((n, f) => n + f.bonus, 0))
+  const a = playersOption ? c.abilities : undefined
+  const strength = a ? adjustment(strengthRow(a.strength, a.exceptionalStrength)?.hit) : 0
+  const dexterity = a ? adjustment(dexterityReaction(a.dexterity)) : 0
+  const base = a && normal > 0 ? Math.max(1, Math.floor(normal) + strength + dexterity) : normal
   const multiplier = active.reduce((n, f) => n * f.times, 1)
   return {
     own,
+    normal,
+    strength,
+    dexterity,
     base,
     multiplier,
     value: multiplier === 1 ? base : timesMovement(base, multiplier),
@@ -159,6 +181,14 @@ export function movementWithItems(c: MovementInput, category?: string | null, ca
     ownWeightRule: !!wins?.ownWeight,
     parts: found.map((f) => f.part),
   }
+}
+
+/** A conta do Base: "12 from Boots of Striding and Springing +2 STR", "12 +2 STR +2 DEX". */
+export function movementText(m: ItemMovement): string {
+  const part = (n: number, name: string) => (n === 0 ? '' : ` ${signed(n)} ${name}`)
+  const others = m.parts.filter((p) => !p.ignored && p.name !== m.baseItem).map((p) => p.name)
+  const from = [m.baseItem, ...others].filter(Boolean).join(', ')
+  return `${m.normal}${from && ` ${m.baseItem ? 'from' : 'with'} ${from}`}${part(m.strength, 'STR')}${part(m.dexterity, 'DEX')}${m.multiplier === 1 ? '' : ` ${timesText(m.multiplier)}`}`
 }
 
 /** De onde vem o movimento próprio, para a explicação ("Dwarf", "Movement field"). */

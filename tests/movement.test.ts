@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { combatMovement, combatMovementText } from '../src/rules/combatMovement.ts'
 import { characterLoad, movementPaces } from '../src/rules/encumbrance.ts'
-import { lineMovement, movementWithItems } from '../src/rules/movement.ts'
+import { lineMovement, movementText, movementWithItems } from '../src/rules/movement.ts'
 
 type Input = Parameters<typeof characterLoad>[0]
 const wear = (matchedItemID: string, over = {}) => ({ id: matchedItemID, name: matchedItemID, quantity: 1, matchedItemID, ...over })
@@ -92,4 +92,30 @@ test('itens criados: campos próprios, cópia antiga do livro e campo apagado', 
   assert.equal(lineMovement(custom({ basedOn }))?.base, 12)
   assert.equal(lineMovement(custom({ basedOn, baseMovement: null, movementBonus: null })), null)
   assert.equal(lineMovement(custom({})), null)
+})
+
+test('Player’s Option: a base soma o acerto da Força e a reação da Destreza (fórmula do mestre)', () => {
+  // O caso do print: Força 18/88 (+2) e Destreza 18 (+2).
+  const strong = { abilities: { ...dwarf().abilities, exceptionalStrength: 88, dexterity: 18 } }
+  const human = dwarf([], { ...strong, race: 'Human', page2Movement: { base: '12"' } })
+  assert.deepEqual(movementPaces(human, null, true).computed, { base: '16"', jog: '32', runX3: '48', runX4: '64', runX5: '80', day: '' })
+  assert.equal(movementText(movementPaces(human, null, true).items), '12 +2 STR +2 DEX')
+  assert.equal(combatMovement(human).move, 16)
+  assert.equal(movementPaces(dwarf([], strong), null, true).computed.base, '10"')
+  // Regra desligada: nada muda.
+  assert.equal(movementPaces(human, null).computed.base, '12"')
+  // Botas: 12 +2 de Força.
+  const boots = movementPaces(dwarf([striding]), null, true)
+  assert.equal(boots.computed.base, '14"')
+  assert.equal(movementText(boots.items), '12 from boots_of_striding_and_springing +2 STR')
+})
+
+test('Player’s Option com carga: viagem e combate dão o mesmo número, em todas as categorias', () => {
+  for (const lb of [100, 190, 230, 270, 310]) {
+    const c = dwarf([striding], gear(lb))
+    const load = characterLoad(c, false, true)
+    assert.equal(load.move, combatMovement(c, load.category, load.total).move, `${lb} lb`)
+  }
+  assert.equal(characterLoad(dwarf([striding], gear(190)), false, true).move, 11)
+  assert.equal(characterLoad(dwarf([striding], gear(190)), false).move, 8)
 })

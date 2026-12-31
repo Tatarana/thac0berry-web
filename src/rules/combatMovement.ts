@@ -1,13 +1,12 @@
 // Movimento de combate do Player's Option: Combat & Tactics, cap. 1 (regra
 // opcional da campanha; pedido do usuário, 2026-12-31). Um ponto de movimento =
 // um quadrado de 5 pés por rodada. Base da raça + ajuste de acerto da Força +
-// ajuste de reação da Destreza, depois a carga, pela tabela do próprio livro
-// (diferente da do PHB, que continua valendo para viagem). Só funções puras.
+// ajuste de reação da Destreza (a mesma base da viagem, em movement.ts), depois a
+// carga, pela tabela do próprio livro. Só funções puras.
 
 import type { PlayerCharacter } from '../types/library.ts'
 import type { LoadCategory } from './encumbrance.ts'
-import { type MovementInput, movementWithItems, timesMovement, timesText } from './movement.ts'
-import { strengthRow, dexterityReaction } from './rules.ts'
+import { type MovementInput, movementWithItems, timesText } from './movement.ts'
 
 export const FEET_PER_SQUARE = 5
 
@@ -61,17 +60,11 @@ const kinds: [MoveKind, string, number, string][] = [
   ['sprint', 'Sprint', 3, 'nothing else; no DEX bonus to AC, and AC 1 worse'],
 ]
 
-/** "+2", "−1", "Normal", "None" → número. */
-const adjustment = (text: string | null | undefined) => Number(/^[+-]?\d+/.exec((text ?? '').trim().replace(/[−–]/g, '-'))?.[0] ?? 0)
-
 /** O movimento de combate do personagem. Frações para baixo (o livro não diz), nunca menos de 1 quadrado. */
 export function combatMovement(c: MovementInput & Pick<PlayerCharacter, 'abilities'>, category: LoadCategory = 'unencumbered', carried?: number | null): CombatMovement {
-  const items = movementWithItems(c, category, carried)
-  const { base: normal, multiplier, baseItem } = items
-  const strength = adjustment(strengthRow(c.abilities.strength, c.abilities.exceptionalStrength)?.hit)
-  const dexterity = adjustment(dexterityReaction(c.abilities.dexterity))
-  const sum = Math.max(1, Math.floor(normal) + strength + dexterity)
-  const base = multiplier === 1 ? sum : timesMovement(sum, multiplier)
+  const items = movementWithItems(c, category, carried, true)
+  const { normal, multiplier, baseItem, strength, dexterity } = items
+  const base = Math.max(1, items.value)
   const move = items.ownWeightRule ? base : combatMovementUnder(base, category)
   const moves = kinds.map(([kind, label, times, note]) => {
     const squares = Math.max(1, Math.floor(move * times))
