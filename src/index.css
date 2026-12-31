@@ -2049,6 +2049,22 @@ a.shield-combatant-row:hover {
   font-size: 0.78rem;
 }
 
+.rec-move-note {
+  display: block;
+  font-size: 0.68rem;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+/* Regras opcionais da campanha: o botão e o que ele faz. */
+.optional-rule + .optional-rule {
+  margin-top: 14px;
+}
+
+.optional-rule .soft {
+  margin: 6px 0 0;
+}
+
 .rec-modifier-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));

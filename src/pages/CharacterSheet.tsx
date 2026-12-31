@@ -22,7 +22,7 @@ import { ModeSwitch } from '../components/ModeChooser'
 import { RegenerationFloat } from '../components/RegenerationFloat'
 import { PsionicsPanel } from '../components/PsionicsPanel'
 import { QuickView } from '../components/mobile/QuickView'
-import { CoinsHaveWeight } from '../lib/encumbrance'
+import { CampaignRulesContext, noCampaignRules } from '../lib/campaignRules'
 import { PrintDialog } from '../components/PrintDialog'
 import { Companions } from '../components/Companions'
 import { separateCompanions, showsCompanions } from '../rules/companions'
@@ -194,8 +194,8 @@ export function CharacterSheet() {
   const [campaignName, setCampaignName] = useState<string | null>(null)
   // Cenários da campanha (Ravenloft libera as classes do Domains of Dread).
   const [campaignSettings, setCampaignSettings] = useState<string[] | null>(null)
-  // Regra de carga: na campanha, as moedas pesam?
-  const [coinsHaveWeight, setCoinsHaveWeight] = useState(false)
+  // Regras opcionais da campanha (peso das moedas, movimento de combate).
+  const [campaignRules, setCampaignRules] = useState(noCampaignRules)
   const [portrait, setPortrait] = useState<string | null>(null)
   // O retrato que não veio do servidor: para de esperar por ele.
   const [portraitLost, setPortraitLost] = useState<string | null>(null)
@@ -216,15 +216,15 @@ export function CharacterSheet() {
     let cancelled = false
     void supabase
       .from('campaign')
-      .select('name, enabled_settings, coins_have_weight')
+      .select('name, enabled_settings, coins_have_weight, player_option_movement')
       .eq('id', campaignID)
       .maybeSingle()
       .then(({ data }) => {
         if (cancelled) return
-        const row = data as { name: string; enabled_settings: string[] | null; coins_have_weight: boolean } | null
+        const row = data as { name: string; enabled_settings: string[] | null; coins_have_weight: boolean; player_option_movement: boolean } | null
         setCampaignName(row?.name ?? null)
         setCampaignSettings(row?.enabled_settings ?? null)
-        setCoinsHaveWeight(row?.coins_have_weight ?? false)
+        setCampaignRules(row ? { coinsHaveWeight: row.coins_have_weight, combatMovement: row.player_option_movement } : noCampaignRules)
       })
     return () => {
       cancelled = true
@@ -431,7 +431,7 @@ export function CharacterSheet() {
     return (
       <>
         {dialog}
-        <CoinsHaveWeight value={!!campaignID && coinsHaveWeight}>
+        <CampaignRulesContext value={campaignID ? campaignRules : noCampaignRules}>
         <QuickView
           character={character}
           sheets={sheets ?? []}
@@ -443,14 +443,14 @@ export function CharacterSheet() {
           edit={edit}
           campaignID={campaignID}
         />
-        </CoinsHaveWeight>
+        </CampaignRulesContext>
         {shareOpen && mine && <ShareDialog characterID={mine.id} name={character.name} share={mine.share} onChange={(share) => setSharing({ ...mine, share })} onClose={() => setShareOpen(false)} />}
       </>
     )
   }
 
   return (
-    <CoinsHaveWeight value={!!campaignID && coinsHaveWeight}>
+    <CampaignRulesContext value={campaignID ? campaignRules : noCampaignRules}>
     <TableHeroContext value={character ?? null}>
       <div className="paper-page">
         {dialog}
@@ -724,6 +724,6 @@ export function CharacterSheet() {
         </div>
       </div>
     </TableHeroContext>
-    </CoinsHaveWeight>
+    </CampaignRulesContext>
   )
 }

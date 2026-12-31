@@ -6,7 +6,8 @@ import { shortLevelChanges, type KitPaces, type ShortRow } from '../rules/levelC
 import { loadAllKits } from '../data/kits'
 import { useContext, useEffect, useEffectEvent, useState } from 'react'
 import { BlankPlay } from '../lib/blankPlay'
-import { useLoad } from '../lib/encumbrance'
+import { useCombatMovement, useLoad } from '../lib/campaignRules'
+import { combatMovementText } from '../rules/combatMovement'
 import { CLOTHING_LB, loadLabel, loadRows, type LoadRow } from '../rules/encumbrance'
 import { createPortal } from 'react-dom'
 import { useAuth } from '../auth/context'
@@ -31,6 +32,7 @@ import { loadMagicIndex, matchMagicItem, type MagicItemIndexEntry } from '../dat
 import { leastFilledColumn } from '../rules/sheetEdits'
 import { CompendiumPicker } from './CompendiumPicker'
 import type { Edit } from './RecordSheet'
+import { RuleLink } from './RuleLink'
 import { WildTalentBlock } from './WildTalentBlock'
 import { Companions } from './Companions'
 import { expectsCompanion } from '../rules/companions'
@@ -355,6 +357,41 @@ function Encumbrance({ c, edit }: { c: PlayerCharacter; edit?: Edit }) {
           {edit && <p className="rec-soft">Gear located at “Stable”, “On mount” or “Not carried” is left out.</p>}
         </div>
       )}
+    </section>
+  )
+}
+
+/** Movimento de combate do Player's Option (regra opcional da campanha): calculado, só leitura. */
+function CombatMovementBlock({ c }: { c: PlayerCharacter }) {
+  const m = useCombatMovement(c)
+  if (!m) return null
+  return (
+    <section className="rec-section">
+      <SectionTitle>
+        Combat Movement <RuleLink ruleID="poct_ch01_movement" />
+      </SectionTitle>
+      <table className="rec-table">
+        <thead>
+          <tr>
+            <th className="rec-row-label">Per round</th>
+            <th>Squares</th>
+            <th>Feet</th>
+          </tr>
+        </thead>
+        <tbody>
+          {m.moves.map((x) => (
+            <tr key={x.kind}>
+              <td className="rec-row-label">
+                {x.label}
+                <span className="rec-move-note">{x.note}</span>
+              </td>
+              <td className="rec-value">{x.squares}</td>
+              <td className="rec-value">{x.feet}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="rec-soft">Movement {combatMovementText(m)}. Player’s Option rounds last 10–15 seconds; a square is 5 feet.</p>
     </section>
   )
 }
@@ -906,6 +943,7 @@ export function RecordPageTwo({
         <div className="rec-stack">
           <Movement c={c} edit={edit} />
           <Encumbrance c={c} edit={edit} />
+          <CombatMovementBlock c={c} />
         </div>
         <div className="rec-stack">
           <Experience c={c} edit={edit} />

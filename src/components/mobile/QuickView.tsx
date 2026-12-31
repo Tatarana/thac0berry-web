@@ -4,7 +4,8 @@ import { genderOf, heroImages } from '../../lib/forgeImages'
 import { expectsCompanion } from '../../rules/companions'
 import { itemACParts } from '../../rules/armorClass'
 import { loadLabel, loadModifiers } from '../../rules/encumbrance'
-import { useLoad } from '../../lib/encumbrance'
+import { useCombatMovement, useLoad } from '../../lib/campaignRules'
+import { combatMovementText } from '../../rules/combatMovement'
 import { abilityEffect, componentSummary, temporaryHitPoints } from '../../rules/effects'
 import { classLabel, hasClass, hasSpellSheetAny, isMultiClass, levelLabel, multiClassThiefArmorRule, rogueClass } from '../../rules/multiclass'
 import { matchRace, racialCombatModifiers } from '../../rules/raceKit'
@@ -19,7 +20,7 @@ import { BagTab } from './BagTab'
 import { CompanionsBlock } from './CompanionsBlock'
 import { MagicTab } from './MagicTab'
 import { MoreTab } from './MoreTab'
-import { Block, Pairs } from './parts'
+import { Block, Pairs, Row } from './parts'
 import type { Edit } from '../RecordSheet'
 import { attacksPerRound } from '../../rules/attacksPerRound'
 import { styleLines } from '../../rules/fightingStyles'
@@ -157,6 +158,7 @@ function HeroTab({ c, portraits, own }: { c: PlayerCharacter; portraits: string[
 
 function FightTab({ c }: { c: PlayerCharacter }) {
   const load = loadModifiers(useLoad(c))
+  const moves = useCombatMovement(c)
   const [target, setTarget] = useState(10)
   const need = c.thac0TargetOverrides?.[String(target)] || c.thac0 - target
   const weapons = (c.weapons ?? []).filter((w) => w.name)
@@ -193,6 +195,17 @@ function FightTab({ c }: { c: PlayerCharacter }) {
         </div>
         <p className="qv-hint">Before weapon and situation adjustments. THAC0 {c.thac0}.</p>
       </Block>
+
+      {moves && (
+        <Block title="Combat movement" note="squares per round">
+          <ul className="qv-rows">
+            {moves.moves.map((m) => (
+              <Row key={m.kind} name={m.label} detail={m.note} side={`${m.squares} (${m.feet} ft)`} />
+            ))}
+          </ul>
+          <p className="qv-hint">Movement {combatMovementText(moves)}. A square is 5 feet.</p>
+        </Block>
+      )}
 
       <Block title="Weapons">
         {weapons.length === 0 && <p className="qv-hint">No weapons on the sheet.</p>}

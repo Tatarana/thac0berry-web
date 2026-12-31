@@ -1,4 +1,4 @@
-import { useLoad } from '../../lib/encumbrance'
+import { useLoad } from '../../lib/campaignRules'
 import { loadLabel } from '../../rules/encumbrance'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
