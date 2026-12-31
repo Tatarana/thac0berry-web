@@ -150,6 +150,12 @@ function SandboxPicker({ campaignSettings, onChoose, onClose }: { campaignSettin
   )
 }
 
+/** Regras opcionais que o mestre liga para as fichas da campanha. */
+const optionalRules = [
+  { key: 'coins_have_weight', label: 'Coins have weight', note: '50 coins weigh 1 lb. It counts on the sheets that use encumbrance (turned on in each sheet, page 2).' },
+  { key: 'player_option_movement', label: 'Player’s Option combat movement', note: 'Combat & Tactics: each sheet shows how many 5-foot squares the character can move, charge, run and sprint in a combat round.' },
+] as const
+
 export function CampaignDetail() {
   const { id } = useParams()
   const { session, loading, signInWithGoogle } = useAuth()
@@ -404,17 +410,14 @@ export function CampaignDetail() {
 
           <section className="ember-card">
             <h2 className="card-title">Optional Rules</h2>
-            <div className="chip-row">
-              <button
-                className={`setting-chip${campaign.coins_have_weight ? ' setting-chip-on' : ''}`}
-                aria-pressed={campaign.coins_have_weight}
-                disabled={!isGM}
-                onClick={() => update({ coins_have_weight: !campaign.coins_have_weight })}
-              >
-                Coins have weight
-              </button>
-            </div>
-            <p className="soft">50 coins weigh 1 lb. It counts on the sheets that use encumbrance (turned on in each sheet, page 2).</p>
+            {optionalRules.map(({ key, label, note }) => (
+              <div key={key} className="optional-rule">
+                <button className={`setting-chip${campaign[key] ? ' setting-chip-on' : ''}`} aria-pressed={campaign[key]} disabled={!isGM} onClick={() => update({ [key]: !campaign[key] })}>
+                  {label}
+                </button>
+                <p className="soft">{note}</p>
+              </div>
+            ))}
           </section>
 
           {userID && <CampaignPlayers campaignID={campaign.id} userID={userID} isGM={isGM} onMembersChanged={() => setCastVersion((v) => v + 1)} live={live} />}

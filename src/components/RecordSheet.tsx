@@ -27,7 +27,7 @@ import { backstabMultiplier, canonicalClass, dexDefenseAdjustment, finalArmorCla
 import { loadAllKits } from '../data/kits'
 import { weaponsForSettings } from '../rules/campaignFilter'
 import { loadModifiers } from '../rules/encumbrance'
-import { useLoad } from '../lib/encumbrance'
+import { useLoad } from '../lib/campaignRules'
 import { armorBoxFromPieces, itemACBonus, itemACParts, parsedRating, type ItemACPart } from '../rules/armorClass'
 import { abilityRows, saveRows } from './sheetRows'
 import { RuleLink } from './RuleLink'

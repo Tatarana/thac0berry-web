@@ -349,6 +349,9 @@ export function bonusSpells(wisdom: number): string | null {
   return Array.from({ length: maxCircle }, (_, i) => `+${totals[i + 1] ?? 0}`).join(' / ')
 }
 
+/** Tabela 2: ajuste de reação da Destreza, como no livro ("+1"). */
+export const dexterityReaction = (dexterity: number): string | undefined => T['DexterityTable.byScore'][dexterity]?.reaction
+
 export type AbilityDetailKey =
   | 'strengthHit' | 'strengthDamage' | 'strengthWeight' | 'strengthMaxPress' | 'strengthDoors' | 'strengthBars'
   | 'dexterityReaction' | 'dexterityMissile' | 'dexterityDefense'

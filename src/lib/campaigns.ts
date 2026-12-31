@@ -21,6 +21,8 @@ export interface CampaignRow {
   enabled_settings: string[] | null
   /** Regra de carga: as moedas pesam (50 = 1 lb) nas fichas desta campanha. */
   coins_have_weight: boolean
+  /** Movimento de combate do Player's Option: Combat & Tactics nas fichas desta campanha. */
+  player_option_movement: boolean
   /** O mestre (quem criou); com a Fase 2a, quem não é o dono é jogador. */
   owner_id?: string
 }
@@ -100,7 +102,7 @@ export function useCampaignDoc(id: string | undefined, userID: string | null, li
     void (async () => {
       const { data, error } = await supabase
         .from('campaign')
-        .select('id, name, started_date, notes, is_archived, enabled_settings, coins_have_weight, owner_id, version, updated_at')
+        .select('id, name, started_date, notes, is_archived, enabled_settings, coins_have_weight, player_option_movement, owner_id, version, updated_at')
         .eq('id', id)
         .is('deleted_at', null)
         .maybeSingle()
