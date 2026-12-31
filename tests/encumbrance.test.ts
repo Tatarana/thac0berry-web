@@ -12,7 +12,6 @@ type Input = Parameters<typeof E.characterLoad>[0]
 const item = (name: string, weight: string, location = 'Pack') => ({ id: name, item: name, weight, location, column: 0 })
 const hero = (over: Record<string, unknown> = {}): Input =>
   ({
-    usesEncumbrance: true,
     abilities: { strength: 16, dexterity: 10, constitution: 10, intelligence: 10, wisdom: 10, charisma: 10 },
     movement: 12,
     treasure: { platinum: 0, gold: 0, electrum: 0, silver: 0, copper: 0 },
@@ -48,8 +47,7 @@ function tableFile(): string[][] | null {
   }
 }
 
-test('desligada (padrão): nada muda na ficha', () => {
-  assert.equal(E.characterLoad(hero({ usesEncumbrance: undefined, page2Equipment: [item('Anvil', '500 lbs.')] }), true), null)
+test('desligada na campanha (padrão): nenhum modificador', () => {
   assert.deepEqual(E.loadModifiers(null), { toHit: [], ac: [] })
 })
 

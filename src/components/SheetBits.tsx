@@ -177,6 +177,18 @@ export function SheetBlock({ title, trailing, children }: { title: string; trail
   )
 }
 
+/** Bloco sem nada escrito, com a ficha aberta para editar: só a tarja, com os botões de acrescentar. */
+export function EmptyBlock({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
+  return (
+    <section className="sheet-block sheet-block-empty">
+      <header className="sheet-block-bar" title={note}>
+        <span>{title}</span>
+        <span className="sheet-block-add">{children}</span>
+      </header>
+    </section>
+  )
+}
+
 /**
  * Marcas de contagem (TallyMarks do iPad): grupos de cinco, o quinto
  * cruzando os outros quatro, num "poço de tinta" escuro. Claras enquanto sobra

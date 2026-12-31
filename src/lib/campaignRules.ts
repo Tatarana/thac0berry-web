@@ -6,24 +6,29 @@ import { BlankPlay } from './blankPlay'
 
 /** Regras opcionais da campanha do personagem ("Optional Rules" na página da campanha). */
 export interface CampaignRules {
-  /** `campaign.coins_have_weight`: as moedas pesam (50 = 1 lb). */
+  /** `campaign.encumbrance`: a carga muda o movimento e os ataques, e a ficha mostra as casas dela. */
+  encumbrance: boolean
+  /** `campaign.coins_have_weight`: as moedas pesam (50 = 1 lb); só com a carga ligada. */
   coinsHaveWeight: boolean
   /** `campaign.player_option_movement`: movimento de combate do Combat & Tactics. */
   combatMovement: boolean
 }
 
 /** Sem campanha, nenhuma. */
-export const noCampaignRules: CampaignRules = { coinsHaveWeight: false, combatMovement: false }
+export const noCampaignRules: CampaignRules = { encumbrance: false, coinsHaveWeight: false, combatMovement: false }
 export const CampaignRulesContext = createContext(noCampaignRules)
+
+/** A campanha usa a carga: a ficha mostra a tabela e as casas dela (também na impressão em branco). */
+export const useEncumbrance = () => useContext(CampaignRulesContext).encumbrance
 
 /** A carga do personagem aberto (null: regra desligada, ou impressão em branco, em que a carga muda na mesa). */
 export function useLoad(c: PlayerCharacter): Load | null {
-  const { coinsHaveWeight } = useContext(CampaignRulesContext)
+  const { encumbrance, coinsHaveWeight } = useContext(CampaignRulesContext)
   const blank = useContext(BlankPlay)
-  return blank ? null : characterLoad(c, coinsHaveWeight)
+  return blank || !encumbrance ? null : characterLoad(c, coinsHaveWeight)
 }
 
-/** O movimento de combate, se a campanha usa a regra (sem carga ligada na ficha, conta como sem carga). */
+/** O movimento de combate, se a campanha usa a regra (sem a regra de carga, conta como sem carga). */
 export function useCombatMovement(c: PlayerCharacter): CombatMovement | null {
   const rules = useContext(CampaignRulesContext)
   const load = useLoad(c)

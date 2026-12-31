@@ -1,7 +1,8 @@
 // Carga (PHB cap. 6, "Basic Encumbrance", regra opcional; pedido do usuário,
 // 2026-12-30). Soma o equipamento da página 2 + 5 lb de roupa (e as moedas, se a
 // campanha quiser), acha a categoria pela Força (Tabela 47) e dela saem o
-// movimento e as penalidades. Ligada por personagem (`usesEncumbrance`).
+// movimento e as penalidades. Ligada pela campanha (`campaign.encumbrance`, 2026-12-31;
+// antes era por ficha, `usesEncumbrance`): quem chama só calcula com ela ligada.
 // Nada aqui é gravado na ficha, e o que o jogador escreveu à mão prevalece.
 // Só funções puras.
 
@@ -109,7 +110,7 @@ export interface Load {
 type LoadInput = Pick<
   PlayerCharacter,
   | 'race' | 'abilities' | 'movement' | 'treasure' | 'weapons' | 'armorRating' | 'shieldRating' | 'combat' | 'page2Equipment' | 'page2MagicItems'
-  | 'weight' | 'page2Movement' | 'page2TotalWeight' | 'page2EquipmentEncumbrance' | 'page2MovementRate' | 'page2EncumbranceTable' | 'usesEncumbrance'
+  | 'weight' | 'page2Movement' | 'page2TotalWeight' | 'page2EquipmentEncumbrance' | 'page2MovementRate' | 'page2EncumbranceTable'
 >
 
 const round = (n: number) => Math.round(n * 10) / 10
@@ -129,10 +130,8 @@ export function movementPaces(c: MovementInput, load: Pick<Load, 'move' | 'items
   return { items, changed, move, sameAsBase: numberIn(base) === move, computed: { base, jog: times(2), runX3: times(3), runX4: times(4), runX5: times(5), day: '' } }
 }
 
-/** A carga do personagem e seus efeitos; null com a regra desligada. */
-export function characterLoad(c: LoadInput, coinsHaveWeight: boolean): Load | null {
-  if (!c.usesEncumbrance) return null
-
+/** A carga do personagem e seus efeitos. */
+export function characterLoad(c: LoadInput, coinsHaveWeight: boolean): Load {
   // Peso.
   const rows = (c.page2Equipment ?? []).filter((e) => e.item.trim() !== '')
   const carried = rows.filter((e) => !isElsewhere(e.location))

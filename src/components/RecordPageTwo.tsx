@@ -6,8 +6,8 @@ import { shortLevelChanges, type KitPaces, type ShortRow } from '../rules/levelC
 import { loadAllKits } from '../data/kits'
 import { useContext, useEffect, useEffectEvent, useState } from 'react'
 import { BlankPlay } from '../lib/blankPlay'
-import { useCombatMovement, useLoad } from '../lib/campaignRules'
-import { combatMovementText, FEET_PER_SQUARE } from '../rules/combatMovement'
+import { useCombatMovement, useEncumbrance, useLoad } from '../lib/campaignRules'
+import { FEET_PER_SQUARE } from '../rules/combatMovement'
 import { CLOTHING_LB, loadLabel, loadRows, type LoadRow, movementPaces } from '../rules/encumbrance'
 import { createPortal } from 'react-dom'
 import { MovementHelp } from './MovementHelp'
@@ -34,11 +34,10 @@ import { loadMagicIndex, matchMagicItem, type MagicItemIndexEntry } from '../dat
 import { leastFilledColumn } from '../rules/sheetEdits'
 import { CompendiumPicker } from './CompendiumPicker'
 import type { Edit } from './RecordSheet'
-import { RuleLink } from './RuleLink'
 import { WildTalentBlock } from './WildTalentBlock'
 import { Companions } from './Companions'
 import { expectsCompanion } from '../rules/companions'
-import { AddLine, Cell, InkInput, InkNumber, NumberCell, RowRemove, SectionTitle, SheetBlock, TallyBoard, TallyMarks } from './SheetBits'
+import { AddLine, Cell, EmptyBlock, InkInput, InkNumber, NumberCell, RowRemove, SectionTitle, SheetBlock, TallyBoard, TallyMarks } from './SheetBits'
 
 // Página 2 da ficha oficial (RecordSheetPageTwo do iPad): armadura,
 // equipamento em duas colunas, movimento, carga, experiência, mudanças por
@@ -93,7 +92,6 @@ function ArmorPieceSelect({
 }
 
 function Armor({ c, edit }: { c: PlayerCharacter; edit?: Edit }) {
-  const load = useLoad(c)
   const [pieces, setPieces] = useState<ArmorPiece[] | null>(null)
   useEffect(() => {
     let cancelled = false
@@ -113,7 +111,7 @@ function Armor({ c, edit }: { c: PlayerCharacter; edit?: Edit }) {
   const shown = (piece: ArmorPiece | null, rating: string) => (piece ? `${piece.name} (${rating.replace('-', '−')})` : dash(rating))
   return (
     <SheetBlock title="Armor" trailing="base AC 10">
-      <div className="rec-lines rec-lines-4">
+      <div className={c.movement === 12 ? 'rec-lines rec-lines-3' : 'rec-lines rec-lines-4'}>
         {edit && pieces ? (
           <>
             <ArmorPieceSelect
@@ -142,17 +140,14 @@ function Armor({ c, edit }: { c: PlayerCharacter; edit?: Edit }) {
           </>
         )}
         <Cell label="Dexterity" value={dash(c.details.dexterityDefense)} />
-        {edit ? (
-          <NumberCell label="Movement" value={c.movement} min={0} max={30} onChange={(v) => edit((x) => void (x.movement = v))} />
-        ) : (
-          <Cell label="Movement" value={c.movement} />
-        )}
+        {/* O 12 é o padrão do campo e não diz nada (a raça e o Base, na tabela Movement, dizem). */}
+        {c.movement !== 12 &&
+          (edit ? (
+            <NumberCell label="Movement" value={c.movement} min={0} max={30} onChange={(v) => edit((x) => void (x.movement = v))} />
+          ) : (
+            <Cell label="Movement" value={c.movement} />
+          ))}
       </div>
-      {load && load.move !== load.baseMove && (
-        <p className="rec-soft">
-          Movement now {load.move} (normally {load.baseMove}): {loadLabel[load.category].toLowerCase()} load
-        </p>
-      )}
     </SheetBlock>
   )
 }
@@ -169,7 +164,7 @@ function EquipmentColumn({ rows, edit }: { rows: EquipmentRow[]; edit?: Edit }) 
         )),
     )
   return (
-    <table className="rec-table">
+    <table className="rec-table rec-gear">
       <thead>
         <tr>
           <th className="rec-row-label">Item</th>
@@ -216,6 +211,7 @@ const orNull = (v: string) => (v === '' ? null : v)
 
 function Equipment({ c, edit }: { c: PlayerCharacter; edit?: Edit }) {
   const load = useLoad(c)
+  const weighs = useEncumbrance()
   const [picking, setPicking] = useState(false)
   // Item novo vai para a coluna com menos itens (Page2EquipmentForm do iPad).
   const add = (entry: { item: string; weight: string; matchedItemID: string | null }) =>
@@ -258,51 +254,76 @@ function Equipment({ c, edit }: { c: PlayerCharacter; edit?: Edit }) {
           onClose={() => setPicking(false)}
         />
       )}
-      <div className="rec-lines rec-lines-3">
-        {footer('Total Weight', 'page2TotalWeight', load ? `${load.sum} lb` : undefined)}
-        {footer('Encumbrance', 'page2EquipmentEncumbrance', load ? loadLabel[load.category] : undefined)}
-        {footer('Movement Rate', 'page2MovementRate', load ? String(load.move) : undefined)}
-      </div>
+      {weighs && (
+        <div className="rec-lines rec-lines-3">
+          {footer('Total Weight', 'page2TotalWeight', load ? `${load.sum} lb` : undefined)}
+          {footer('Encumbrance', 'page2EquipmentEncumbrance', load ? loadLabel[load.category] : undefined)}
+          {footer('Movement Rate', 'page2MovementRate', load ? String(load.move) : undefined)}
+        </div>
+      )}
     </section>
   )
 }
 
 const emptyMovement = (): MovementRates => ({ base: '', jog: '', runX3: '', runX4: '', runX5: '', day: '' })
 
+/**
+ * O movimento numa tabela só (pedido do usuário, 2026-12-31, para poupar papel):
+ * a linha de viagem (PHB) e, com a regra do Player's Option, a de combate. O que
+ * cada ação permite, os pés e as contas ficam no "?".
+ */
 function Movement({ c, edit }: { c: PlayerCharacter; edit?: Edit }) {
   const m = c.page2Movement
+  const load = useLoad(c)
+  const combat = useCombatMovement(c)
   // Casa vazia mostra a conta do PHB; o que está escrito prevalece.
-  const { items, changed, move, sameAsBase, computed } = movementPaces(c, useLoad(c))
+  const { items, changed, move, sameAsBase, computed } = movementPaces(c, load)
   const sources = items.parts.filter((p) => !p.ignored).map((p) => p.name)
-  const cell = (label: string, key: keyof MovementRates, auto: string = computed[key]) =>
+  const cell = (label: string, key: keyof MovementRates) =>
     edit ? (
-      <Cell label={label} value={m?.[key] ?? ''} placeholder={auto || undefined} onChange={(v) => edit((x) => void (x.page2Movement = { ...(x.page2Movement ?? emptyMovement()), [key]: v }))} />
+      <Cell label={label} value={m?.[key] ?? ''} placeholder={computed[key] || undefined} onChange={(v) => edit((x) => void (x.page2Movement = { ...(x.page2Movement ?? emptyMovement()), [key]: v }))} />
     ) : (
-      <Cell label={label} value={dash(m?.[key]?.trim() || auto)} />
+      <Cell label={label} value={dash(m?.[key]?.trim() || computed[key])} />
     )
   return (
     <section className="rec-section">
       <SectionTitle>
         Movement <MovementHelp c={c} />
       </SectionTitle>
-      <div className="rec-lines rec-lines-3">
-        {/* Com item mágico mudando o movimento, o Base é calculado; o escrito fica em "Without items". */}
+      <div className={combat ? 'rec-moves rec-moves-both' : 'rec-moves'}>
+        {combat && (
+          <div className="rec-cell rec-moves-row">Travel</div>
+        )}
+        {/* Com item mágico mudando o movimento, o Base é o dele; o escrito volta quando o item é guardado. */}
         {changed ? <Cell label="Base" value={computed.base} /> : cell('Base', 'base')}
         {cell('Jog (x2)', 'jog')}
         {cell('Run (x3)', 'runX3')}
         {cell('Run (x4)', 'runX4')}
         {cell('Run (x5)', 'runX5')}
         {cell('Day', 'day')}
-        {changed && cell('Without items', 'base', `${items.own}"`)}
+        {combat && (
+          <>
+            <div className="rec-cell rec-moves-row">
+              Combat
+              <span className="rec-cell-label">squares</span>
+            </div>
+            {combat.moves.map((x) => (
+              <Cell key={x.kind} label={x.label} value={x.squares} />
+            ))}
+            <Cell label="Feet" value={combat.move * FEET_PER_SQUARE} />
+          </>
+        )}
       </div>
       {changed && (
         <p className="rec-soft">
           Base {items.value} with {sources.join(', ')} ({items.own} without).
         </p>
       )}
-      <p className="rec-soft">
-        Travel and exploration (1-minute rounds).{!sameAsBase && ` Jog and run start from the current movement, ${move}.`}
-      </p>
+      {load && !sameAsBase && (
+        <p className="rec-soft">
+          {loadLabel[load.category]} load: all but the Base count from {move}.
+        </p>
+      )}
     </section>
   )
 }
@@ -311,6 +332,7 @@ function Encumbrance({ c, edit }: { c: PlayerCharacter; edit?: Edit }) {
   // Sem tabela gravada, o iPad grava a do livro ao abrir a página.
   const t = c.page2EncumbranceTable ?? defaultEncumbranceTable()
   const load = useLoad(c)
+  if (!useEncumbrance()) return null
   const auto = (row: LoadRow, key: keyof EncumbranceRow) => (load && (key === 'weightCarried' || key === 'moveRate') ? load.computed[row][key] : undefined)
   const cell = (row: LoadRow, key: keyof EncumbranceRow, label: string) =>
     edit ? (
@@ -331,12 +353,6 @@ function Encumbrance({ c, edit }: { c: PlayerCharacter; edit?: Edit }) {
   return (
     <section className="rec-section">
       <SectionTitle>Encumbrance</SectionTitle>
-      {edit && (
-        <label className="rec-load-switch">
-          <input type="checkbox" checked={c.usesEncumbrance === true} onChange={(e) => edit((x) => void (x.usesEncumbrance = e.target.checked))} />
-          Use encumbrance (optional rule)
-        </label>
-      )}
       <table className="rec-table">
         <thead>
           <tr>
@@ -375,49 +391,6 @@ function Encumbrance({ c, edit }: { c: PlayerCharacter; edit?: Edit }) {
           {edit && <p className="rec-soft">Gear located at “Stable”, “On mount” or “Not carried” is left out.</p>}
         </div>
       )}
-    </section>
-  )
-}
-
-/** Movimento de combate do Player's Option (regra opcional da campanha): calculado, só leitura. */
-function CombatMovementBlock({ c }: { c: PlayerCharacter }) {
-  const m = useCombatMovement(c)
-  if (!m) return null
-  return (
-    <section className="rec-section">
-      <SectionTitle>
-        Combat Movement <RuleLink ruleID="poct_ch01_movement" />
-      </SectionTitle>
-      <p className="rec-rule-on">
-        <b>
-          {m.move} {m.move === 1 ? 'square' : 'squares'}
-        </b>{' '}
-        ({m.move * FEET_PER_SQUARE} ft) per 10–15 second round: {combatMovementText(m)}
-        {m.baseItem && `, with base ${m.normal} from ${m.baseItem}`}
-      </p>
-      <table className="rec-table">
-        <thead>
-          <tr>
-            <th className="rec-row-label">Per round</th>
-            <th>Squares</th>
-            <th>Feet</th>
-          </tr>
-        </thead>
-        <tbody>
-          {m.moves.map((x) => (
-            <tr key={x.kind}>
-              <td className="rec-row-label">
-                {x.label}
-                <span className="rec-move-note">{x.note}</span>
-              </td>
-              <td className="rec-value">{x.squares}</td>
-              <td className="rec-value">{x.feet}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p className="rec-soft">On the battle map. A square is 5 feet.</p>
-      {!c.usesEncumbrance && <p className="rec-soft">The weight carried is not counted: turn on “Use encumbrance” above to include it.</p>}
     </section>
   )
 }
@@ -745,7 +718,15 @@ function QuantityList({
     edit?.((x) => void (x[field] = [...(x[field] ?? []), { id: newID(), name, quantity: 1, matchedItemID }]))
   const set = (id: string, patch: Partial<QuantifiedItem>) =>
     edit?.((x) => void (x[field] = (x[field] ?? []).map((q) => (q.id === id ? { ...q, ...patch } : q))))
-  return (
+  // Itens mágicos vêm do compêndio (MagicItemPickerSheet); outras posses, linha em branco.
+  const adders = edit && (
+    <span className="add-line-row">
+      <AddLine label="add" onClick={() => (field === 'page2MagicItems' ? setPicking(true) : add('', null))} />
+      {/* Item criado pelo mestre ou pelo jogador (precisa da conta: fica no servidor). */}
+      {isMagic && userID && <AddLine label="new item" onClick={() => setEditor({ row: null })} />}
+    </span>
+  )
+  const list = (
     <SheetBlock title={title} trailing={String(rows.length)}>
       <table className="sheet-rows">
         <tbody>
@@ -828,14 +809,12 @@ function QuantityList({
           })}
         </tbody>
       </table>
-      {/* Itens mágicos vêm do compêndio (MagicItemPickerSheet); outras posses, linha em branco. */}
-      {edit && (
-        <span className="add-line-row">
-          <AddLine label="add" onClick={() => (field === 'page2MagicItems' ? setPicking(true) : add('', null))} />
-          {/* Item criado pelo mestre ou pelo jogador (precisa da conta: fica no servidor). */}
-          {isMagic && userID && <AddLine label="new item" onClick={() => setEditor({ row: null })} />}
-        </span>
-      )}
+      {adders}
+    </SheetBlock>
+  )
+  return (
+    <>
+      {adders && rows.length === 0 ? <EmptyBlock title={title}>{adders}</EmptyBlock> : list}
       {picking && (
         <CompendiumPicker<MagicChoice>
           title="Add a magic item"
@@ -886,12 +865,14 @@ function QuantityList({
           onClose={() => setEditor(null)}
         />
       )}
-    </SheetBlock>
+    </>
   )
 }
 
 // ListBlock do iPad: uma linha por item, em tabela.
 function TextList({ title, items, field, edit }: { title: string; items: string[]; field: 'languages' | 'allies'; edit?: Edit }) {
+  const adder = edit && <AddLine label="add" onClick={() => edit((x) => void (x[field] = [...x[field], '']))} />
+  if (adder && items.length === 0) return <EmptyBlock title={title}>{adder}</EmptyBlock>
   return (
     <SheetBlock title={title} trailing={String(items.length)}>
       <table className="sheet-rows">
@@ -924,7 +905,7 @@ function TextList({ title, items, field, edit }: { title: string; items: string[
           ))}
         </tbody>
       </table>
-      {edit && <AddLine label="add" onClick={() => edit((x) => void (x[field] = [...x[field], '']))} />}
+      {adder}
     </SheetBlock>
   )
 }
@@ -965,6 +946,13 @@ export function RecordPageTwo({
   /** Cenários da campanha (Dark Sun dá o wild talent sem rolar a chance). */
   campaignSettings?: string[] | null
 }) {
+  const none = (list: unknown[] | null | undefined) => !!edit && (list ?? []).length === 0
+  const ownCompanions = !expectsCompanion(c)
+  const empty = { other: none(c.page2TreasureItems), languages: none(c.languages), allies: none(c.allies), companions: ownCompanions && none(c.companions) }
+  const other = <QuantityList title="Treasure / Other Possessions" items={c.page2TreasureItems} field="page2TreasureItems" edit={edit} />
+  const languages = <TextList title="Languages" items={c.languages} field="languages" edit={edit} />
+  const allies = <TextList title="Allies & Henchmen" items={c.allies} field="allies" edit={edit} />
+  const companions = ownCompanions && (edit || (c.companions ?? []).length > 0) && <Companions c={c} edit={edit} compact />
   return (
     <div className="rec-sheet">
       <Armor c={c} edit={edit} />
@@ -973,7 +961,6 @@ export function RecordPageTwo({
         <div className="rec-stack">
           <Movement c={c} edit={edit} />
           <Encumbrance c={c} edit={edit} />
-          <CombatMovementBlock c={c} />
         </div>
         <div className="rec-stack">
           <Experience c={c} edit={edit} />
@@ -981,15 +968,24 @@ export function RecordPageTwo({
         </div>
       </div>
       <QuantityList title="Magic Items" items={c.page2MagicItems} field="page2MagicItems" edit={edit} campaignID={campaignID} />
-      <QuantityList title="Treasure / Other Possessions" items={c.page2TreasureItems} field="page2TreasureItems" edit={edit} />
+      {!empty.other && other}
       <div className="rec-three">
         <Treasure c={c} edit={edit} />
-        <TextList title="Languages" items={c.languages} field="languages" edit={edit} />
-        <TextList title="Allies & Henchmen" items={c.allies} field="allies" edit={edit} />
+        {!empty.languages && languages}
+        {!empty.allies && allies}
+        {/* As listas vazias viram só a tarja, empilhadas ao lado das moedas. */}
+        {(empty.other || empty.languages || empty.allies || empty.companions) && (
+          <div className="rec-empties">
+            {empty.other && other}
+            {empty.languages && languages}
+            {empty.allies && allies}
+            {empty.companions && companions}
+          </div>
+        )}
       </div>
       <WildTalentBlock key={c.id} c={c} edit={edit} campaignSettings={campaignSettings} />
       {/* Druida e ranger têm a aba própria; as outras classes acrescentam aqui. */}
-      {!expectsCompanion(c) && (edit || (c.companions ?? []).length > 0) && <Companions c={c} edit={edit} />}
+      {!empty.companions && companions}
     </div>
   )
 }

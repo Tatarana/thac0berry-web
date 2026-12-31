@@ -216,16 +216,16 @@ export function CharacterSheet() {
     let cancelled = false
     const read = () => void supabase
       .from('campaign')
-      .select('name, enabled_settings, coins_have_weight, player_option_movement')
+      .select('name, enabled_settings, encumbrance, coins_have_weight, player_option_movement')
       .eq('id', campaignID)
       .maybeSingle()
       .then(({ data, error }) => {
         // Sem rede ao reler: fica o que já se sabia.
         if (cancelled || error) return
-        const row = data as { name: string; enabled_settings: string[] | null; coins_have_weight: boolean; player_option_movement: boolean } | null
+        const row = data as { name: string; enabled_settings: string[] | null; encumbrance: boolean; coins_have_weight: boolean; player_option_movement: boolean } | null
         setCampaignName(row?.name ?? null)
         setCampaignSettings(row?.enabled_settings ?? null)
-        setCampaignRules(row ? { coinsHaveWeight: row.coins_have_weight, combatMovement: row.player_option_movement } : noCampaignRules)
+        setCampaignRules(row ? { encumbrance: row.encumbrance, coinsHaveWeight: row.coins_have_weight, combatMovement: row.player_option_movement } : noCampaignRules)
       })
     read()
     // O mestre pode ligar uma regra com a ficha aberta: relê ao voltar para ela.
