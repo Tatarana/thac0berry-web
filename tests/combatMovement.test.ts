@@ -6,6 +6,8 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { test } from 'node:test'
 import * as M from '../src/rules/combatMovement.ts'
+import { normalMovement } from '../src/rules/encumbrance.ts'
+import { setRaceData } from '../src/rules/raceKit.ts'
 
 const file = join(resolve(process.env.DATA_DIR ?? 'data-cache'), 'rules.json')
 const hero = (strength: number, dexterity: number, movement = 12, base = '') =>
@@ -14,6 +16,7 @@ const hero = (strength: number, dexterity: number, movement = 12, base = '') =>
     movement,
     page2Movement: { base, jog: '', runX3: '', runX4: '', runX5: '', day: '' },
   }) as Parameters<typeof M.combatMovement>[0]
+const races = join(resolve(process.env.DATA_DIR ?? 'data-cache'), 'races.json')
 const squares = (m: M.CombatMovement) => m.moves.map((x) => x.squares)
 
 test('a tabela de carga bate com o livro, linha por linha', { skip: !existsSync(file) }, () => {
@@ -59,4 +62,18 @@ test('acima de 18, a mesma proporção', () => {
   assert.equal(M.combatMovementUnder(24, 'light'), 18)
   assert.equal(M.combatMovementUnder(24, 'moderate'), 12)
   assert.equal(M.combatMovementUnder(24, 'heavy'), 6)
+})
+
+test('ficha antiga, sem o Base da página 2: vale o movimento da raça', { skip: !existsSync(races) }, () => {
+  setRaceData(JSON.parse(readFileSync(races, 'utf8')))
+  const old = (race: string, movement = 12, page2Movement: { base: string } | null = null) =>
+    ({ ...hero(10, 10, movement), race, page2Movement }) as unknown as Parameters<typeof M.combatMovement>[0]
+  assert.equal(M.combatMovement(old('Dwarf')).base, 6)
+  assert.equal(M.combatMovement(old('Halfling')).base, 6)
+  assert.equal(M.combatMovement(old('Elf')).base, 12)
+  assert.equal(normalMovement(old('Dwarf')), 6, 'a regra de carga usa a mesma base')
+  // O que está escrito na ficha prevalece; raça desconhecida fica com o Movement.
+  assert.equal(M.combatMovement(old('Dwarf', 9)).base, 9)
+  assert.equal(M.combatMovement(old('Dwarf', 12, { base: '8"' })).base, 8)
+  assert.equal(M.combatMovement(old('Something else')).base, 12)
 })

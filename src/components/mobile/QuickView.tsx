@@ -51,6 +51,7 @@ const hasMagic = (c: PlayerCharacter, sheets: SpellSheet[]) =>
 
 function HeroTab({ c, portraits, own }: { c: PlayerCharacter; portraits: string[]; own: boolean }) {
   const load = useLoad(c)
+  const moves = useCombatMovement(c)
   const [open, setOpen] = useState<string | null>(null)
   const rows = abilityRows(c)
   const details = c.details as unknown as Record<string, string | null | undefined>
@@ -146,6 +147,7 @@ function HeroTab({ c, portraits, own }: { c: PlayerCharacter; portraits: string[
         <Pairs
           rows={[
             ['Movement', load && load.move !== load.baseMove ? `${load.move} (normally ${load.baseMove}, ${loadLabel[load.category].toLowerCase()} load)` : c.movement],
+            ...(moves ? [['Combat movement', `${moves.move} squares (Player’s Option)`] as [string, string]] : []),
             ['Experience', c.experience.toLocaleString('en-US')],
             ['Next level', filled(nextLevelText(c))],
             ['Languages', filled((c.languages ?? []).filter(Boolean).join(', '))],
@@ -197,13 +199,14 @@ function FightTab({ c }: { c: PlayerCharacter }) {
       </Block>
 
       {moves && (
-        <Block title="Combat movement" note="squares per round">
+        <Block title="Combat movement" note="Player’s Option">
           <ul className="qv-rows">
             {moves.moves.map((m) => (
               <Row key={m.kind} name={m.label} detail={m.note} side={`${m.squares} (${m.feet} ft)`} />
             ))}
           </ul>
-          <p className="qv-hint">Movement {combatMovementText(moves)}. A square is 5 feet.</p>
+          <p className="qv-hint">Squares per round. Movement {combatMovementText(moves)}. A square is 5 feet.</p>
+          {!c.usesEncumbrance && <p className="qv-hint">The weight carried is not counted: turn on “Use encumbrance” on page 2 of the paper sheet.</p>}
         </Block>
       )}
 

@@ -379,6 +379,9 @@ const baseMovement = (race: RaceName): string | null => {
   return n === undefined ? null : `${n}"`
 }
 
+/** Movimento base da raça escrita na ficha (6 para anão); null se o texto não é uma raça conhecida. */
+export const raceMovement = (race: string | null | undefined): number | null => raceRecord(matchRace(race ?? ''))?.baseMovement ?? null
+
 /** RaceOption.match: o campo Race (texto livre) que bate exatamente com uma raça jogável (pelo nome; depois pelos apelidos). Raça escondida não casa. */
 export function matchRace(text: string): RaceName | null {
   const target = normalize(text)

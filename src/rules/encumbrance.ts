@@ -8,6 +8,7 @@
 import type { AbilityScores, EncumbranceTable, PlayerCharacter } from '../types/library.ts'
 import { acItemKind, isConcealed, lineACBonus, parsedRating } from './armorClass.ts'
 import { parseWeight } from './market.ts'
+import { raceMovement } from './raceKit.ts'
 import { defaultEncumbranceTable, strengthRow } from './rules.ts'
 
 export type LoadCategory = 'unencumbered' | 'light' | 'moderate' | 'heavy' | 'severe'
@@ -110,16 +111,19 @@ export interface Load {
 
 type LoadInput = Pick<
   PlayerCharacter,
-  | 'abilities' | 'movement' | 'treasure' | 'weapons' | 'armorRating' | 'shieldRating' | 'combat' | 'page2Equipment' | 'page2MagicItems'
+  | 'race' | 'abilities' | 'movement' | 'treasure' | 'weapons' | 'armorRating' | 'shieldRating' | 'combat' | 'page2Equipment' | 'page2MagicItems'
   | 'page2Movement' | 'page2TotalWeight' | 'page2EquipmentEncumbrance' | 'page2MovementRate' | 'page2EncumbranceTable' | 'usesEncumbrance'
 >
 
 const round = (n: number) => Math.round(n * 10) / 10
 
-/** Movimento sem carga: o campo Movement, se mudou do padrão 12; senão o Base da página 2 (o da raça). */
-export function normalMovement(c: Pick<PlayerCharacter, 'movement' | 'page2Movement'>): number {
+/**
+ * Movimento sem carga: o campo Movement, se mudou do padrão 12; senão o Base da
+ * página 2; senão o da raça (fichas antigas não têm o Base: anão contava como 12).
+ */
+export function normalMovement(c: Pick<PlayerCharacter, 'race' | 'movement' | 'page2Movement'>): number {
   if (c.movement !== 12) return c.movement
-  return numberIn(c.page2Movement?.base) ?? c.movement
+  return numberIn(c.page2Movement?.base) ?? raceMovement(c.race) ?? c.movement
 }
 
 /** A carga do personagem e seus efeitos; null com a regra desligada. */

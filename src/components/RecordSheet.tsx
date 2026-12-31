@@ -27,7 +27,8 @@ import { backstabMultiplier, canonicalClass, dexDefenseAdjustment, finalArmorCla
 import { loadAllKits } from '../data/kits'
 import { weaponsForSettings } from '../rules/campaignFilter'
 import { loadModifiers } from '../rules/encumbrance'
-import { useLoad } from '../lib/campaignRules'
+import { FEET_PER_SQUARE } from '../rules/combatMovement'
+import { useCombatMovement, useLoad } from '../lib/campaignRules'
 import { armorBoxFromPieces, itemACBonus, itemACParts, parsedRating, type ItemACPart } from '../rules/armorClass'
 import { abilityRows, saveRows } from './sheetRows'
 import { RuleLink } from './RuleLink'
@@ -1332,12 +1333,24 @@ function ModifierList({
   )
 }
 
+/** Indicador da página 1: a campanha usa o movimento de combate do Player's Option. */
+function CombatMovementFlag({ c }: { c: PlayerCharacter }) {
+  const m = useCombatMovement(c)
+  if (!m) return null
+  return (
+    <p className="rec-rule-on">
+      <b>Player’s Option movement</b> {m.move} {m.move === 1 ? 'square' : 'squares'} ({m.move * FEET_PER_SQUARE} ft) per combat round · details on page 2 <RuleLink ruleID="poct_ch01_movement" />
+    </p>
+  )
+}
+
 function CombatModifiers({ c, edit }: { c: PlayerCharacter; edit?: Edit }) {
   const load = loadModifiers(useLoad(c))
   const loadLine = (m: { label: string; value: string }): AutoModifier => ({ ...m, tag: 'encumbrance', title: 'From the weight carried (page 2, Encumbrance); not included in the THAC0 or Armor Class above' })
   const racial = racialCombatModifiers(matchRace(c.race))
   return (
     <section className="rec-section">
+      <CombatMovementFlag c={c} />
       <div className="rec-modifier-grid">
         <ModifierList title="To Hit Modifiers" items={c.toHitModifiers} field="toHitModifiers" edit={edit} auto={[...racial.toHit.map((m) => (inWeaponAdjust(m.label) ? { ...m, tag: 'race · in weapons', title: 'Already counted in the Hit Adj of those weapons below: do not add it again' } : m)), ...load.toHit.map(loadLine)]} />
         <ModifierList title="Damage Modifiers" items={c.damageModifiers} field="damageModifiers" edit={edit} />
