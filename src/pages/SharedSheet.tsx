@@ -21,10 +21,10 @@ import { friendshipLimit, friendshipUsed, originLabels } from '../rules/companio
 import { temporaryHitPoints } from '../rules/effects'
 import { blankCharacter } from '../lib/roster'
 import { formatStrength } from '../rules/exceptionalStrength'
-import { classLabel, hasClass, levelLabel, levelOf } from '../rules/multiclass'
+import { classLabel, levelLabel } from '../rules/multiclass'
 import { proficiencyInCompendium } from '../rules/proficiencyLookup'
 import { editionOf, pspCostText } from '../rules/psionicEditions'
-import { psionicMaximum, pspMax } from '../rules/psionics'
+import { psionicMaximum, pspMax, hasPsionics, isPsiWarrior, psionicLevel } from '../rules/psionics'
 import { matchRace } from '../rules/raceKit'
 import { canonicalClass, finalArmorClass } from '../rules/rules'
 import { preparedSpells, sharedCharacter, type SharedPayload } from '../rules/sharedCharacter'
@@ -105,7 +105,7 @@ function Hero({ loaded }: { loaded: Loaded }) {
   const openCreature = async (id: string) => setCreature((await loadMonsterIndex()).find((m) => m.id === id) ?? null)
 
   const sheet = c.spellSheets[0]
-  const psionicist = hasClass(c, 'Psionicist')
+  const psionicist = hasPsionics(c)
   const wild = hasWildTalent(c.wildTalent) ? c.wildTalent : null
 
   useEffect(() => {
@@ -136,11 +136,11 @@ function Hero({ loaded }: { loaded: Loaded }) {
   const prepared = preparedSpells(sheet, (id) => spells.get(id)?.name)
   const book = [...(c.wizardSpellbook ?? [])].sort((a, b) => (a.level ?? 0) - (b.level ?? 0) || a.name.localeCompare(b.name))
   const spheres = Object.entries(c.sphereAccess ?? {})
-  const edition = editionOf(c.psionics)
-  const psiLevel = levelOf(c, 'Psionicist') ?? c.level
+  const edition = isPsiWarrior(c) ? 'original' : editionOf(c.psionics)
+  const psiLevel = psionicLevel(c)
   const pspTotal = psionicist ? pspMax(c.psionics, psionicMaximum(c, psiLevel)) : null
   const known = c.psionics?.powers ?? []
-  const modes = c.psionics?.defenseModes ?? []
+  const modes = isPsiWarrior(c) ? [] : (c.psionics?.defenseModes ?? [])
   const powerOpen = (name: string, set: PsionicPower[] = powers) => {
     const found = findWildPower(name, set)
     return found ? () => setPower(found) : undefined

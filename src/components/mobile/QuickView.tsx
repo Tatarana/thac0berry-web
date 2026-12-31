@@ -1,3 +1,4 @@
+import { hasPsionics } from '../../rules/psionics'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { genderOf, heroImages } from '../../lib/forgeImages'
@@ -7,7 +8,7 @@ import { loadLabel, loadModifiers } from '../../rules/encumbrance'
 import { useCombatMovement, useLoad, useMovement } from '../../lib/campaignRules'
 import { combatMovementText } from '../../rules/combatMovement'
 import { abilityEffect, componentSummary, temporaryHitPoints } from '../../rules/effects'
-import { classLabel, hasClass, hasSpellSheetAny, isMultiClass, levelLabel, multiClassThiefArmorRule, rogueClass } from '../../rules/multiclass'
+import { classLabel, hasSpellSheetAny, isMultiClass, levelLabel, multiClassThiefArmorRule, rogueClass } from '../../rules/multiclass'
 import { matchRace, racialCombatModifiers } from '../../rules/raceKit'
 import { inWeaponAdjust, weaponAdjustText } from '../../rules/weaponAdjust'
 import { hasWildTalent } from '../../rules/wildTalent'
@@ -47,7 +48,7 @@ const adjustLine = (a: { hit: string; dmg: string; extra: string | null }) => `$
 
 /** Há o que mostrar na aba Magic? */
 const hasMagic = (c: PlayerCharacter, sheets: SpellSheet[]) =>
-  sheets.length > 0 || hasSpellSheetAny(c) || (c.wizardSpellbook ?? []).length > 0 || Object.keys(c.sphereAccess ?? {}).length > 0 || hasClass(c, 'Psionicist') || hasWildTalent(c.wildTalent)
+  sheets.length > 0 || hasSpellSheetAny(c) || (c.wizardSpellbook ?? []).length > 0 || Object.keys(c.sphereAccess ?? {}).length > 0 || hasPsionics(c) || hasWildTalent(c.wildTalent)
 
 function HeroTab({ c, portraits, own }: { c: PlayerCharacter; portraits: string[]; own: boolean }) {
   const load = useLoad(c)

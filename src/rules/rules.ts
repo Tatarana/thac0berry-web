@@ -75,7 +75,7 @@ function swiftInt(text: string | undefined): number | null {
 
 // --- Classes -----------------------------------------------------------------------
 
-export type CanonicalClass = 'Fighter' | 'Paladin' | 'Ranger' | 'Mage' | 'Cleric' | 'Druid' | 'Thief' | 'Bard' | 'Ninja' | 'Psionicist' | 'Anchorite' | 'Gypsy' | 'Gladiator'
+export type CanonicalClass = 'Fighter' | 'Paladin' | 'Ranger' | 'Mage' | 'Cleric' | 'Druid' | 'Thief' | 'Bard' | 'Ninja' | 'Psionicist' | 'Anchorite' | 'Gypsy' | 'Gladiator' | 'Psi Warrior'
 
 const legacyClassNames: Record<string, CanonicalClass> = {
   Guerreiro: 'Fighter',
@@ -87,7 +87,7 @@ const legacyClassNames: Record<string, CanonicalClass> = {
   Ladino: 'Thief',
   Bardo: 'Bard',
 }
-const canonicalClasses: CanonicalClass[] = ['Fighter', 'Paladin', 'Ranger', 'Mage', 'Cleric', 'Druid', 'Thief', 'Bard', 'Ninja', 'Psionicist', 'Anchorite', 'Gypsy', 'Gladiator']
+const canonicalClasses: CanonicalClass[] = ['Fighter', 'Paladin', 'Ranger', 'Mage', 'Cleric', 'Druid', 'Thief', 'Bard', 'Ninja', 'Psionicist', 'Anchorite', 'Gypsy', 'Gladiator', 'Psi Warrior']
 
 /** Como o CharacterClass.init(from:) do iPad: nome antigo em português vira o atual; desconhecido vira Fighter. */
 export function canonicalClass(value: CharacterClass | string): CanonicalClass {
@@ -104,6 +104,7 @@ export function classGroup(value: CharacterClass | string): ClassGroup {
     case 'Paladin':
     case 'Ranger':
     case 'Gladiator':
+    case 'Psi Warrior':
       return 'Warrior'
     case 'Mage':
       return 'Wizard'
@@ -119,6 +120,8 @@ export function classGroup(value: CharacterClass | string): ClassGroup {
 }
 
 export function hitDieType(value: CharacterClass | string): string {
+  // Psi Warrior (HomeBrew): d8, e não o d10 do guerreiro.
+  if (canonicalClass(value) === 'Psi Warrior') return 'd8'
   return { Warrior: 'd10', Wizard: 'd4', Priest: 'd8', Rogue: 'd6', Psionicist: 'd6' }[classGroup(value)]
 }
 
@@ -234,6 +237,16 @@ const psionicistSaves: { maxLevel: number | null; values: SaveValues }[] = [
   { maxLevel: 20, values: save(9, 7, 6, 11, 9) },
   { maxLevel: null, values: save(8, 5, 5, 9, 7) },
 ]
+
+// --- Psi Warrior (HomeBrew; docs/psi-warrior.md) ---------------------------------------
+
+/** THAC0 por nível, da tabela da classe. */
+const psiWarriorTHAC0 = [20, 20, 18, 18, 16, 16, 14, 14, 12, 12, 10, 10, 8, 8, 6, 6, 4, 4, 2, 2]
+
+/** PV fixos por nível depois do 9º (Psi Warrior: +3, sem dado nem Constituição); null = rola o dado. */
+export function fixedHitPoints(value: CharacterClass | string, level: number): number | null {
+  return canonicalClass(value) === 'Psi Warrior' && level > 9 ? 3 : null
+}
 
 /** Tabela 2: XP por nível (d6 até o 9º; depois +2 PV por nível). */
 const psionicistXP = [
@@ -398,13 +411,20 @@ export function abilityDetail(key: AbilityDetailKey, abilities: AbilityScores): 
 
 export function thac0ForLevel(value: CharacterClass | string, level: number): number | null {
   const group = classGroup(value)
-  const row = group === 'Psionicist' ? psionicistTHAC0 : rulesData.thac0.groups[group]
+  const row = canonicalClass(value) === 'Psi Warrior' ? psiWarriorTHAC0 : group === 'Psionicist' ? psionicistTHAC0 : rulesData.thac0.groups[group]
   const index = level - 1
   if (!row || index < 0 || index >= row.length) return null
   return row[index]
 }
 
 export function savingThrowsForLevel(value: CharacterClass | string, level: number): SavingThrows | null {
+  // Psi Warrior: em cada nível, o melhor entre os saves do guerreiro e os do Psionicist.
+  if (canonicalClass(value) === 'Psi Warrior') {
+    return bestSaves([
+      { characterClass: 'Fighter', level },
+      { characterClass: 'Psionicist', level },
+    ])
+  }
   const group = classGroup(value)
   const rows = group === 'Psionicist' ? psionicistSaves : rulesData.savingThrows.groups[group]
   if (!rows || level < 1) return null
@@ -521,6 +541,8 @@ export function xpRequired(level: number, value: CharacterClass | string): numbe
           ? rulesData.experience.thresholds.Thief
           : cls === 'Gladiator'
             ? rulesData.experience.thresholds.Paladin
+            : cls === 'Psi Warrior'
+            ? rulesData.experience.thresholds.Fighter
             : rulesData.experience.thresholds[cls]
   if (level < 1 || level > 20 || !row || row.length < level) return null
   return row[level - 1]

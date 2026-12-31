@@ -22,6 +22,7 @@ import { allowedBySettings } from '../rules/campaignFilter'
 import { isHumanRace, kitSelectable, kitsAllowedFor, levelLimit, matchRace } from '../rules/raceKit'
 import { darkSunClasses, darkSunWarnings } from '../rules/darkSun'
 import { classCampaignSetting, ravenloftClasses, ravenloftWarnings } from '../rules/ravenloft'
+import { HOMEBREW, homeBrewClasses, isPsiWarriorClass, psiWarriorWarnings } from '../rules/psiWarrior'
 import { canonicalClass, classGroup } from '../rules/rules'
 import type { CharacterClass, ClassLevel, PlayerCharacter } from '../types/library'
 import { classCardImages, genderOf, type Gender } from '../lib/forgeImages'
@@ -38,7 +39,7 @@ import { TableText } from './TableRef'
 // etapa de raça. Regras de multiclass.ts / raceKit.ts / ravenloft.ts; avisos
 // nunca bloqueiam.
 
-const classOptions: CharacterClass[] = ['Fighter', 'Paladin', 'Ranger', 'Mage', 'Cleric', 'Druid', 'Thief', 'Bard', 'Ninja', 'Psionicist', ...ravenloftClasses, ...darkSunClasses]
+const classOptions: CharacterClass[] = ['Fighter', 'Paladin', 'Ranger', 'Mage', 'Cleric', 'Druid', 'Thief', 'Bard', 'Ninja', 'Psionicist', ...ravenloftClasses, ...darkSunClasses, ...homeBrewClasses]
 
 const KIT_PREVIEW = 12
 
@@ -64,10 +65,14 @@ export function ForgeClassStep({
   const race = matchRace(draft.race)
   const gender = genderOf(draft.sex)
   const primary = chosen ? canonicalClass(draft.characterClass) : null
+  // Psi Warrior (HomeBrew): sem kits, multiclasse nem classe dupla.
+  const fullOptions = !!primary && primary !== 'Psi Warrior'
   const shownClasses = classOptions.filter((cls) => canonicalClass(cls) === primary || allowedBySettings(classCampaignSetting(cls), settings))
 
   const selectPrimary = (cls: CharacterClass) => {
     mutate((c) => {
+      // Psionicist e Psi Warrior têm listas de poderes próprias: trocar entre eles recomeça a escolha.
+      if (isPsiWarriorClass(c.characterClass) !== isPsiWarriorClass(cls)) c.psionics = null
       changeClass(c, cls, null)
       c.multiClasses = null
       c.formerClasses = null
@@ -112,9 +117,10 @@ export function ForgeClassStep({
             ...(limit === 'forbidden' && race ? [`${race} cannot normally be a ${canonical} (PHB Table 7).`] : []),
             ...ravenloftWarnings({ characterClass: cls, abilities: draft.abilities, race: draft.race }, null),
             ...darkSunWarnings({ characterClass: cls, abilities: draft.abilities }, ['Dark Sun']),
+            ...psiWarriorWarnings({ characterClass: cls, abilities: draft.abilities, race: draft.race }),
             ...[classAlignmentWarning(cls, draft.alignment)].filter((w): w is string => !!w),
           ]
-          const group = (ravenloftClasses as string[]).includes(canonical) ? 'Ravenloft' : (darkSunClasses as string[]).includes(canonical) ? 'Dark Sun' : classGroup(cls)
+          const group = (ravenloftClasses as string[]).includes(canonical) ? 'Ravenloft' : (darkSunClasses as string[]).includes(canonical) ? 'Dark Sun' : isPsiWarriorClass(cls) ? HOMEBREW : classGroup(cls)
           return (
             <ForgeCard
               key={cls}
@@ -139,9 +145,9 @@ export function ForgeClassStep({
 
       {primary && <ForgeExceptionalStrength draft={draft} mutate={mutate} />}
 
-      {primary && isHumanRace(race) && <DualClassBranch draft={draft} mutate={mutate} />}
-      {primary && race && !isHumanRace(race) && <MultiClassBranch draft={draft} mutate={mutate} gender={gender} />}
-      {primary && <KitGallery draft={draft} mutate={mutate} settings={settings} />}
+      {fullOptions && isHumanRace(race) && <DualClassBranch draft={draft} mutate={mutate} />}
+      {fullOptions && race && !isHumanRace(race) && <MultiClassBranch draft={draft} mutate={mutate} gender={gender} />}
+      {fullOptions && <KitGallery draft={draft} mutate={mutate} settings={settings} />}
 
       <ForgeFooter {...nav} />
     </section>

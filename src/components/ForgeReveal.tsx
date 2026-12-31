@@ -1,6 +1,7 @@
+import { hasPsionics } from '../rules/psionics'
 import { useEffect, useState, type CSSProperties } from 'react'
 import { genderOf, heroImages } from '../lib/forgeImages'
-import { allClasses, classLabel, hasSpellSheetAny, levelLabel } from '../rules/multiclass'
+import { classLabel, hasSpellSheetAny, levelLabel } from '../rules/multiclass'
 import { formatStrength } from '../rules/exceptionalStrength'
 import { matchRace } from '../rules/raceKit'
 import { canonicalClass } from '../rules/rules'
@@ -76,7 +77,7 @@ export function ForgeReveal({
     purse ? ['Purse', purse] : null,
   ].filter((x): x is [string, string] => !!x)
 
-  const pages = ['Sheet', 'Equipment', 'Story', ...(hasSpellSheetAny(c) ? ['Spells'] : []), ...(allClasses(c).some((k) => canonicalClass(k.characterClass) === 'Psionicist') ? ['Psionics'] : [])]
+  const pages = ['Sheet', 'Equipment', 'Story', ...(hasSpellSheetAny(c) ? ['Spells'] : []), ...(hasPsionics(c) ? ['Psionics'] : [])]
 
   return (
     <section className="rv" aria-live="polite">

@@ -39,6 +39,8 @@ const except = (out: AlignmentCode[]) => all.filter((a) => !out.includes(a))
 export const classAlignments: Record<string, { allowed: AlignmentCode[]; rule: string } | null> = {
   Fighter: null,
   Gladiator: null,
+  // HomeBrew: qualquer alinhamento.
+  'Psi Warrior': null,
   Mage: null,
   Cleric: null,
   Paladin: { allowed: ['LG'], rule: 'lawful good only' },

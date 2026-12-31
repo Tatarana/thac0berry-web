@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { attackModes, attackModifier, combatDefenses, contactCost, initialCostOf, powerCheck, psychicContest, recover, recoveryRates, type AttackMode, type DefenseMode, type PowerCheck } from '../rules/psionicCheck'
+import { attackModes, attackModifier, combatDefenses, contactCost, initialCostOf, losesAllOn20, powerCheck, psychicContest, recover, recoveryRates, type AttackMode, type DefenseMode, type PowerCheck } from '../rules/psionicCheck'
 import type { EditionSource, PsionicEdition } from '../rules/psionicEditions'
 import { InkNumber, TallyBoard } from './SheetBits'
 
@@ -92,7 +92,7 @@ export function CheckRoll({
   notes?: string[]
 }) {
   if (score === null) return null
-  const check = roll === null ? null : powerCheck(roll, score, cost)
+  const check = roll === null ? null : powerCheck(roll, score, cost, losesAllOn20(results))
   return (
     <span className="psi-check-roll">
       <span className="rec-cell-label">d20 ≤ {score}</span>
@@ -113,9 +113,9 @@ export function CheckRoll({
 }
 
 /** PSPs a pagar depois do teste (ou o custo, sem teste). */
-export const paidAfter = (cost: number, score: number | null, roll: number | null): { psp: number; check: PowerCheck | null } => {
+export const paidAfter = (cost: number, score: number | null, roll: number | null, results?: { criticalFailure20: string } | null): { psp: number; check: PowerCheck | null } => {
   if (score === null || roll === null) return { psp: cost, check: null }
-  const check = powerCheck(roll, score, cost)
+  const check = powerCheck(roll, score, cost, losesAllOn20(results))
   return { psp: check.psp, check }
 }
 

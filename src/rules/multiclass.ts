@@ -314,6 +314,8 @@ export function multiClassWarnings(c: WithClasses & Pick<PlayerCharacter, 'race'
   if (new Set(names).size !== names.length) warnings.push('The same class appears twice.')
   // CGH cap. 2: o gladiador nunca é multiclasse (sem tempo para estudar outra coisa).
   if (names.includes('Gladiator')) warnings.push('Gladiators can never be multi-classed (CGH, Gladiator Abilities).')
+  // HomeBrew: o Psi Warrior nunca é multiclasse nem classe dupla.
+  if (names.includes('Psi Warrior')) warnings.push('Psi warriors can never be multi-classed (HomeBrew).')
   // CNH: ninja semi-humano não pode ser multiclasse.
   if (names.includes('Ninja')) warnings.push('Demihuman ninja cannot be multi-classed (CNH, The Ninja Class).')
   const bard = race ? bardCombo(race, names) : null
@@ -566,6 +568,7 @@ export function dualClassRequirements(
   if (target === 'Paladin' && taken.some((t) => ['Fighter', 'Ranger'].includes(t))) {
     list.push({ text: 'A warrior cannot convert to a paladin (CPH, Chapter 4)', ok: false })
   }
+  if (target === 'Psi Warrior' || current === 'Psi Warrior') list.push({ text: 'Psi warriors cannot be dual-classed (HomeBrew)', ok: false })
   // CNH cap. 1: classe dupla com ninja não é recomendada.
   if (target === 'Ninja' || current === 'Ninja') list.push({ text: 'Dual-class ninja are not recommended (CNH, Chapter 1) — only if the DM allows', ok: false })
   return list
@@ -593,6 +596,7 @@ export function dualClassWarnings(c: WithClasses & Pick<PlayerCharacter, 'race'>
   if (isMultiClass(c)) warnings.push('A character is either multi-class or dual-class, not both (PHB, Chapter 3).')
   const current = canonicalClass(c.characterClass)
   const names = (c.formerClasses ?? []).map((k) => canonicalClass(k.characterClass))
+  if (current === 'Psi Warrior' || names.includes('Psi Warrior')) warnings.push('Psi warriors can never be dual-classed (HomeBrew).')
   if (names.includes(current)) warnings.push(`${current} is already a former class: a dual-class character cannot go back to a class he left (PHB, Chapter 3).`)
   if (new Set(names).size !== names.length) warnings.push('The same former class appears twice.')
   // CNH cap. 1: kits do ninja de classe dupla.

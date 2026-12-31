@@ -89,7 +89,7 @@ export interface Campaign {
 export type CasterType = "arcane" | "divine"
 
 /** Gravar só os valores em inglês; os em português são de bibliotecas antigas. */
-export type CharacterClass = "Fighter" | "Paladin" | "Ranger" | "Mage" | "Cleric" | "Druid" | "Thief" | "Bard" | "Ninja" | "Psionicist" | "Anchorite" | "Gypsy" | "Gladiator" | "Guerreiro" | "Paladino" | "Patrulheiro" | "Mago" | "Clérigo" | "Druida" | "Ladino" | "Bardo"
+export type CharacterClass = "Fighter" | "Paladin" | "Ranger" | "Mage" | "Cleric" | "Druid" | "Thief" | "Bard" | "Ninja" | "Psionicist" | "Anchorite" | "Gypsy" | "Gladiator" | "Psi Warrior" | "Guerreiro" | "Paladino" | "Patrulheiro" | "Mago" | "Clérigo" | "Druida" | "Ladino" | "Bardo"
 
 export type CharacterStatus = "alive" | "dead" | "archived"
 
@@ -448,8 +448,8 @@ export interface ProficiencyEntry {
 }
 
 export interface ProficiencyGrant {
-  kind: "kit" | "race" | "tribe"
-  /** Nome do kit, da raça ou da tribo que deu a proficiência. */
+  kind: "kit" | "race" | "tribe" | "class"
+  /** Nome do kit, da raça, da tribo ou da classe que deu a proficiência. */
   name: string
 }
 

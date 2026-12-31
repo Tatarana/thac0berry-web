@@ -5,10 +5,11 @@ import { loadData } from '../data/load'
 import { activeSessionID } from '../lib/sessions'
 import { supabase } from '../lib/supabase'
 import { abilityEffect, abilityStats } from '../rules/effects'
-import { classLevels, dualClassRestriction, isDualClass, isMultiClass, levelOf } from '../rules/multiclass'
+import { classLevels, dualClassRestriction, isDualClass, isMultiClass } from '../rules/multiclass'
 import { canonicalClass } from '../rules/rules'
-import { powerKey, defenseModes, disciplines, emptyPsionics, powerCounts, countedPowers, untakenDisciplines, learnContext, progression, psionicMaximum, psionicXP, pspMax, shortRange, untutoredBonus } from '../rules/psionics'
+import { powerKey, defenseModes, disciplines, emptyPsionics, powerCounts, countedPowers, untakenDisciplines, learnContext, openDisciplines, progression, psionicClassOf, psionicLevel, psionicMaximum, psionicXP, pspMax, shortRange, untutoredBonus } from '../rules/psionics'
 import { characterPowerScore, hasCrystalFocus, isCrystalFocus } from '../rules/kitPsionics'
+import { powerOpenTo, psiWarriorRuleID } from '../rules/psiWarrior'
 import { findWildPower } from '../rules/wildTalent'
 import { editionNames, editionOf, editionText, initialPSP, pspCostText } from '../rules/psionicEditions'
 import { EditionChips } from './EditionChips'
@@ -27,6 +28,7 @@ import { isAttackMode } from '../rules/psionicCheck'
 import { chargeUse, upkeepOf, type Maintenance } from '../rules/psionicMaintenance'
 import { InkNumber, InkPicker, SheetBlock } from './SheetBits'
 import { TableText } from './TableRef'
+import { RuleLink } from './RuleLink'
 
 // Aba Psionics do Psionicist (Complete Psionics Handbook, cap. 1), feita
 // primeiro na web (2026-10-06): PSPs (máximo pela Tabela 5, com ajuste à mão,
@@ -37,7 +39,7 @@ import { TableText } from './TableRef'
 type PowerData = PsionicPower
 
 const newID = () => crypto.randomUUID().toUpperCase()
-const abilityShort: Record<string, string> = { constitution: 'CON', wisdom: 'WIS' }
+const abilityShort: Record<string, string> = { constitution: 'CON', wisdom: 'WIS', strength: 'STR' }
 
 /** Relatório da sessão do psionicista: PSPs gastos e o XP sugerido. */
 function PsionicReport({ c, sessionID, onClose }: { c: PlayerCharacter; sessionID: string | null; onClose: () => void }) {
@@ -64,9 +66,10 @@ function PsionicReport({ c, sessionID, onClose }: { c: PlayerCharacter; sessionI
   const { psp, avoided, xp } = psionicXP(uses)
   // Classe dupla (MC4b): psionicista anterior — o XP vai para a classe atual, com o bônus dela.
   const current = canonicalClass(c.characterClass)
-  const formerPsionicist = isDualClass(c) && current !== 'Psionicist'
+  const psionicClass = psionicClassOf(c)?.characterClass ?? 'Psionicist'
+  const formerPsionicist = isDualClass(c) && current !== psionicClass
   const restriction = formerPsionicist ? dualClassRestriction(c) : null
-  const prime = (formerPsionicist ? primeRequisites[current] : undefined) ?? primeRequisites.Psionicist
+  const prime = (formerPsionicist ? primeRequisites[current] : undefined) ?? primeRequisites[psionicClass]
   const base = Object.fromEntries(abilityStats.map((a) => [a, abilityEffect(c, a)?.normal ?? c.abilities[a]])) as Record<string, number>
   const applies = prime.every((a) => base[a] >= 16)
   const bonus = applies ? Math.floor(xp / 10) : 0
@@ -177,13 +180,16 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
   }, [])
 
   const p = c.psionics ?? emptyPsionics()
-  const edition = editionOf(p)
-  const owned = p.disciplines ?? []
+  const context = learnContext(c)
+  // Psi Warrior (HomeBrew): lista própria, 4 disciplinas abertas, sem modos de defesa nem versão revisada.
+  const psiWarrior = !!context.psiWarrior
+  const edition = psiWarrior ? 'original' : editionOf(p)
+  const owned = openDisciplines(p, context)
+  const modes = psiWarrior ? [] : (p.defenseModes ?? [])
   const known = p.powers ?? []
   // Multiclasse: tudo pelo nível de Psionicist (a principal pode ser outra classe).
-  const level = levelOf(c, 'Psionicist') ?? c.level
-  const limits = progression(level)
-  const context = learnContext(c)
+  const level = psionicLevel(c)
+  const limits = progression(level, context)
   const wild = context.wild ?? []
   const enhancedRule = enhancedRules[context.kitName ?? ''] ?? enhancedRules['Untutored One']
   // Aprimorado: marcado pelo teste, ou escolhido que o wild talent repetiu (mesmo se o poder entrou na ficha depois).
@@ -245,7 +251,7 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
     setUsePSP(costOf(name))
     const data = dataOf(name)
     // Modo de defesa: paga de novo a cada rodada ligada (os pauzinhos contam as rodadas).
-    const m = data ? upkeepOf(data, edition, (p.defenseModes ?? []).includes(name)) : null
+    const m = data ? upkeepOf(data, edition, modes.includes(name)) : null
     setMaintenance(m)
     setTarget('')
     setKeep(!!m)
@@ -282,7 +288,7 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
     const data = dataOf(name)
     return data ? (characterPowerScore(c, data)?.notes ?? []) : []
   }
-  const paid = paidAfter(usePSP, usePower ? scoreOf(usePower) : null, roll)
+  const paid = paidAfter(usePSP, usePower ? scoreOf(usePower) : null, roll, usePower ? dataOf(usePower)?.description.sections.powerScoreRollResults : null)
   const attacks = known.map((k) => k.name).filter(isAttackMode)
   const use = (name: string) => {
     choose(name)
@@ -331,7 +337,15 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
       <h2 className="paper-title">Psionics</h2>
       {error && <p className="paper-soft save-error">{error}</p>}
 
-      <SheetBlock title="Rules Version" trailing="costs, scores and descriptions">
+      {psiWarrior && (
+        <SheetBlock title="Psi Warrior" trailing={<>HomeBrew <RuleLink ruleID={psiWarriorRuleID} /></>}>
+          <p className="rec-soft psi-note">
+            In one round: one normal power, plus one with a preparation time of 0. In armor heavier than studded leather, no access to PSPs for that day.
+          </p>
+        </SheetBlock>
+      )}
+
+      {!psiWarrior && <SheetBlock title="Rules Version" trailing="costs, scores and descriptions">
         {edit ? (
           <EditionChips
             value={edition}
@@ -345,7 +359,7 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
         ) : (
           <p className="rec-value">{editionNames[edition]}</p>
         )}
-      </SheetBlock>
+      </SheetBlock>}
 
       <SheetBlock title="Psionic Strength Points" trailing={<TableText>CPsiH Tables 5 & 6</TableText>}>
         <div className="psi-psp">
@@ -370,7 +384,9 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
                     ? `by hand (Table 5 gives ${calculated})`
                     : bonus > 0
                       ? `from Table 5, plus ${bonus} from the wild talent`
-                      : 'from Table 5'}
+                      : psiWarrior
+                        ? 'from Table 5, then 8 + the Wisdom modifier per level'
+                        : 'from Table 5'}
               </TableText>
             </span>
             {edit && calculated !== null && p.pspMaxOverride != null && (
@@ -414,7 +430,7 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
             <InkPicker
               value={usePower}
               label="Power used"
-              options={[{ value: '', label: 'choose a power…' }, ...known.map((k) => ({ value: k.name, label: k.name, hint: k.tier ?? undefined })), ...wild.filter(Boolean).map((name) => ({ value: name, label: name, hint: 'wild talent' })), ...(p.defenseModes ?? []).map((m) => ({ value: m, label: m, hint: 'defense mode' }))]}
+              options={[{ value: '', label: 'choose a power…' }, ...known.map((k) => ({ value: k.name, label: k.name, hint: k.tier ?? undefined })), ...wild.filter(Boolean).map((name) => ({ value: name, label: name, hint: 'wild talent' })), ...modes.map((m) => ({ value: m, label: m, hint: 'defense mode' }))]}
               onChange={choose}
             />
             <label className="psi-field">
@@ -479,11 +495,11 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
         </SheetBlock>
       )}
 
-      <SheetBlock title="Disciplines" trailing={<TableText book="CPsiH">{`${owned.length} of ${limits.disciplines} at level ${level} (Table 4)`}</TableText>}>
+      <SheetBlock title="Disciplines" trailing={<TableText book="CPsiH">{psiWarrior ? 'all four open from 1st level' : `${owned.length} of ${limits.disciplines} at level ${level} (Table 4)`}</TableText>}>
         <div className="chip-row">
-          {(edit ? disciplines : owned).map((d) => (
+          {(edit && !psiWarrior ? disciplines : owned).map((d) => (
             <span key={d} className="psi-discipline">
-              {edit ? (
+              {edit && !psiWarrior ? (
                 <button className={owned.includes(d) ? 'chip chip-on' : 'chip'} aria-pressed={owned.includes(d)} onClick={() => toggleDiscipline(d)}>
                   <DisciplineIcon discipline={d} />
                   {d}
@@ -492,10 +508,10 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
                 <span className="chip chip-on">
                   <DisciplineIcon discipline={d} />
                   {d}
-                  {p.primaryDiscipline === d && ' ★'}
+                  {!psiWarrior && p.primaryDiscipline === d && ' ★'}
                 </span>
               )}
-              {edit && owned.includes(d) && (
+              {edit && !psiWarrior && owned.includes(d) && (
                 <button
                   className={p.primaryDiscipline === d ? 'psi-primary psi-primary-on' : 'psi-primary'}
                   title="Primary discipline"
@@ -674,7 +690,7 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
           </section>
         )}
         <p className={`rec-soft${over(counts.sciences, limits.sciences)}${over(counts.devotions, limits.devotions)}`}>
-          <TableText book="CPsiH">{counts.sciences > limits.sciences || counts.devotions > limits.devotions ? 'More powers than Table 4 allows at this level. ' : ''}</TableText>
+          <TableText book="CPsiH">{counts.sciences > limits.sciences || counts.devotions > limits.devotions ? psiWarrior ? 'More powers than the class allows at this level. ' : 'More powers than Table 4 allows at this level. ' : ''}</TableText>
         </p>
         <div className="psi-power-actions">
           {edit && (
@@ -688,7 +704,7 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
         </div>
       </SheetBlock>
 
-      <SheetBlock title="Defense Modes" trailing={context.untutored ? `${(p.defenseModes ?? []).length} learned · ${context.freeDefense ? `${context.freeDefense} free, any other` : 'each'} takes a Telepathy slot (${context.kitName})` : `${(p.defenseModes ?? []).length} of ${limits.defenseModes} (do not count as powers)`}>
+      {!psiWarrior && <SheetBlock title="Defense Modes" trailing={context.untutored ? `${(p.defenseModes ?? []).length} learned · ${context.freeDefense ? `${context.freeDefense} free, any other` : 'each'} takes a Telepathy slot (${context.kitName})` : `${(p.defenseModes ?? []).length} of ${limits.defenseModes} (do not count as powers)`}>
         <div className="chip-row">
           {edit
             ? defenseModes.map((m) => (
@@ -704,13 +720,14 @@ export function PsionicsPanel({ c, edit, campaignID }: { c: PlayerCharacter; edi
           {!edit && (p.defenseModes ?? []).length === 0 && <span className="rec-soft">—</span>}
         </div>
         {!context.untutored && (p.defenseModes ?? []).length > limits.defenseModes && <p className="paper-soft psi-over"><TableText book="CPsiH">More defense modes than Table 4 allows at this level.</TableText></p>}
-      </SheetBlock>
+      </SheetBlock>}
 
       {picking && powers && (
         <PowerPicker
           edition={edition}
-          powers={powers}
+          powers={powers.filter((x) => powerOpenTo(x, psiWarrior))}
           owned={owned}
+          limitsFrom={psiWarrior ? 'the class table' : undefined}
           known={new Set(known.map((k) => k.powerID ?? ''))}
           left={{
             Science: { left: limits.sciences - counts.sciences, limit: limits.sciences },

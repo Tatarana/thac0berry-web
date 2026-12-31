@@ -1,3 +1,4 @@
+import { powerOpenTo } from '../rules/psiWarrior'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { loadData } from '../data/load'
@@ -76,7 +77,7 @@ export function ForgeWildStep({
   const [search, setSearch] = useState('')
 
   useEffect(() => {
-    void loadData<PsionicPower[]>('psionic-powers.json').then(setPowers)
+    void loadData<PsionicPower[]>('psionic-powers.json').then((all) => setPowers(all.filter((p) => powerOpenTo(p, false))))
   }, [])
 
   // Untutored One: o talento vem sempre, até três poderes, e aprimora o que repetir.

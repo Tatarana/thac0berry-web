@@ -31,9 +31,9 @@ import { blankCharacter, createCharacter } from '../lib/roster'
 import { applyAutomatic, applyClassTables, markConsequencesReviewed, pendingConsequences } from '../rules/consequences'
 import type { Lean } from '../rules/alignment'
 import { emptyMarket, type MarketState } from '../rules/market'
-import { hasClass, rogueClass } from '../rules/multiclass'
+import { rogueClass } from '../rules/multiclass'
 import { TableHeroContext } from '../lib/tableHero'
-import { isUntutored } from '../rules/psionics'
+import { isUntutored, hasPsionics } from '../rules/psionics'
 import { defaultForgeSettings } from '../rules/campaignFilter'
 import { needsExceptionalRoll, rollExceptionalStrength } from '../rules/exceptionalStrength'
 import { matchRace } from '../rules/raceKit'
@@ -138,7 +138,7 @@ export function CharacterForge() {
 
   // Etapas extras depois das proficiências: poderes psiônicos (psionicista,
   // também multiclasse) ou o teste de wild talent (todos os outros) e magias (mago, bardo, clérigo, druida).
-  const psionic = hasClass(draft, 'Psionicist')
+  const psionic = hasPsionics(draft)
   // O Untutored One escolhe os poderes e depois ganha um wild talent.
   const untutored = isUntutored(draft)
   const casting = spellCasting(draft)

@@ -257,7 +257,9 @@ export function levelLimit(race: RaceName, characterClass: CharacterClass | stri
   if (!r) return 'forbidden'
   // Humano e Half-Vistani ("Although human in body…"): sem tabela de limite.
   if (r.noLevelLimit) return 'unlimited'
-  return levelTable(race).get(canonicalClass(characterClass)) ?? 'forbidden'
+  const cls = canonicalClass(characterClass)
+  // Psi Warrior (HomeBrew): o limite da raça como Fighter.
+  return levelTable(race).get(cls === 'Psi Warrior' ? 'Fighter' : cls) ?? 'forbidden'
 }
 
 // --- Tabelas da raça (página 4 da ficha) ---------------------------------------------

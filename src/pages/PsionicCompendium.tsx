@@ -83,7 +83,7 @@ export function PsionicCompendium() {
             <ViewChips view={view} onChange={setView} className="mm-chip" />
           </div>
           <h1 className="forge-title mm-title">Psionic Powers</h1>
-          <p className="forge-sub">The Complete Psionics Handbook, The Will and the Way and Dragon Magazine, as a map. Psionic Enhancements are in the list only.</p>
+          <p className="forge-sub">The Complete Psionics Handbook, The Will and the Way, Dragon Magazine and the HomeBrew powers of the Psi Warrior, as a map. Psionic Enhancements are in the list only.</p>
           <PsionicMap character={null} edition={edition} onEdition={chooseEdition} />
         </section>
       </div>
@@ -98,7 +98,7 @@ export function PsionicCompendium() {
         <h1 className="paper-title">Psionic Powers</h1>
         <p className="paper-soft">
           {powers
-            ? `${filtered.length} of ${powers.length} powers · Complete Psionics Handbook`
+            ? `${filtered.length} of ${powers.length} powers · Complete Psionics Handbook, other books and HomeBrew`
             : error
               ? `Could not load: ${error}`
               : 'Loading powers…'}
@@ -136,7 +136,7 @@ export function PsionicCompendium() {
                   <span className="kit-row-top">
                     <span className="spell-name">{power.title}</span>
                     <span className="spell-meta">
-                      {power.powerTier} · {pspCostText(power, edition)} PSP
+                      {power.exclusiveClasses ? 'HomeBrew · ' : ''}{power.powerTier} · {pspCostText(power, edition)} PSP
                     </span>
                   </span>
                   <span className="kit-summary">{power.description.briefSummary}</span>

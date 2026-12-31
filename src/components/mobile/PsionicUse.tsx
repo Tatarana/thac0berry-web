@@ -49,7 +49,7 @@ export function MobilePowerUse({
   const [busy, setBusy] = useState(false)
   const kitScore = characterPowerScore(c, power)
   const score = edition === 'original' ? (kitScore?.value ?? null) : null
-  const paid = paidAfter(psp, score, roll)
+  const paid = paidAfter(psp, score, roll, power.description.sections.powerScoreRollResults)
   const worked = paid.check?.result !== 'failure'
 
   async function use() {

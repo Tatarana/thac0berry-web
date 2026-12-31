@@ -9,16 +9,18 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { loadData } from '../data/load'
 import { genderOf, heroImages } from '../lib/forgeImages'
 import { powerMap } from '../lib/psionicMap'
-import { levelOf } from '../rules/multiclass'
 import {
   countedPowers,
   disciplineAction,
   learnContext,
+  psionicClassOf,
+  psionicLevel,
   psionicMaximum,
   disciplines,
   emptyPsionics,
   knownPowerKeys,
   learnVerdict,
+  openDisciplines,
   passesTierFilter,
   powerChoice,
   powerCounts,
@@ -33,6 +35,7 @@ import {
   type PsionicBook,
 } from '../rules/psionics'
 import { editionText, pspCostTag, pspCostText, type PsionicEdition } from '../rules/psionicEditions'
+import { powerOpenTo, psiWarriorDisciplines } from '../rules/psiWarrior'
 import { matchRace } from '../rules/raceKit'
 import type { PlayerCharacter, Psionics } from '../types/library'
 import { ForgeImage, ForgeSlotSockets } from './ForgeParts'
@@ -66,7 +69,7 @@ const blurbs: Record<string, string> = {
   Defense: 'Guard your mind in psionic combat',
 }
 
-const bookNames: Record<PsionicBook, string> = { CPH: 'Complete Psionics Handbook', WatW: 'The Will and the Way', Dragon: 'Dragon Magazine' }
+const bookNames: Record<PsionicBook, string> = { CPH: 'Complete Psionics Handbook', WatW: 'The Will and the Way', Dragon: 'Dragon Magazine', HomeBrew: 'HomeBrew (Psi Warrior)' }
 
 const tierNames: Record<PowerTierFilter, string> = { all: 'All powers', sciences: 'Sciences', devotions: 'Devotions' }
 
@@ -89,7 +92,7 @@ const ringStyle = (center: number, r: number): CSSProperties => ({ left: center 
 
 const newID = () => crypto.randomUUID().toUpperCase()
 
-const allBooks: Record<PsionicBook, boolean> = { CPH: true, WatW: true, Dragon: true }
+const allBooks: Record<PsionicBook, boolean> = { CPH: true, WatW: true, Dragon: true, HomeBrew: true }
 
 export function PsionicMap({
   character,
@@ -131,11 +134,17 @@ export function PsionicMap({
   }, [])
 
   // Multiclasse: os limites são do nível de Psionicist.
-  const level = character ? (levelOf(character, 'Psionicist') ?? character.level) : 1
-  const prog = progression(level)
+  const level = character ? psionicLevel(character) : 1
   const psi = character?.psionics ?? emptyPsionics()
   // Untutored One: modos de defesa ocupam vaga, e o wild talent já vem sabido (fora dos limites).
   const context = character ? learnContext(character) : {}
+  const psiWarrior = !!context.psiWarrior
+  const className = (character && psionicClassOf(character)?.characterClass) ?? 'Psionicist'
+  const prog = progression(level, context)
+  const open4 = openDisciplines(psi, context)
+  const shownBranches: Branch[] = psiWarrior ? [...psiWarriorDisciplines] : branches
+  // O Psi Warrior só tem os poderes HomeBrew; o Psionicist nunca os vê; a consulta mostra tudo.
+  const mapBooks = (Object.keys(bookNames) as PsionicBook[]).filter((b) => !character || b !== 'HomeBrew')
   const wild = context.wild ?? []
   /** Só quem tem personagem e pode editá-lo aprende ou esquece; o resto só consulta. */
   const learnable = !!character && !!mutate
@@ -149,12 +158,13 @@ export function PsionicMap({
     () =>
       (compendium ?? []).flatMap((p) => {
         const book = psionicBook(p.sources)
+        if (character && !powerOpenTo(p, psiWarrior)) return []
         return book && (p.powerTier === 'Science' || p.powerTier === 'Devotion') ? [{ data: p, book, choice: powerChoice(p, edition) }] : []
       }),
-    [compendium, edition],
+    [compendium, edition, character, psiWarrior],
   )
   const all = useMemo(() => entries.map((e) => e.choice), [entries])
-  const shown = entries.filter((e) => books[e.book] && passesTierFilter(e.choice, tierFilter))
+  const shown = entries.filter((e) => (psiWarrior || books[e.book]) && passesTierFilter(e.choice, tierFilter))
   const byID = new Map(entries.map((e) => [e.choice.id, e]))
 
   const change = (fn: (x: Psionics) => void) =>
@@ -215,14 +225,14 @@ export function PsionicMap({
   }, [focus, scale, size, box.w, box.h])
 
   // Visão geral: a mente no centro, os sete ramos em volta.
-  const satellites = branches.map((b, i) => {
-    const a = rad(-90 + (i * 360) / branches.length)
+  const satellites = shownBranches.map((b, i) => {
+    const a = rad(-90 + (i * 360) / shownBranches.length)
     const x = center + 285 * Math.cos(a)
     const y = center + 285 * Math.sin(a)
-    const taken = b === 'Defense' ? (psi.defenseModes ?? []).length > 0 : (psi.disciplines ?? []).includes(b)
+    const taken = b === 'Defense' ? (psi.defenseModes ?? []).length > 0 : open4.includes(b)
     const mine = shown.filter((e) => e.choice.discipline === b)
     const lit = mine.filter((e) => known.has(e.choice.key)).length
-    return { b, x, y, taken, primary: psi.primaryDiscipline === b, mine, lit }
+    return { b, x, y, taken, primary: !psiWarrior && psi.primaryDiscipline === b, mine, lit }
   })
   if (!map) for (const s of satellites) edges.push({ style: edgeStyle(center, center, s.x, s.y), lit: s.taken, hub: true })
 
@@ -242,7 +252,7 @@ export function PsionicMap({
   }
 
   const action = focus && focus !== 'Defense' ? disciplineAction(focus, level, psi, context) : null
-  const coreTaken = focus === 'Defense' ? (psi.defenseModes ?? []).length > 0 : !!focus && (psi.disciplines ?? []).includes(focus)
+  const coreTaken = focus === 'Defense' ? (psi.defenseModes ?? []).length > 0 : !!focus && open4.includes(focus)
 
   const pick = (p: PowerChoice) => {
     if (learnable && selected === p.id && learnVerdict(p, level, psi, all, context).ok) learnOrForget(p)
@@ -251,7 +261,7 @@ export function PsionicMap({
 
   const chosen = selected ? byID.get(selected) : undefined
   const verdict = chosen && learnable ? learnVerdict(chosen.choice, level, psi, all, context) : null
-  const portrait = character ? heroImages(matchRace(character.race), 'Psionicist', genderOf(character.sex)) : null
+  const portrait = character ? heroImages(matchRace(character.race), className, genderOf(character.sex)) : null
 
   return (
     <>
@@ -262,8 +272,8 @@ export function PsionicMap({
               <Glyph name="Mind" />
               {character ? 'Your mind' : 'The mind'}
             </button>
-            {branches.map((b) => {
-              const taken = b !== 'Defense' && (psi.disciplines ?? []).includes(b)
+            {shownBranches.map((b) => {
+              const taken = b !== 'Defense' && open4.includes(b)
               return (
                 <button key={b} type="button" className={focus === b ? 'mm-chip mm-chip-on' : taken ? 'mm-chip mm-chip-taken' : 'mm-chip'} aria-pressed={focus === b} onClick={() => open(b)}>
                   <Glyph name={b} />
@@ -274,8 +284,8 @@ export function PsionicMap({
           </nav>
 
           <div className="mm-bar">
-            <div className="mm-chips" aria-label="Sources">
-              {(Object.keys(bookNames) as PsionicBook[]).map((b) => (
+            {!psiWarrior && <div className="mm-chips" aria-label="Sources">
+              {mapBooks.map((b) => (
                 <button
                   key={b}
                   type="button"
@@ -287,8 +297,8 @@ export function PsionicMap({
                   {bookNames[b]}
                 </button>
               ))}
-            </div>
-            <EditionChips className="mm-chip" value={edition} onChange={onEdition} />
+            </div>}
+            {!psiWarrior && <EditionChips className="mm-chip" value={edition} onChange={onEdition} />}
             <div className="mm-chips" aria-label="Power type">
               {(Object.keys(tierNames) as PowerTierFilter[]).map((t) => (
                 <button
@@ -348,11 +358,11 @@ export function PsionicMap({
                       }),
                     )}
                     <div className="mm-mind" style={{ left: center - 84, top: center - 84 }}>
-                      {portrait ? <ForgeImage images={portrait} alt="Your psionicist" compact /> : <Glyph name="Mind" className="mm-mind-glyph" />}
+                      {portrait ? <ForgeImage images={portrait} alt={`Your ${className.toLowerCase()}`} compact /> : <Glyph name="Mind" className="mm-mind-glyph" />}
                     </div>
                     <div className="mm-mind-label" style={{ left: center - 110, top: center + 94 }}>
                       {character ? 'Your Mind' : 'The Mind'}
-                      <span>{character ? `Psionicist · level ${level}` : 'all psionic powers'}</span>
+                      <span>{character ? `${className} · level ${level}` : 'all psionic powers'}</span>
                     </div>
                     {satellites.map((s) => (
                       <div key={s.b}>
@@ -381,7 +391,7 @@ export function PsionicMap({
                       ← {character ? 'Your mind' : 'The mind'}
                     </button>
                     <div
-                      className={['mm-core', focus === 'Defense' ? 'mm-core-defense' : '', coreTaken ? 'mm-core-taken' : '', psi.primaryDiscipline === focus ? 'mm-core-primary' : ''].join(' ')}
+                      className={['mm-core', focus === 'Defense' ? 'mm-core-defense' : '', coreTaken ? 'mm-core-taken' : '', !psiWarrior && psi.primaryDiscipline === focus ? 'mm-core-primary' : ''].join(' ')}
                       style={{ left: center - 75, top: center - 75 }}
                     >
                       <Glyph name={focus} />
@@ -482,9 +492,9 @@ export function PsionicMap({
                   {portrait && <ForgeImage images={portrait} alt="" compact />}
                 </span>
                 <div>
-                  <b>Psionicist, level {level}</b>
+                  <b>{className}, level {level}</b>
                   <span>
-                    What this level lets you hold <span style={{ whiteSpace: 'nowrap' }}><TableText>(CPsiH Table 4)</TableText></span>
+                    What this level lets you hold <span style={{ whiteSpace: 'nowrap' }}>{psiWarrior ? '(HomeBrew)' : <TableText>(CPsiH Table 4)</TableText>}</span>
                   </span>
                 </div>
                 <div className="mm-psp" title={psp === null ? 'CPH Table 5 only covers Wisdom 15–18: write your maximum on the sheet.' : 'Psionic strength points (CPH Table 5)'}>
@@ -497,10 +507,10 @@ export function PsionicMap({
                 </div>
               </div>
               <div className="slot-pools mm-pools">
-                <ForgeSlotSockets label="Disciplines" used={(psi.disciplines ?? []).length} total={prog.disciplines} />
+                {!psiWarrior && <ForgeSlotSockets label="Disciplines" used={(psi.disciplines ?? []).length} total={prog.disciplines} />}
                 <ForgeSlotSockets label="Sciences" used={counts.sciences} total={prog.sciences} />
                 <ForgeSlotSockets label="Devotions" used={counts.devotions} total={prog.devotions} />
-                {!context.untutored && <ForgeSlotSockets label="Defense modes" used={(psi.defenseModes ?? []).length} total={prog.defenseModes} />}
+                {!context.untutored && !psiWarrior && <ForgeSlotSockets label="Defense modes" used={(psi.defenseModes ?? []).length} total={prog.defenseModes} />}
               </div>
               {context.untutored && (
                 <p className="mm-empty">
@@ -508,14 +518,14 @@ export function PsionicMap({
                 </p>
               )}
               <div className="mm-disc-list">
-                {(psi.disciplines ?? []).map((d) => {
+                {open4.map((d) => {
                   const mine = counted.filter((k) => k.discipline === d)
                   const sci = mine.filter((k) => k.tier === 'Science').length
                   return (
                     <button key={d} type="button" className="mm-disc-row" onClick={() => open(d as Branch)}>
                       <Glyph name={d} />
                       {d}
-                      {psi.primaryDiscipline === d ? (
+                      {!psiWarrior && psi.primaryDiscipline === d ? (
                         <em>Primary</em>
                       ) : (
                         <i>
@@ -525,7 +535,7 @@ export function PsionicMap({
                     </button>
                   )
                 })}
-                {(psi.disciplines ?? []).length === 0 && <p className="mm-empty">No discipline yet — open one on the map and make it your primary.</p>}
+                {open4.length === 0 && <p className="mm-empty">No discipline yet — open one on the map and make it your primary.</p>}
               </div>
             </div>
           )}
@@ -608,6 +618,8 @@ export function PsionicMap({
                     : 'Open a discipline on the map to see its powers and how they grow out of one another.'
                   : focus
                     ? `${blurbs[focus]}. Tap a power to read it; tap it again — or use the button — to learn it. Dim powers are out of reach: tap one to see why.`
+                    : psiWarrior
+                    ? `Your four disciplines are all open. Open one on the map to see its powers. At level ${level} you hold ${prog.devotions} devotions and ${prog.sciences || 'no'} science${prog.sciences === 1 ? '' : 's'}.`
                     : `Every psionicist starts with one discipline — the primary. Open one on the map to see its powers bloom around it, then claim it. At level ${level} you hold ${prog.sciences} science${prog.sciences > 1 ? 's' : ''} and ${prog.devotions} devotions.`}
               </p>
             </div>
@@ -617,10 +629,16 @@ export function PsionicMap({
             <div className="mm-card">
               <p className="mm-card-label">Laws of the mind</p>
               <ul className="mm-rules">
+                {psiWarrior ? <>
+                <li>Your level says how many sciences and devotions you hold, from any of the four disciplines.</li>
+                <li>No primary discipline, no prerequisites and no defense modes.</li>
+                <li>In one round: one normal power, plus one with a preparation time of 0.</li>
+                </> : <>
                 <li>Your first discipline is your primary. No other discipline may ever hold as many sciences — or devotions — as it does.</li>
                 <li>In every discipline, you need twice as many devotions as sciences.</li>
                 <li>Some powers grow out of others: learn the root before the branch.</li>
                 <li>{context.untutored ? (context.freeDefense ? `Untaught, you start with ${context.freeDefense} only: any other defense is a Telepathy power and takes a slot.` : 'Untaught, you get no free defenses: each is a Telepathy power and takes a slot.') : 'Defense modes are free of these limits; your level says how many.'}</li>
+                </>}
               </ul>
             </div>
           )}

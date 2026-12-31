@@ -13,7 +13,8 @@
 //   do mestre).
 
 import type { PlayerCharacter, PsionicPowerEntry, PsionicUse, Psionics } from '../types/library.ts'
-import { hasClass } from './multiclass.ts'
+import { hasClass, levelOf, type ClassChoice } from './multiclass.ts'
+import { psiWarriorDisciplines, psiWarriorPowerRows, psiWarriorPSPBase } from './psiWarrior.ts'
 import { editionPrerequisites, type PsionicEdition } from './psionicEditions.ts'
 
 export const disciplines = ['Clairsentience', 'Psychokinesis', 'Psychometabolism', 'Psychoportation', 'Telepathy', 'Metapsionics'] as const
@@ -36,8 +37,37 @@ export interface Progression {
   defenseModes: number
 }
 
-/** Tabela 4 (acima do 20º, vale a linha do 20º). */
-export function progression(level: number): Progression {
+// --- As classes com bloco psiônico: Psionicist (CPsiH) e Psi Warrior (HomeBrew) ---
+
+export type PsionicClass = 'Psionicist' | 'Psi Warrior'
+
+/** A classe que dá o bloco psiônico, com o nível dela; null = nenhuma. */
+export function psionicClassOf(c: ClassChoice): { characterClass: PsionicClass; level: number } | null {
+  for (const characterClass of ['Psionicist', 'Psi Warrior'] as const) {
+    const level = levelOf(c, characterClass)
+    if (level !== null) return { characterClass, level }
+  }
+  return null
+}
+
+/** Tem a aba Psionics (e PSPs de classe). */
+export const hasPsionics = (c: ClassChoice) => psionicClassOf(c) !== null
+
+/** O nível que conta para os poderes e PSPs (o do personagem, sem classe psiônica). */
+export const psionicLevel = (c: ClassChoice) => psionicClassOf(c)?.level ?? c.level
+
+/** O bloco psiônico segue as regras do Psi Warrior. */
+export const isPsiWarrior = (c: ClassChoice) => psionicClassOf(c)?.characterClass === 'Psi Warrior'
+
+/** PSPs por nível antes do modificador de Sabedoria. */
+export const pspBasePerLevel = (characterClass: PsionicClass | undefined) => (characterClass === 'Psi Warrior' ? psiWarriorPSPBase : 10)
+
+/** Tabela 4 (acima do 20º, vale a linha do 20º); com o contexto do Psi Warrior, a tabela dele. */
+export function progression(level: number, context: LearnContext = {}): Progression {
+  if (context.psiWarrior) {
+    const [devotions, sciences] = psiWarriorPowerRows[Math.max(1, Math.min(level, 20)) - 1]
+    return { disciplines: psiWarriorDisciplines.length, sciences, devotions, defenseModes: 0 }
+  }
   const [d, s, v, m] = progressionRows[Math.max(1, Math.min(level, 20)) - 1]
   return { disciplines: d, sciences: s, devotions: v, defenseModes: m }
 }
@@ -55,19 +85,19 @@ function abilityModifier(score: number): number | null {
  * PSPs máximos pela Tabela 5, ou null quando a tabela não cobre os atributos
  * (Sabedoria fora de 15–18, ou Inteligência/Constituição acima de 18).
  */
-export function pspMaximum(level: number, abilities: { wisdom: number; intelligence: number; constitution: number }): number | null {
+export function pspMaximum(level: number, abilities: { wisdom: number; intelligence: number; constitution: number }, perLevel = 10): number | null {
   const base = baseByWisdom[abilities.wisdom]
   const wis = abilityModifier(abilities.wisdom)
   const int = abilityModifier(abilities.intelligence)
   const con = abilityModifier(abilities.constitution)
   if (base === undefined || wis === null || int === null || con === null) return null
-  return base + int + con + Math.max(0, level - 1) * (10 + wis)
+  return base + int + con + Math.max(0, level - 1) * (perLevel + wis)
 }
 
 /** Tabela 5: PSPs ganhos a cada nível (10 + modificador de Sabedoria), ou null fora de 15–18. */
-export function pspPerLevel(wisdom: number): number | null {
+export function pspPerLevel(wisdom: number, perLevel = 10): number | null {
   const wis = abilityModifier(wisdom)
-  return baseByWisdom[wisdom] === undefined || wis === null ? null : 10 + wis
+  return baseByWisdom[wisdom] === undefined || wis === null ? null : perLevel + wis
 }
 
 /**
@@ -77,8 +107,8 @@ export function pspPerLevel(wisdom: number): number | null {
  * (de "9" para "10" passa por "1"), e um corte no meio perderia o valor; quem
  * mostra é que corta.
  */
-export function followPSPLevel(p: Psionics, from: number, to: number, wisdom: number): Psionics {
-  const gain = pspPerLevel(wisdom)
+export function followPSPLevel(p: Psionics, from: number, to: number, wisdom: number, perLevel = 10): Psionics {
+  const gain = pspPerLevel(wisdom, perLevel)
   const delta = gain === null ? 0 : (Math.max(1, to) - Math.max(1, from)) * gain
   if (delta === 0) return p
   const shift = (v: number | null | undefined) => (v == null ? v : v + delta)
@@ -111,12 +141,14 @@ export const untutoredBonus = (c: KitCharacter & Pick<PlayerCharacter, 'wildTale
 
 /** O máximo calculado: Tabela 5 mais o wild talent do Untutored One; null fora da tabela. */
 export function psionicMaximum(c: KitCharacter & Pick<PlayerCharacter, 'wildTalent' | 'abilities'>, level: number): number | null {
-  const base = pspMaximum(level, c.abilities)
+  const base = pspMaximum(level, c.abilities, pspBasePerLevel(psionicClassOf(c)?.characterClass))
   return base === null ? null : base + untutoredBonus(c)
 }
 
 /** Como o personagem aprende: o Untutored One conta os modos de defesa e já sabe os poderes do wild talent. */
 export interface LearnContext {
+  /** Psi Warrior (HomeBrew): lista própria, 4 disciplinas abertas, sem primária, pré-requisitos nem modos de defesa. */
+  psiWarrior?: boolean
   untutored?: boolean
   /** O nome do kit, para a tela. */
   kitName?: string
@@ -127,7 +159,10 @@ export interface LearnContext {
 }
 
 export const learnContext = (c: KitCharacter & Pick<PlayerCharacter, 'wildTalent'>): LearnContext =>
-  isUntutored(c) ? { untutored: true, kitName: untaughtKitName(c), wild: c.wildTalent?.powers ?? [], ...(freeDefenseOf(c) ? { freeDefense: freeDefenseOf(c)! } : {}) } : {}
+  isPsiWarrior(c) ? { psiWarrior: true } : isUntutored(c) ? { untutored: true, kitName: untaughtKitName(c), wild: c.wildTalent?.powers ?? [], ...(freeDefenseOf(c) ? { freeDefense: freeDefenseOf(c)! } : {}) } : {}
+
+/** As disciplinas abertas ao personagem: as que assumiu, ou as quatro do Psi Warrior. */
+export const openDisciplines = (psi: Pick<Psionics, 'disciplines'>, context: LearnContext = {}): string[] => (context.psiWarrior ? [...psiWarriorDisciplines] : (psi.disciplines ?? []))
 
 /** Os modos de defesa como poderes de Telepatia (Tower of Iron Will é ciência). */
 const modeEntry = (name: string): PsionicPowerEntry => ({
@@ -292,7 +327,7 @@ export type PowerTierFilter = 'all' | 'sciences' | 'devotions'
 export const passesTierFilter = (p: Pick<PowerChoice, 'science'>, filter: PowerTierFilter) =>
   filter === 'all' || (filter === 'sciences') === p.science
 
-export type PsionicBook = 'CPH' | 'WatW' | 'Dragon'
+export type PsionicBook = 'CPH' | 'WatW' | 'Dragon' | 'HomeBrew'
 
 /**
  * De que livro o poder vem, para o filtro do Forge. Os do Dragon Kings
@@ -301,6 +336,7 @@ export type PsionicBook = 'CPH' | 'WatW' | 'Dragon'
 export function psionicBook(sources: { book: string }[]): PsionicBook | null {
   const names = sources.map((s) => s.book)
   if (names.some((n) => n.includes('Complete Psionics'))) return 'CPH'
+  if (names.includes('HomeBrew')) return 'HomeBrew'
   if (names.length === 1 && names[0] === 'The Will and the Way') return 'WatW'
   if (names.length > 0 && names.every((n) => n.startsWith('Dragon Magazine'))) return 'Dragon'
   return null
@@ -375,7 +411,7 @@ export function syncPowerEntries(psi: Psionics, base: { id: string; discipline: 
 
 /** Disciplinas de poderes que ocupam vaga e o personagem não assumiu (o wild talent fica à parte). */
 export function untakenDisciplines(psi: Psionics, context: LearnContext = {}): string[] {
-  const taken = new Set(psi.disciplines ?? [])
+  const taken = new Set(openDisciplines(psi, context))
   const used = new Set(countedPowers(psi, context).map((k) => k.discipline))
   return disciplines.filter((d) => used.has(d) && !taken.has(d))
 }
@@ -390,8 +426,16 @@ export function knownPowerKeys(psi: Psionics): Set<string> {
  * compêndio, para achar os pré-requisitos e quem depende deste.
  */
 export function learnVerdict(power: PowerChoice, level: number, psi: Psionics, all: PowerChoice[], context: LearnContext = {}): LearnVerdict {
-  const prog = progression(level)
+  const prog = progression(level, context)
   const known = countedPowers(psi, context)
+  // Psi Warrior: só as vagas do nível contam.
+  if (context.psiWarrior) {
+    if (knownPowerKeys(psi).has(power.key)) return { ok: true, action: 'forget' }
+    const held = powerCounts(known)
+    if (power.science ? held.sciences < prog.sciences : held.devotions < prog.devotions) return { ok: true, action: 'learn' }
+    const limit = power.science ? prog.sciences : prog.devotions
+    return { ok: false, action: 'learn', reason: limit === 0 ? 'Psi warriors learn their first science at level 3.' : `No ${power.science ? 'science' : 'devotion'} left at level ${level} (you hold ${limit}).` }
+  }
   const modes = psi.defenseModes ?? []
   const mine = knownPowerKeys(psi)
   const wild = new Set((context.wild ?? []).map(powerKey))
@@ -474,6 +518,7 @@ export type DisciplineAction = { kind: 'take'; primary: boolean } | { kind: 'rel
 
 /** O que o núcleo da disciplina oferece: assumir, liberar ou nada (com o motivo). */
 export function disciplineAction(d: string, level: number, psi: Psionics, context: LearnContext = {}): DisciplineAction {
+  if (context.psiWarrior) return { kind: 'locked', label: 'Open to psi warriors' }
   const taken = psi.disciplines ?? []
   const isPrimary = psi.primaryDiscipline === d
   if (taken.includes(d)) {
