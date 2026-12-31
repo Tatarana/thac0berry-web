@@ -77,12 +77,32 @@ export function MovementHelp({ c }: { c: PlayerCharacter }) {
           </ul>
         </>
       )}
-      {!load && <p>The weight you carry is not counted: “Use encumbrance” is off.</p>}
+      {!load && <p>The weight you carry is not counted: the campaign does not use the Encumbrance rule.</p>}
       {combat && (
-        <p>
-          Combat Movement uses another scale: 5-foot squares in a 10–15 second round. It starts from the same base and adds the Strength and Dexterity adjustments:{' '}
-          {combatMovementText(combat)}.
-        </p>
+        <>
+          <p>
+            <b>Combat</b> uses another scale: 5-foot squares in a 10–15 second round. It starts from the same base and adds the Strength and Dexterity adjustments:{' '}
+            {combatMovementText(combat)}.
+          </p>
+          <table className="ac-rationale movement-help">
+            <tbody>
+              {combat.moves.map((x) => (
+                <tr key={x.kind}>
+                  <td>
+                    {x.label}
+                    <small>{x.note}</small>
+                  </td>
+                  <td>
+                    {x.squares} ({x.feet} ft)
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="movement-help-rule">
+            The rule, in Combat &amp; Tactics: <RuleLink ruleID="poct_ch01_movement" />
+          </p>
+        </>
       )}
       <p>What you write by hand in Jog, Run or Movement Rate takes the place of the calculated number.</p>
     </RuleLink>

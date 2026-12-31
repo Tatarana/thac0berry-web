@@ -2035,15 +2035,6 @@ a.shield-combatant-row:hover {
   font-weight: 700;
 }
 
-.rec-load-switch {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 4px;
-  font-size: 0.8rem;
-  cursor: pointer;
-}
-
 .rec-load-notes p {
   margin: 4px 0 0;
   font-size: 0.78rem;
@@ -2055,13 +2046,6 @@ a.shield-combatant-row:hover {
   padding: 4px 10px;
   border-left: 3px solid currentColor;
   font-size: 0.8rem;
-}
-
-.rec-move-note {
-  display: block;
-  font-size: 0.68rem;
-  font-style: italic;
-  color: var(--ink-soft);
 }
 
 /* Regras opcionais da campanha: o botão e o que ele faz. */
@@ -2152,6 +2136,18 @@ a.shield-combatant-row:hover {
 .rec-lines-4 { grid-template-columns: repeat(4, 1fr); }
 .rec-lines-5 { grid-template-columns: repeat(5, 1fr); }
 
+.rec-moves { display: grid; grid-template-columns: repeat(6, 1fr); }
+.rec-moves-both { grid-template-columns: 1.05fr repeat(6, 1fr); }
+
+.rec-moves + .rec-soft {
+  margin-top: 5px;
+}
+
+.rec-moves-row {
+  justify-content: center;
+  font-size: 0.72rem;
+}
+
 .rec-columns-2 {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
@@ -2231,6 +2227,15 @@ a.shield-combatant-row:hover {
   .rec-lines-4,
   .rec-lines-5 {
     grid-template-columns: repeat(3, 1fr);
+  }
+
+  .rec-moves {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .rec-moves-row {
+    grid-column: 1 / -1;
+    min-height: 0;
   }
 
   .rec-desc-split {
@@ -2324,6 +2329,31 @@ a.shield-combatant-row:hover {
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+/* Lista vazia: só a tarja, com o botão de acrescentar nela. */
+.sheet-block-bar .add-line {
+  margin: 0;
+  padding: 0 2px;
+  color: inherit;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: none;
+}
+
+.rec-empties {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* Equipamento: o maior bloco da página 2, com linhas mais baixas. */
+.rec-table.rec-gear {
+  align-self: start;
+}
+
+.rec-table.rec-gear td {
+  padding-block: 0;
 }
 
 /* Linhas de lista com fio fino embaixo (DottedRule do iPad) */
@@ -6752,6 +6782,18 @@ button.slot-dot:hover {
 
 .print-root .rec-lines-5 {
   grid-template-columns: repeat(5, 1fr);
+}
+
+.print-root .rec-moves {
+  grid-template-columns: repeat(6, 1fr);
+}
+
+.print-root .rec-moves-both {
+  grid-template-columns: 1.05fr repeat(6, 1fr);
+}
+
+.print-root .rec-moves-row {
+  grid-column: auto;
 }
 
 .print-root .rec-desc-split {

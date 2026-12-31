@@ -8,7 +8,7 @@ import { PaperModal } from './DetailBits'
 import { CompendiumPicker } from './CompendiumPicker'
 import { MonsterDetail } from './MonsterDetail'
 import type { Edit } from './RecordSheet'
-import { AddLine, Cell, InkInput, NumberCell, SectionTitle, SheetBlock, TextBox } from './SheetBits'
+import { AddLine, Cell, EmptyBlock, InkInput, NumberCell, SectionTitle, SheetBlock, TextBox } from './SheetBits'
 
 // Companheiros animais na ficha em papel (2026-12-04). O animal vem do compêndio
 // de monstros (ou é escrito à mão) e tudo o que veio de lá pode ser ajustado.
@@ -152,7 +152,8 @@ function CompanionCard({ x, set, remove, onAbout }: { x: Companion; set?: (patch
   )
 }
 
-export function Companions({ c, edit }: { c: PlayerCharacter; edit?: Edit }) {
+/** `compact` (página 2): sem nenhum companheiro, só a tarja com o botão. */
+export function Companions({ c, edit, compact }: { c: PlayerCharacter; edit?: Edit; compact?: boolean }) {
   const list = c.companions ?? []
   const [picking, setPicking] = useState(false)
   // Monstro com mais de uma variante (Bear: black, brown…): falta escolher qual.
@@ -177,15 +178,24 @@ export function Companions({ c, edit }: { c: PlayerCharacter; edit?: Edit }) {
   }
   const used = friendshipUsed(c)
   const limit = friendshipLimit(c)
+  const none = 'No animal companion yet. They come from the Animal Friendship or Find Companion spells, or as a ranger’s followers.'
+  const adder = edit && <AddLine label={compact && list.length === 0 ? 'add' : 'add companion'} onClick={() => setPicking(true)} />
+  const bar = compact && adder && list.length === 0
   return (
     <section className="rec-section companions">
-      <SectionTitle>Animal Companions</SectionTitle>
+      {bar ? (
+        <EmptyBlock title="Animal Companions" note={none}>
+          {adder}
+        </EmptyBlock>
+      ) : (
+        <SectionTitle>Animal Companions</SectionTitle>
+      )}
       {list.some((x) => x.origin === 'friendship') && (
         <p className={used > limit ? 'rec-soft companion-over' : 'rec-soft'}>
           Animal Friendship: {used} of {limit} Hit Dice (2 per level){used > limit ? ' — over the limit' : ''}.
         </p>
       )}
-      {list.length === 0 && <p className="rec-soft">No animal companion yet. They come from the Animal Friendship or Find Companion spells, or as a ranger&rsquo;s followers.</p>}
+      {list.length === 0 && !bar && <p className="rec-soft">{none}</p>}
       {list.map((x) => (
         <CompanionCard
           key={x.id}
@@ -196,7 +206,7 @@ export function Companions({ c, edit }: { c: PlayerCharacter; edit?: Edit }) {
         />
       ))}
       {error && <p className="rec-soft companion-over">Could not read the creature: {error}</p>}
-      {edit && <AddLine label="add companion" onClick={() => setPicking(true)} />}
+      {!bar && adder}
       {picking && (
         <CompendiumPicker<MonsterIndexEntry>
           title="Add an animal companion"

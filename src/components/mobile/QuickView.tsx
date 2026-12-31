@@ -206,7 +206,6 @@ function FightTab({ c }: { c: PlayerCharacter }) {
             ))}
           </ul>
           <p className="qv-hint">Squares per round. Movement {combatMovementText(moves)}{moves.baseItem && `, with base ${moves.normal} from ${moves.baseItem}`}. A square is 5 feet.</p>
-          {!c.usesEncumbrance && <p className="qv-hint">The weight carried is not counted: turn on “Use encumbrance” on page 2 of the paper sheet.</p>}
         </Block>
       )}
 

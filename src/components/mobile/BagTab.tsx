@@ -1,4 +1,4 @@
-import { useLoad } from '../../lib/campaignRules'
+import { useEncumbrance, useLoad } from '../../lib/campaignRules'
 import { loadLabel, movementPaces } from '../../rules/encumbrance'
 import { lineMovement } from '../../rules/movement'
 import { MovementHelp } from '../MovementHelp'
@@ -67,11 +67,12 @@ export function BagTab({ character: c }: { character: PlayerCharacter }) {
   }
   const spent = (item: QuantifiedItem) => item.quantity > 0 && (item.usedCount ?? 0) >= item.quantity
   const carried = useLoad(c)
-  const load = [
+  const weighs = useEncumbrance()
+  const load = !weighs ? [] : [
     ['Total weight', c.page2TotalWeight || (carried && `${carried.total} lb of ${carried.max} lb`)],
     ['Encumbrance', c.page2EquipmentEncumbrance || (carried && loadLabel[carried.category])],
     ['Movement rate', c.page2MovementRate || (carried && String(carried.move))],
-  ] as const
+  ]
   const written = c.page2Movement
   const { items, changed, computed } = movementPaces(c, carried)
   const pace = (key: keyof typeof computed) => (key === 'base' && changed ? '' : written?.[key]?.trim()) || computed[key]
@@ -134,14 +135,14 @@ export function BagTab({ character: c }: { character: PlayerCharacter }) {
       </Block>
 
       <Block title="Carrying">
-        <Pairs rows={[['Movement', items.value], ...load.map(([k, v]): [string, string] => [k, filled(v)])]} />
+        <Pairs rows={[['Movement', items.value], ...load.map(([k, v]): [string, string] => [String(k), filled(v || null)])]} />
         {paces.length > 0 && (
           <>
             <p className="sh-label">Travel and exploration (1-minute rounds) <MovementHelp c={c} /></p>
             <Pairs rows={paces.map(([k, v]) => [k, v])} />
           </>
         )}
-        {table && levels.length > 0 && (
+        {weighs && table && levels.length > 0 && (
           <>
             <p className="sh-label">Encumbrance table</p>
             <table className="qv-table">

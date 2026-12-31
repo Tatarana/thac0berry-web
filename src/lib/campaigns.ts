@@ -19,6 +19,8 @@ export interface CampaignRow {
   notes: string
   is_archived: boolean
   enabled_settings: string[] | null
+  /** Regra de carga (PHB cap. 6) nas fichas desta campanha. */
+  encumbrance: boolean
   /** Regra de carga: as moedas pesam (50 = 1 lb) nas fichas desta campanha. */
   coins_have_weight: boolean
   /** Movimento de combate do Player's Option: Combat & Tactics nas fichas desta campanha. */
@@ -102,7 +104,7 @@ export function useCampaignDoc(id: string | undefined, userID: string | null, li
     void (async () => {
       const { data, error } = await supabase
         .from('campaign')
-        .select('id, name, started_date, notes, is_archived, enabled_settings, coins_have_weight, player_option_movement, owner_id, version, updated_at')
+        .select('id, name, started_date, notes, is_archived, enabled_settings, encumbrance, coins_have_weight, player_option_movement, owner_id, version, updated_at')
         .eq('id', id)
         .is('deleted_at', null)
         .maybeSingle()

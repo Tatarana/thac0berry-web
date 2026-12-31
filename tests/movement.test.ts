@@ -46,7 +46,7 @@ test('sem o item, ou guardado, vale o próprio; digitado pelo nome exato também
 })
 
 test('a carga reduz o movimento das botas', () => {
-  const load = (lb: number) => characterLoad(dwarf([striding], { usesEncumbrance: true, ...gear(lb) }), false)!
+  const load = (lb: number) => characterLoad(dwarf([striding], { ...gear(lb) }), false)!
   assert.deepEqual([load(100).category, load(100).move, load(100).freeUpTo], ['unencumbered', 12, 185])
   assert.deepEqual([load(190).category, load(190).move], ['light', 8])
   assert.equal(load(190).computed.moderate.moveRate, '6')
@@ -64,7 +64,7 @@ test('quem já anda mais não perde: a melhor base vale, e bases não somam', ()
 })
 
 test('Boots of Speed: exemplo do livro (180 lb + 60 lb = 20), sem a carga reduzir de novo', () => {
-  const c = dwarf([wear('boots_of_speed')], { weight: '180 lb', usesEncumbrance: true, ...gear(55) })
+  const c = dwarf([wear('boots_of_speed')], { weight: '180 lb', ...gear(55) })
   assert.equal(movementWithItems(c, null, 60).value, 20)
   const load = characterLoad({ ...c, abilities: { ...c.abilities, strength: 10, exceptionalStrength: null } }, false)!
   assert.equal(load.category, 'moderate')
