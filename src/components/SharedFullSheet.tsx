@@ -1,6 +1,7 @@
+import { hasPsionics } from '../rules/psionics'
 import { useState } from 'react'
 import type { ServerSheet } from '../lib/useSpellSheets'
-import { allClasses, hasClass, isArcaneCasterAny, recordSheetPages } from '../rules/multiclass'
+import { allClasses, isArcaneCasterAny, recordSheetPages } from '../rules/multiclass'
 import { gypsyKnownSpellsOnly } from '../rules/ravenloft'
 import { separateCompanions } from '../rules/companions'
 import { Companions } from './Companions'
@@ -46,7 +47,7 @@ export function SharedFullSheet({
   const parts: [Part, string][] = [['record', 'Character sheet']]
   if (separateCompanions(c)) parts.push(['companions', 'Companions'])
   if (sheet) parts.push(['spells', 'Spell sheet'])
-  if (hasClass(c, 'Psionicist')) parts.push(['psionics', 'Psionics'])
+  if (hasPsionics(c)) parts.push(['psionics', 'Psionics'])
   if (isArcaneCasterAny(c)) parts.push(['spellbook', bookLabel])
   const hidden = [!showEquipment && page === 2 && 'Equipment and money', !showStory && page === 3 && 'Background and personality'].filter(Boolean)[0]
 
@@ -84,7 +85,7 @@ export function SharedFullSheet({
             sheets={sheet ? [sheet] : []}
             openSheetID={sheet?.id ?? null}
             hasCompanions={separateCompanions(c)}
-            hasPsionics={hasClass(c, 'Psionicist')}
+            hasPsionics={hasPsionics(c)}
             hasSpellbook={isArcaneCasterAny(c)}
             spellbookLabel={bookLabel}
             onPrint={(choice) => {

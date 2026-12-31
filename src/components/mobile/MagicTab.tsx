@@ -3,9 +3,9 @@ import { createPortal } from 'react-dom'
 import { loadData } from '../../data/load'
 import { damageText, shortCastingTime, type SpellIndexEntry } from '../../data/spells'
 import { useSheetSpells } from '../../lib/useSheetSpells'
-import { casterLevel, hasClass, hasSpellSheetAny, levelOf } from '../../rules/multiclass'
+import { casterLevel, hasSpellSheetAny } from '../../rules/multiclass'
 import { editionOf, pspCostText } from '../../rules/psionicEditions'
-import { emptyPsionics, isUntutored, psionicMaximum, pspMax, shortRange } from '../../rules/psionics'
+import { emptyPsionics, isUntutored, psionicMaximum, pspMax, shortRange, hasPsionics, isPsiWarrior, psionicLevel } from '../../rules/psionics'
 import { characterPowerScore, isCrystalFocus } from '../../rules/kitPsionics'
 import { gypsyKnownSpellsOnly } from '../../rules/ravenloft'
 import { preparedSpells } from '../../rules/sharedCharacter'
@@ -34,7 +34,7 @@ export function MagicTab({ character: c, sheets, edit, campaignID = null }: { ch
   const [openSpell, setOpenSpell] = useState<SpellIndexEntry | null>(null)
   const [openPower, setOpenPower] = useState<{ power: PsionicPower; pool: 'psionics' | 'wild'; defense: boolean } | null>(null)
   const [powers, setPowers] = useState<PsionicPower[]>([])
-  const psionicist = hasClass(c, 'Psionicist')
+  const psionicist = hasPsionics(c)
   const wild = hasWildTalent(c.wildTalent) ? c.wildTalent : null
 
   useEffect(() => {
@@ -62,10 +62,10 @@ export function MagicTab({ character: c, sheets, edit, campaignID = null }: { ch
   const spheres = Object.entries(c.sphereAccess ?? {})
   const levels = [...new Set(book.map((s) => s.level ?? 0))]
 
-  const edition = editionOf(c.psionics)
-  const total = psionicist ? pspMax(c.psionics, psionicMaximum(c, levelOf(c, 'Psionicist') ?? c.level)) : null
+  const edition = isPsiWarrior(c) ? 'original' : editionOf(c.psionics)
+  const total = psionicist ? pspMax(c.psionics, psionicMaximum(c, psionicLevel(c))) : null
   const known = c.psionics?.powers ?? []
-  const modes = c.psionics?.defenseModes ?? []
+  const modes = isPsiWarrior(c) ? [] : (c.psionics?.defenseModes ?? [])
   const psiCurrent = Math.max(0, c.psionics?.pspCurrent ?? total ?? 0)
   const wildMax = Math.max(0, wild?.psionicStrengthPoints ?? 0)
   const wildCurrent = Math.max(0, wild?.pspCurrent ?? wildMax)

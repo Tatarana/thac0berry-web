@@ -32,7 +32,8 @@ export function specializationRule(c: ClassChoice): SpecializationRule {
     return { allowed: fighter, knifeOnly: false, multiClassNote: fighter }
   }
   const cls = canonicalClass(c.characterClass)
-  if (cls === 'Fighter') return { allowed: true, knifeOnly: false, multiClassNote: false }
+  // O Psi Warrior (HomeBrew) especializa como o Fighter.
+  if (cls === 'Fighter' || cls === 'Psi Warrior') return { allowed: true, knifeOnly: false, multiClassNote: false }
   if (cls === 'Gladiator') return { allowed: true, knifeOnly: false, multiClassNote: false, multiple: true }
   if (cls === 'Gypsy') return { allowed: true, knifeOnly: true, multiClassNote: false }
   return { allowed: false, knifeOnly: false, multiClassNote: false }

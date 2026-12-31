@@ -86,6 +86,8 @@ export const primeRequisites: Record<string, Ability[]> = {
   Fighter: ['strength'],
   // Dark Sun: Strength 16 dá os 10% (e só a Força: a classe não tem outro atributo principal).
   Gladiator: ['strength'],
+  // HomeBrew: Strength e Wisdom 16 dão os 10%.
+  'Psi Warrior': ['strength', 'wisdom'],
   Paladin: ['strength', 'charisma'],
   Ranger: ['strength', 'dexterity', 'wisdom'],
   Mage: ['intelligence'],

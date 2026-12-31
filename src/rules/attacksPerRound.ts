@@ -14,7 +14,7 @@ import { weaponProficiencyKey } from './rules.ts'
 import { weaponUse } from './weaponAdjust.ts'
 
 /** Guerreiros da Tabela 15 (o Gladiator de Dark Sun é guerreiro). */
-const warriors = new Set(['Fighter', 'Paladin', 'Ranger', 'Gladiator'])
+const warriors = new Set(['Fighter', 'Paladin', 'Ranger', 'Gladiator', 'Psi Warrior'])
 
 /** Faixa de nível das duas tabelas: 1-6, 7-12, 13+. */
 const band = (level: number) => (level >= 13 ? 2 : level >= 7 ? 1 : 0)

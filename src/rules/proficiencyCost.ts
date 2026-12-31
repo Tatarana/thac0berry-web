@@ -9,6 +9,7 @@
 import { normalize } from '../lib/search.ts'
 import type { PlayerCharacter, ProficiencyEntry, ProficiencyGrant } from '../types/library.ts'
 import { allClasses } from './multiclass.ts'
+import { classBonusProficiencies } from './psiWarrior.ts'
 import { grantProficiencies, matchRace, raceBonusProficiencies, revokeProficiencies } from './raceKit.ts'
 import { canonicalClass, classGroup } from './rules.ts'
 
@@ -21,6 +22,7 @@ const crossovers: Record<string, ProficiencyGroup[]> = {
   Druid: ['General', 'Priest', 'Warrior'],
   Fighter: ['General', 'Warrior'],
   Gladiator: ['General', 'Warrior'],
+  'Psi Warrior': ['General', 'Warrior'],
   Mage: ['General', 'Wizard'],
   Paladin: ['General', 'Priest', 'Warrior'],
   Ranger: ['General', 'Warrior', 'Wizard'],
@@ -174,12 +176,24 @@ export function setKitBonusChoice(c: Pick<PlayerCharacter, 'proficiencies'>, kit
 }
 
 /**
+ * As proficiências que a classe dá de graça (só o Psi Warrior, HomeBrew): dá as
+ * da classe atual e tira as de uma classe que não é mais a do personagem.
+ */
+export function syncClassProficiencies(c: Pick<PlayerCharacter, 'proficiencies'>, characterClass: string, compendium: CompendiumProficiency[]) {
+  const cls = canonicalClass(characterClass)
+  const old = new Set((c.proficiencies ?? []).flatMap((e) => (e.grantedBy?.kind === 'class' && e.grantedBy.name !== cls ? [e.grantedBy.name] : [])))
+  for (const name of old) revokeProficiencies(c, { kind: 'class', name }, new Set(), compendium)
+  grantProficiencies(c, { kind: 'class', name: cls }, classBonusProficiencies(cls), compendium)
+}
+
+/**
  * Deixa as proficiências bônus de raça e kit em dia no construtor: tira as de
  * uma raça ou kit que não é mais o do personagem (no Forge troca-se à vontade e
  * nada foi usado ainda) e dá as atuais, de graça (0 slots), sem repetir.
  */
-export function syncBonusProficiencies(c: Pick<PlayerCharacter, 'proficiencies' | 'race' | 'kit'>, kitBonus: string[], compendium: CompendiumProficiency[]) {
+export function syncBonusProficiencies(c: Pick<PlayerCharacter, 'proficiencies' | 'race' | 'kit'> & Partial<Pick<PlayerCharacter, 'characterClass'>>, kitBonus: string[], compendium: CompendiumProficiency[]) {
   const race = matchRace(c.race)
+  if (c.characterClass) syncClassProficiencies(c, c.characterClass, compendium)
   const current: ProficiencyGrant[] = [
     ...(race ? [{ kind: 'race' as const, name: race }] : []),
     ...(c.kit ? [{ kind: 'kit' as const, name: c.kit }] : []),
@@ -187,7 +201,7 @@ export function syncBonusProficiencies(c: Pick<PlayerCharacter, 'proficiencies' 
   const stale = new Map<string, ProficiencyGrant>()
   for (const e of c.proficiencies ?? []) {
     const g = e.grantedBy
-    if (!g || g.kind === 'tribe') continue
+    if (!g || g.kind === 'tribe' || g.kind === 'class') continue
     if (!current.some((x) => x.kind === g.kind && x.name === g.name)) stale.set(`${g.kind}:${g.name}`, g)
   }
   for (const g of stale.values()) revokeProficiencies(c, g, new Set(), compendium)

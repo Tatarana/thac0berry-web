@@ -1,3 +1,4 @@
+import { hasPsionics } from '../rules/psionics'
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { useAuth } from '../auth/context'
@@ -39,7 +40,7 @@ import { useBackTo } from '../lib/shieldBack'
 import { spellSheetBasis } from '../lib/roster'
 import { fillCatalogACBonuses } from '../rules/armorClass'
 import { spellUsageCounts, startSpellSheet } from '../rules/spellSheets'
-import { allClasses, hasClass, type ClassChoice, hasSpellSheetAny, isArcaneCasterAny, recordSheetPages } from '../rules/multiclass'
+import { allClasses, type ClassChoice, hasSpellSheetAny, isArcaneCasterAny, recordSheetPages } from '../rules/multiclass'
 import type { PlayerCharacter } from '../types/library'
 import { TableHeroContext } from '../lib/tableHero'
 
@@ -569,7 +570,7 @@ export function CharacterSheet() {
                   <EffectsIcon />
                 </button>
                 {/* Psionicist: aba Psionics (PSPs, disciplinas, poderes, modos de defesa). */}
-                {hasClass(character, 'Psionicist') && (
+                {hasPsionics(character) && (
                   <button
                     className={view === 'psionics' ? 'paper-tab paper-tab-on' : 'paper-tab'}
                     title="Psionics"
@@ -626,7 +627,7 @@ export function CharacterSheet() {
                   sheets={sheets ?? []}
                   openSheetID={view === 'spells' && sheets && sheets.length > 0 ? sheets[openSheetDay(sheets) - 1].id : null}
                   hasCompanions={separateCompanions(character)}
-                  hasPsionics={hasClass(character, 'Psionicist')}
+                  hasPsionics={hasPsionics(character)}
                   hasSpellbook={isArcaneCasterAny(character)}
                   spellbookLabel={gypsyKnownSpellsOnly(character) ? 'Known Spells' : 'My Spellbook'}
                   onPrint={(choice) => {
@@ -649,7 +650,7 @@ export function CharacterSheet() {
               )}
               {view === 'spellbook' && isArcaneCasterAny(character) && <WizardSpellbook c={character} edit={edit} />}
               {view === 'notebook' && id && <Notebook characterID={id} userID={userID} />}
-              {view === 'psionics' && hasClass(character, 'Psionicist') && <PsionicsPanel key={character.id} c={character} edit={edit} campaignID={campaignID} />}
+              {view === 'psionics' && hasPsionics(character) && <PsionicsPanel key={character.id} c={character} edit={edit} campaignID={campaignID} />}
               {view === 'companions' && <Companions c={character} edit={edit} />}
               {effectsOpen && <ActiveEffectsWindow c={character} edit={edit} onClose={() => setEffectsOpen(false)} />}
               {/* Regeneração em curso: janela flutuante em qualquer página da ficha (ajuste 4). */}

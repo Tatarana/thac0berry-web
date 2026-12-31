@@ -62,16 +62,20 @@ export interface PowerCheck {
  * CPsiH: 1d20 igual ou abaixo do score funciona. 20 sempre falha; 1 sempre
  * funciona, mas no mínimo (às vezes com um efeito colateral); igual ao score =
  * resultado especial (regra opcional, descrito no poder). Falha custa metade,
- * arredondada para cima.
+ * arredondada para cima. `loseAllOn20`: poder HomeBrew cujo 20 gasta tudo.
  */
-export function powerCheck(roll: number, score: number, cost: number): PowerCheck {
+export function powerCheck(roll: number, score: number, cost: number, loseAllOn20 = false): PowerCheck {
   const half = Math.ceil(cost / 2)
+  if (roll >= 20 && loseAllOn20) return { result: 'failure', psp: cost, note: 'A 20 always fails: this power costs all the PSPs.' }
   if (roll >= 20) return { result: 'failure', psp: half, note: 'A 20 always fails: half the cost.' }
   if (roll <= 1) return { result: 'minimum', psp: cost, note: 'A 1 always works, at the minimum (often with a quirk; see the power).' }
   if (roll === score) return { result: 'special', psp: cost, note: 'Rolled the power score: special result (see the power).' }
   if (roll < score) return { result: 'success', psp: cost, note: 'Success.' }
   return { result: 'failure', psp: half, note: 'Failed: half the cost, rounded up.' }
 }
+
+/** O 20 deste poder gasta todos os PSPs? Só os HomeBrew dizem isso, no texto do resultado 20. */
+export const losesAllOn20 = (results: { criticalFailure20: string } | null | undefined) => /\bspends all the PSPs\b/i.test(results?.criticalFailure20 ?? '')
 
 // --- Recuperação (Tabela 6) ---
 

@@ -37,6 +37,8 @@ import { classLabel, classLevels, dualClassRestriction, dualProficiencyNote, for
 import { MultiClassWindow } from './MultiClass'
 import { KitSpellcastingWindow } from './KitSpellcasting'
 import { armorOptimizationBonus, darkSunClasses, darkSunWarnings, gladiatorFollowersLevel, isGladiator, unarmedCombatBonus } from '../rules/darkSun'
+import { HOMEBREW, homeBrewClasses, isPsiWarriorClass, psiWarriorRuleID, psiWarriorWarnings } from '../rules/psiWarrior'
+import { syncClassProficiencies } from '../rules/proficiencyCost'
 import { gypsyLore, ravenloftClasses, ravenloftWarnings, scareChecks } from '../rules/ravenloft'
 import { kitBonusProficiencies, setKitBonusChoice, unresolvedKitBonusChoices } from '../rules/proficiencyCost'
 import { kitProficiencyWarnings, kitWeaponWarnings } from '../rules/kitRequirements'
@@ -110,7 +112,7 @@ const alignmentOptions: [string, string][] = [
 // Decisão do usuário (2026-10-17): as classes de outro livro (Ninja, Psionicist) e as de
 // cenário (Anchorite, Gypsy — Domains of Dread) sempre aparecem; não bater com a campanha
 // só vira aviso (ravenloftWarnings), nunca some da lista.
-const classOptions: CharacterClass[] = ['Fighter', 'Paladin', 'Ranger', 'Mage', 'Cleric', 'Druid', 'Thief', 'Bard', 'Ninja', 'Psionicist', ...ravenloftClasses, ...darkSunClasses]
+const classOptions: CharacterClass[] = ['Fighter', 'Paladin', 'Ranger', 'Mage', 'Cleric', 'Druid', 'Thief', 'Bard', 'Ninja', 'Psionicist', ...ravenloftClasses, ...darkSunClasses, ...homeBrewClasses]
 
 /** "Read Magic" do compêndio (1º círculo arcano), para o grimório do mago novo. */
 async function findReadMagic(): Promise<{ id: string; name: string } | null> {
@@ -126,7 +128,7 @@ function ClassSelect({
   value: CharacterClass
   onChange: (cls: CharacterClass, readMagic: { id: string; name: string } | null) => void
 }) {
-  const options = classOptions.map((cls) => ({ value: cls, label: cls }))
+  const options = classOptions.map((cls) => ({ value: cls, label: cls, ...(isPsiWarriorClass(cls) ? { hint: HOMEBREW } : {}) }))
   if (!classOptions.includes(value)) options.unshift({ value, label: value })
   return (
     <InkPicker
@@ -190,7 +192,7 @@ function RecordHeader({
    * (perguntando antes pelas já usadas: marcadas ou com notas) e põe as da
    * nova, junto com a mudança, numa gravação só.
    */
-  async function regrant(old: ProficiencyGrant | null, next: ProficiencyGrant | null, names: string[] | ((compendium: Proficiency[]) => string[]), change: (x: PlayerCharacter) => void) {
+  async function regrant(old: ProficiencyGrant | null, next: ProficiencyGrant | null, names: string[] | ((compendium: Proficiency[]) => string[]), change: (x: PlayerCharacter, compendium: Proficiency[]) => void) {
     if (!edit) return
     const compendium = await loadData<Proficiency[]>('proficiencies.json')
     let keep = new Set<string>()
@@ -206,7 +208,7 @@ function RecordHeader({
     }
     edit((x) => {
       if (old) revokeProficiencies(x, old, keep, compendium)
-      change(x)
+      change(x, compendium)
       if (next) grantProficiencies(x, next, typeof names === 'function' ? names(compendium) : names, compendium)
     })
   }
@@ -218,7 +220,7 @@ function RecordHeader({
   const extraClasses = c.multiClasses ?? []
   // Multiclasse e demi-bardo (MC5): todos os avisos de classe e kit.
   // Ravenloft (docs/ravenloft.md): requisitos da classe e campanha sem o cenário.
-  const multiWarnings = [...classWarnings(c), ...ravenloftWarnings(c, campaignSettings), ...darkSunWarnings(c, campaignSettings)]
+  const multiWarnings = [...classWarnings(c), ...ravenloftWarnings(c, campaignSettings), ...darkSunWarnings(c, campaignSettings), ...psiWarriorWarnings(c)]
   return (
     <header className="rec-header">
       {dialog}
@@ -237,7 +239,11 @@ function RecordHeader({
                   value={c.characterClass}
                   onChange={(cls, readMagic) => {
                     // A troca de classe tira o kit (changeClass); as bônus dele saem junto.
-                    void regrant(kitGrant(c.kit), null, [], (x) => changeClass(x, cls, readMagic)).then(() =>
+                    void regrant(kitGrant(c.kit), null, [], (x, compendium) => {
+                      changeClass(x, cls, readMagic)
+                      // O Psi Warrior ganha Psionic Detection de graça; ao sair da classe, ela sai.
+                      syncClassProficiencies(x, cls, compendium)
+                    }).then(() =>
                       onClassChanged?.({ characterClass: cls, level: c.level, multiClasses: c.multiClasses, formerClasses: c.formerClasses }),
                     )
                   }}
@@ -738,6 +744,7 @@ function SavingThrowsBlock({ c, edit }: { c: PlayerCharacter; edit?: Edit }) {
       </table>
       <ScareChecksTable c={c} />
       <GladiatorTable c={c} />
+      <PsiWarriorTable c={c} />
     </section>
   )
 }
@@ -779,6 +786,38 @@ function GladiatorTable({ c }: { c: PlayerCharacter }) {
           <td className="rec-row-label">Followers</td>
           <td className="rec-value rec-strong">{c.level >= gladiatorFollowersLevel ? 'gladiators arrive' : `from level ${gladiatorFollowersLevel}`}</td>
         </tr>
+      </tbody>
+    </table>
+  )
+}
+
+/** Benefícios e limites do Psi Warrior (HomeBrew). */
+function PsiWarriorTable({ c }: { c: PlayerCharacter }) {
+  if (!isPsiWarriorClass(c.characterClass)) return null
+  const rows: [string, string, string][] = [
+    ['Mental resistance', '+1 on saves', 'On saving throws against mental and psionic attacks and charm effects; not added to the table above'],
+    ['Armor', 'up to studded leather', 'Shields allowed, hide armor not. In heavier armor: no access to PSPs for that day'],
+    ['Hit points', c.level >= 10 ? '+3 per level' : 'd8 up to 9th level', 'From the 10th level on, 3 hit points per level with no die and no Constitution bonus'],
+  ]
+  return (
+    <table className="rec-table rec-scare">
+      <thead>
+        <tr>
+          <th className="rec-row-label">
+            Psi warrior (HomeBrew) <RuleLink ruleID={psiWarriorRuleID} />
+          </th>
+          <th>Level {c.level}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map(([label, value, title]) => (
+          <tr key={label}>
+            <td className="rec-row-label" title={title}>
+              {label}
+            </td>
+            <td className="rec-value rec-strong">{value}</td>
+          </tr>
+        ))}
       </tbody>
     </table>
   )

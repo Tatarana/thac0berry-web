@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { allClasses, isDualClass, isMultiClass, multiClassThiefArmorRule, referenceSections, type ReferenceSection } from '../rules/multiclass'
+import { psiWarriorPowerRows, psiWarriorPSPBase, psiWarriorRuleID } from '../rules/psiWarrior'
 import { armorPenaltyRows, attackVsDefenseRows, baseByWisdom, classAwardRows, defenseModeColumns, progressionRows, recoveryRows } from '../rules/psionics'
 import {
   constitutionSaveBonusApplies,
@@ -220,6 +221,7 @@ function WizardTablesPage({ c, level }: { c: PlayerCharacter; level: number }) {
 function WarriorTablesPage({ cls, multiClass }: { cls: CanonicalClass; multiClass: boolean }) {
   const group = proficiencyTableGroup(cls)
   const isFighter = cls === 'Fighter'
+  const isPsiWarrior = cls === 'Psi Warrior'
   const spec: [string, string][] = [
     [
       'Who',
@@ -227,6 +229,8 @@ function WarriorTablesPage({ cls, multiClass }: { cls: CanonicalClass; multiClas
         ? 'Single-class fighters only — a multi-class character cannot specialize (PHB, Chapter 5).'
         : isFighter
           ? 'Your class (Fighter) — eligible.'
+          : isPsiWarrior
+          ? 'Your class (Psi Warrior, HomeBrew) — eligible, like a fighter.'
           : 'Fighters only — never Paladins or Rangers, even though they share this page.',
     ],
     ['Melee', '1 extra proficiency slot → +1 to hit, +2 damage.'],
@@ -402,6 +406,95 @@ function RogueTablesPage({ cls, level, multiClass }: { cls: CanonicalClass; leve
 
 const signed = (n: number) => (n > 0 ? `+${n}` : String(n))
 
+/** Tabela 5 do CPsiH; `perLevel`: o que cada nível soma antes do modificador de Sabedoria. */
+function InherentPotential({ wisdom, perLevel }: { wisdom: number; perLevel: number }) {
+  return (
+    <RefTable
+      title="Table 5: Inherent Potential"
+      ruleID="cpsih_ch01_psionic_strength_points"
+      footnotes={['1st level: the base score for Wisdom, plus the modifiers for Intelligence and Constitution.', `Each new level: ${perLevel} + the Wisdom modifier.`]}
+    >
+      <thead>
+        <tr>
+          <th>Ability Score</th>
+          <th>Base Score</th>
+          <th>Ability Modifier</th>
+        </tr>
+      </thead>
+      <tbody>
+        {Object.entries(baseByWisdom).map(([score, base], i) => (
+          <tr key={score}>
+            <td className={hl(Number(score) === wisdom)}>{score}</td>
+            <td className={hl(Number(score) === wisdom)}>{base}</td>
+            <td className={hl(Number(score) === wisdom)}>{i === 0 ? '0' : signed(i)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </RefTable>
+  )
+}
+
+/** Tabela 6 do CPsiH. */
+function PSPRecovery() {
+  return (
+    <RefTable
+      title="Table 6: Psionic Strength Recovery"
+      ruleID="cpsih_ch01_psionic_strength_points"
+      footnotes={[
+        '* "Hard exertion" includes fighting, running, digging, walking while encumbered, climbing, exploring a dungeon, swimming, and any other activity the DM wants to include.',
+        "** Use of the psionicist's Rejuvenation proficiency.",
+      ]}
+    >
+      <thead>
+        <tr>
+          <th className="ref-left">Physical Activity</th>
+          <th>PSPs Recovered</th>
+        </tr>
+      </thead>
+      <tbody>
+        {recoveryRows.map(([activity, rate]) => (
+          <tr key={activity}>
+            <td className="ref-left">{activity}</td>
+            <td>{rate}</td>
+          </tr>
+        ))}
+      </tbody>
+    </RefTable>
+  )
+}
+
+/** Psi Warrior (HomeBrew): poderes e PSPs. */
+function PsiWarriorTables({ c, level }: { c: PlayerCharacter; level: number }) {
+  const row = Math.max(1, Math.min(level, 20))
+  return (
+    <>
+      <RefTable title="Psi Warrior: Powers Known (HomeBrew)" ruleID={psiWarriorRuleID}>
+        <thead>
+          <tr>
+            <th>Lvl</th>
+            <th>Devotions</th>
+            <th>Sciences</th>
+          </tr>
+        </thead>
+        <tbody>
+          {psiWarriorPowerRows.map((values, i) => (
+            <tr key={i}>
+              <td className={hl(i + 1 === row)}>{i + 1}</td>
+              {values.map((v, j) => (
+                <td key={j} className={hl(i + 1 === row)}>
+                  {v || '—'}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </RefTable>
+      <InherentPotential wisdom={c.abilities.wisdom} perLevel={psiWarriorPSPBase} />
+      <PSPRecovery />
+    </>
+  )
+}
+
 function PsionicistTables({ c, level }: { c: PlayerCharacter; level: number }) {
   const row = Math.max(1, Math.min(level, 20))
   const wisdom = c.abilities.wisdom
@@ -431,51 +524,8 @@ function PsionicistTables({ c, level }: { c: PlayerCharacter; level: number }) {
           ))}
         </tbody>
       </RefTable>
-      <RefTable
-        title="Table 5: Inherent Potential"
-        ruleID="cpsih_ch01_psionic_strength_points"
-        footnotes={['1st level: the base score for Wisdom, plus the modifiers for Intelligence and Constitution.', 'Each new level: 10 + the Wisdom modifier.']}
-      >
-        <thead>
-          <tr>
-            <th>Ability Score</th>
-            <th>Base Score</th>
-            <th>Ability Modifier</th>
-          </tr>
-        </thead>
-        <tbody>
-          {Object.entries(baseByWisdom).map(([score, base], i) => (
-            <tr key={score}>
-              <td className={hl(Number(score) === wisdom)}>{score}</td>
-              <td className={hl(Number(score) === wisdom)}>{base}</td>
-              <td className={hl(Number(score) === wisdom)}>{i === 0 ? '0' : signed(i)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </RefTable>
-      <RefTable
-        title="Table 6: Psionic Strength Recovery"
-        ruleID="cpsih_ch01_psionic_strength_points"
-        footnotes={[
-          '* "Hard exertion" includes fighting, running, digging, walking while encumbered, climbing, exploring a dungeon, swimming, and any other activity the DM wants to include.',
-          "** Use of the psionicist's Rejuvenation proficiency.",
-        ]}
-      >
-        <thead>
-          <tr>
-            <th className="ref-left">Physical Activity</th>
-            <th>PSPs Recovered</th>
-          </tr>
-        </thead>
-        <tbody>
-          {recoveryRows.map(([activity, rate]) => (
-            <tr key={activity}>
-              <td className="ref-left">{activity}</td>
-              <td>{rate}</td>
-            </tr>
-          ))}
-        </tbody>
-      </RefTable>
+      <InherentPotential wisdom={wisdom} perLevel={10} />
+      <PSPRecovery />
       <RefTable title="Table 14: Attack vs. Defense Modes" ruleID="cpsih_ch02_telepathic_combat" footnotes={["Modifier to the attacker's power score. Your defense modes are highlighted."]}>
         <thead>
           <tr>
@@ -539,7 +589,8 @@ function RaceTables({ c }: { c: PlayerCharacter }) {
   const abilities = raceAbilityRows(race)
   const limits = raceLevelLimits(race)
   const hasAbilityRules = abilities.some((a) => a.range !== null || a.adjustment !== 0)
-  const mine = new Set<string>(allClasses(c).map((k) => canonicalClass(k.characterClass)))
+  // O Psi Warrior (HomeBrew) usa o limite do Fighter.
+  const mine = new Set<string>(allClasses(c).map((k) => canonicalClass(k.characterClass)).map((cls) => (cls === 'Psi Warrior' ? 'Fighter' : cls)))
   const extra = singleClassBonus[race]
   const conApplies = constitutionSaveBonusApplies(race)
   const con = c.abilities.constitution
@@ -629,6 +680,7 @@ function Section({ c, section, multiClass }: { c: PlayerCharacter; section: Refe
     <>
       {section.kind === 'Wizard' && <WizardTablesPage c={c} level={section.level} />}
       {section.kind === 'Warrior' && <WarriorTablesPage cls={section.characterClass} multiClass={multiClass} />}
+      {section.characterClass === 'Psi Warrior' && <PsiWarriorTables c={c} level={section.level} />}
       {section.kind === 'Rogue' && <RogueTablesPage cls={section.characterClass} level={section.level} multiClass={multiClass} />}
       {section.kind === 'Cleric' && <ClericTables c={c} level={section.level} characterClass={section.characterClass} />}
       {section.kind === 'Psionicist' && <PsionicistTables c={c} level={section.level} />}

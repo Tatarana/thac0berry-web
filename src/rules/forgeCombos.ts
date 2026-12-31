@@ -70,6 +70,8 @@ export function comboName(race: RaceName, characterClass: string, gender: Gender
   if (!comboAllowed(race, cls)) return null
   // Gladiator (Dark Sun): arte própria só para as raças do cenário; as outras usam a genérica da classe.
   if (cls === 'Gladiator' && raceCampaignSetting(race) !== 'Dark Sun') return null
+  // Psi Warrior (HomeBrew): só a arte genérica da classe.
+  if (cls === 'Psi Warrior') return null
   const name = `combo-${forgeSlug(race)}-${forgeSlug(cls)}`
   if (raceGender(race) || race === 'Modron') return name
   return gender ? `${name}-${gender}` : null

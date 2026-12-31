@@ -28,6 +28,7 @@ export function PowerPicker({
   left,
   edition,
   subtitle,
+  limitsFrom,
   onChoose,
   onClose,
 }: {
@@ -39,6 +40,8 @@ export function PowerPicker({
   left?: Record<Tier, { left: number; limit: number }>
   /** Subtítulo da janela; padrão: as disciplinas do personagem. */
   subtitle?: string
+  /** De onde vêm as vagas; padrão: a Tabela 4 do CPsiH. */
+  limitsFrom?: string
   onChoose: (power: PowerData) => void
   onClose: () => void
 }) {
@@ -71,7 +74,7 @@ export function PowerPicker({
       </div>
       {room && (
         <p className={room.left < 0 ? 'rec-soft psi-over' : 'rec-soft'}>
-          {tierLabels[tier]}: {Math.max(0, room.left)} of {room.limit} left at this level (<TableText book="CPsiH">Table 4</TableText>)
+          {tierLabels[tier]}: {Math.max(0, room.left)} of {room.limit} left at this level ({limitsFrom ?? <TableText book="CPsiH">Table 4</TableText>})
         </p>
       )}
       <label className="slot-write">

@@ -27,7 +27,7 @@ import {
 } from './rules.ts'
 import { clearExceptionalIfDisqualified, isExceptionalValue, qualifiesForExceptionalStrength } from './exceptionalStrength.ts'
 import { levelOf, raiseExperienceToLevel } from './multiclass.ts'
-import { followPSPLevel, isUntutored, pspMaximum, pspPerLevel, untutoredBonus } from './psionics.ts'
+import { followPSPLevel, isUntutored, psionicClassOf, pspBasePerLevel, pspMaximum, pspPerLevel, untutoredBonus } from './psionics.ts'
 import { followWildLevel, hasWildTalent, wildPSPPerLevel } from './wildTalent.ts'
 
 export type ConsequenceKind = 'autoApplicable' | 'alreadyAutomatic'
@@ -95,8 +95,10 @@ export function diffConsequences(old: RuleContext, next: RuleContext): Consequen
     if (same(oldValue, newValue)) continue
     // Psionicist (feito primeiro na web): THAC0 e saves vêm das Tabelas 7 e 8 do CPsiH.
     const psionic = canonicalClass(next.characterClass) === 'Psionicist' && (rule.key === 'thac0' || rule.key === 'savingThrows')
-    const label = psionic ? (rule.key === 'thac0' ? 'THAC0 by Level (CPsiH Table 7)' : 'Saving Throws by Level (CPsiH Table 8)') : rule.label
-    const ruleID = psionic ? 'cpsih_ch01_special_abilities' : rule.ruleID
+    // Psi Warrior (HomeBrew): a tabela da própria classe.
+    const homeBrew = canonicalClass(next.characterClass) === 'Psi Warrior' && (rule.key === 'thac0' || rule.key === 'savingThrows')
+    const label = homeBrew ? (rule.key === 'thac0' ? 'THAC0 by Level (Psi Warrior)' : 'Saving Throws by Level (Psi Warrior)') : psionic ? (rule.key === 'thac0' ? 'THAC0 by Level (CPsiH Table 7)' : 'Saving Throws by Level (CPsiH Table 8)') : rule.label
+    const ruleID = homeBrew ? 'hb_ch01_psi_warrior' : psionic ? 'cpsih_ch01_special_abilities' : rule.ruleID
     items.push({ id: rule.key, label, oldValue, newValue, sourceRuleID: ruleID, kind: rule.kind })
   }
   return items
@@ -198,19 +200,22 @@ function wildStrengthChange(c: Snapshot, old: RuleContext): ConsequenceItem | nu
  * calculado pelo nível, o escrito à mão por followPSPLevel), aqui só se avisa.
  */
 function psionicStrengthChange(c: Snapshot, old: RuleContext): ConsequenceItem | null {
-  const before = levelOf(old as Parameters<typeof levelOf>[0], 'Psionicist')
-  const after = levelOf(c, 'Psionicist')
-  if (before === null || after === null) return null
+  const was = psionicClassOf(old as Parameters<typeof levelOf>[0])
+  const now = psionicClassOf(c)
+  if (!was || !now || was.characterClass !== now.characterClass) return null
+  const before = was.level
+  const after = now.level
+  const base = pspBasePerLevel(now.characterClass)
   const p = c.psionics
-  const gain = pspPerLevel(c.abilities.wisdom)
+  const gain = pspPerLevel(c.abilities.wisdom, base)
   const levels = Math.max(1, after) - Math.max(1, before)
   // Untutored One: o poço inclui o wild talent, que também cresceu.
   const bonus = untutoredBonus(c)
   const wildDelta = bonus > 0 ? levels * wildPSPPerLevel : 0
   const delta = (gain === null ? 0 : levels * gain) + wildDelta
   const typed = p?.pspMaxOverride ?? null
-  const table = pspMaximum(after, c.abilities)
-  const oldTable = pspMaximum(before, old.abilities)
+  const table = pspMaximum(after, c.abilities, base)
+  const oldTable = pspMaximum(before, old.abilities, base)
   const newMax = typed ?? (table === null ? null : table + bonus)
   const oldMax = typed === null ? (oldTable === null ? null : oldTable + bonus - wildDelta) : typed - delta
   if (newMax === null || oldMax === null || newMax === oldMax) return null
@@ -307,11 +312,13 @@ export function setMultiClasses(c: PlayerCharacter, multiClasses: ClassLevel[]) 
 
 /** Muda um nível e leva junto os PSPs gravados do psionicista (followPSPLevel). */
 function keepingPSP(c: PlayerCharacter, change: () => void) {
-  const before = levelOf(c, 'Psionicist')
+  const was = psionicClassOf(c)
   change()
-  const after = levelOf(c, 'Psionicist')
-  if (before === null || after === null) return
-  if (c.psionics) c.psionics = followPSPLevel(c.psionics, before, after, c.abilities.wisdom)
+  const now = psionicClassOf(c)
+  if (!was || !now) return
+  const before = was.level
+  const after = now.level
+  if (c.psionics) c.psionics = followPSPLevel(c.psionics, before, after, c.abilities.wisdom, pspBasePerLevel(now.characterClass))
   // Untutored One: o wild talent cresce com o nível de Psionicist, dentro do mesmo poço.
   if (isUntutored(c) && c.wildTalent) {
     const grown = followWildLevel(c.wildTalent, before, after)

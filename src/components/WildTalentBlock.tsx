@@ -3,8 +3,7 @@ import { BlankPlay } from '../lib/blankPlay'
 import { createPortal } from 'react-dom'
 import { loadData } from '../data/load'
 import { editionNames, editionText, initialPSP, pspCostText, type PsionicEdition } from '../rules/psionicEditions'
-import { hasClass } from '../rules/multiclass'
-import { disciplines, isUntutored, untaughtKitName, powerScoreFor, shortRange } from '../rules/psionics'
+import { disciplines, isUntutored, untaughtKitName, powerScoreFor, shortRange, hasPsionics } from '../rules/psionics'
 import { findWildPower, hasWildTalent, untutoredLevelPSP, untutoredRolled, wildPSP, wildPSPPerLevel } from '../rules/wildTalent'
 import type { PlayerCharacter, WildTalent } from '../types/library'
 import { EditionChips } from './EditionChips'
@@ -15,6 +14,7 @@ import { CheckRoll, CostHelper, paidAfter, RecoveryButtons } from './PsionicUseB
 import { maintenanceOf, type Maintenance } from '../rules/psionicMaintenance'
 import type { Edit } from './RecordSheet'
 import { AddLine, InkInput, InkNumber, InkPicker, RowRemove, SheetBlock } from './SheetBits'
+import { powerOpenTo } from '../rules/psiWarrior'
 import { WildTalentTest } from './WildTalentTest'
 
 const empty: WildTalent = { powers: [], psionicStrengthPoints: 0 }
@@ -38,13 +38,13 @@ export function WildTalentBlock({ c, edit, campaignSettings = null }: { c: Playe
   const [target, setTarget] = useState('')
   const talent = c.wildTalent ?? empty
   const has = hasWildTalent(c.wildTalent) || talent.powers.length > 0
-  const psionicist = hasClass(c, 'Psionicist')
+  const psionicist = hasPsionics(c)
   // Untutored One: o psionicista que tem wild talent; os PSPs entram no poço psiônico.
   const untutored = isUntutored(c)
   const mayTest = untutored ? !untutoredRolled(c) : !psionicist
 
   useEffect(() => {
-    void loadData<PsionicPower[]>('psionic-powers.json').then(setPowers)
+    void loadData<PsionicPower[]>('psionic-powers.json').then((all) => setPowers(all.filter((p) => powerOpenTo(p, false))))
   }, [])
 
   // Sem talento, só quem edita e pode testar vê o bloco.

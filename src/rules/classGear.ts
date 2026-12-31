@@ -58,6 +58,7 @@ const plural: Record<CanonicalClass, string> = {
   Anchorite: 'Anchorites',
   Gypsy: 'Gypsies',
   Gladiator: 'Gladiators',
+  'Psi Warrior': 'Psi warriors',
 }
 
 function ruleFor(cls: CanonicalClass, alignment: string, specialtyPriest: boolean): ClassRule {
@@ -98,6 +99,11 @@ function ruleFor(cls: CanonicalClass, alignment: string, specialtyPriest: boolea
         armor: (a) => (a.kind === 'shield' ? a.name === 'Small Shield' : a.kind === 'armor' && ['Padded', 'Studded leather', 'Hide'].includes(a.name)),
         weaponNote: 'Psionicists use only the common weapons listed in the Complete Psionics Handbook, Chapter 1.',
         armorNote: 'Psionicists wear only padded, studded leather or hide, carry at most a small shield, and a normal helmet blocks their powers (CPsiH, Chapter 1).',
+      }
+    case 'Psi Warrior':
+      return {
+        armor: bodyIn('Padded', 'Leather', 'Studded leather'),
+        armorNote: 'Psi warriors wear armor up to studded leather, and shields. In heavier armor they lose access to their PSPs for that day (HomeBrew).',
       }
     case 'Ninja':
       return {

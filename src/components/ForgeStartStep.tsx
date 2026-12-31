@@ -11,7 +11,7 @@ import {
   raiseExperienceToLevel,
   xpShare,
 } from '../rules/multiclass'
-import { abilityDetail, canonicalClass, hitDieType, levelForExperience } from '../rules/rules'
+import { abilityDetail, canonicalClass, fixedHitPoints, hitDieType, levelForExperience } from '../rules/rules'
 import type { AbilityScores, PlayerCharacter } from '../types/library'
 import { ForgeEmbers, ForgeFooter, ForgeHelpButton, ForgeHelpNote } from './ForgeParts'
 
@@ -37,7 +37,7 @@ function singleHitPoints(c: PlayerCharacter, level: number, roll: boolean): numb
   const sides = dieSides(hitDieType(c.characterClass))
   const bonus = constitutionHPBonus(c.abilities)
   let total = 0
-  for (let lvl = 1; lvl <= level; lvl++) total += Math.max(1, (roll ? rollDie(sides) : average(sides)) + bonus)
+  for (let lvl = 1; lvl <= level; lvl++) total += fixedHitPoints(c.characterClass, lvl) ?? Math.max(1, (roll ? rollDie(sides) : average(sides)) + bonus)
   return total
 }
 
