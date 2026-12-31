@@ -165,6 +165,10 @@ export interface CustomMagicItemData {
   damageBonus?: number | null
   acBonus?: number | null
   saveBonus?: number | null
+  /** Movimento base que o item dá (12, 18, 24...); ausente/null = o do item em que se baseia, se houver. */
+  baseMovement?: number | null
+  /** Soma ou desconto fixo no movimento. */
+  movementBonus?: number | null
   /** Id do item do livro de que foi copiado, se houver. */
   basedOn?: string | null
 }

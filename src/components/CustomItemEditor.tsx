@@ -13,12 +13,14 @@ import { PaperModal } from './DetailBits'
 // copiando um item do livro. Numa campanha, "Share with the campaign" deixa os
 // membros verem (sem marcar, só o dono e o mestre da campanha).
 
-type NumberKey = 'xpValue' | 'goldValue' | 'charges' | 'attackBonus' | 'damageBonus' | 'acBonus' | 'saveBonus'
+type NumberKey = 'xpValue' | 'goldValue' | 'charges' | 'attackBonus' | 'damageBonus' | 'acBonus' | 'saveBonus' | 'baseMovement' | 'movementBonus'
 const numberFields: [NumberKey, string][] = [
   ['attackBonus', 'Attack bonus'],
   ['damageBonus', 'Damage bonus'],
   ['acBonus', 'AC bonus'],
   ['saveBonus', 'Saving throw bonus'],
+  ['baseMovement', 'Base movement'],
+  ['movementBonus', 'Movement bonus'],
   ['charges', 'Charges'],
   ['xpValue', 'XP value'],
   ['goldValue', 'Gold value'],

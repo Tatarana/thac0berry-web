@@ -4,6 +4,7 @@
 // cópias quando o item muda (decisão do usuário: atualiza sozinha).
 
 import type { MagicItem } from '../data/magicItems.ts'
+import { customMovement } from './movement.ts'
 import type { CustomItemSnapshot, CustomMagicItemData, PlayerCharacter } from '../types/library.ts'
 
 /** Item novo, em branco. */
@@ -24,6 +25,7 @@ export function customItemFromCompendium(item: MagicItem): CustomMagicItemData {
     damageBonus: item.enchantment?.damageBonus ?? null,
     acBonus: defense?.acBonus ?? null,
     saveBonus: defense?.savingThrowBonus ?? null,
+    ...customMovement(item.id),
     basedOn: item.id,
   }
 }
@@ -64,6 +66,8 @@ export function customItemBonuses(d: CustomMagicItemData): string[] {
   // Na 2e, CA menor é melhor: um bônus de proteção +2 baixa a CA em 2.
   if (d.acBonus) out.push(`${signed(d.acBonus)} AC bonus`)
   if (d.saveBonus) out.push(`${signed(d.saveBonus)} saving throws`)
+  if (d.baseMovement) out.push(`base movement ${d.baseMovement}`)
+  if (d.movementBonus) out.push(`${signed(d.movementBonus)} movement`)
   if (d.charges) out.push(`${d.charges} charges`)
   return out
 }

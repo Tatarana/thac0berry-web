@@ -1,5 +1,7 @@
 import { useLoad } from '../../lib/campaignRules'
 import { loadLabel, movementPaces } from '../../rules/encumbrance'
+import { lineMovement } from '../../rules/movement'
+import { MovementHelp } from '../MovementHelp'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { loadMagicIndex, matchMagicItem, type MagicItemIndexEntry } from '../../data/magicItems'
@@ -26,7 +28,7 @@ const filled = (v: string | null | undefined) => (v?.trim() ? v : '—')
 function acText(item: QuantifiedItem) {
   const bracers = acItemKind(item.name) === 'bracers'
   const value = bracers ? bracersAC(item) : lineACBonus(item)
-  if (!value) return null
+  if (!value) return item.worn === false && lineMovement(item) ? 'stored' : null
   const text = bracers ? `AC ${value}` : `AC ${value > 0 ? `+${value}` : `−${-value}`}`
   return item.worn === false ? `${text} (stored)` : text
 }
@@ -71,8 +73,8 @@ export function BagTab({ character: c }: { character: PlayerCharacter }) {
     ['Movement rate', c.page2MovementRate || (carried && String(carried.move))],
   ] as const
   const written = c.page2Movement
-  const { computed } = movementPaces(c, carried)
-  const pace = (key: keyof typeof computed) => written?.[key]?.trim() || computed[key]
+  const { items, changed, computed } = movementPaces(c, carried)
+  const pace = (key: keyof typeof computed) => (key === 'base' && changed ? '' : written?.[key]?.trim()) || computed[key]
   const paces = ([
     ['Base', pace('base')],
     ['Jog (x2)', pace('jog')],
@@ -132,10 +134,10 @@ export function BagTab({ character: c }: { character: PlayerCharacter }) {
       </Block>
 
       <Block title="Carrying">
-        <Pairs rows={[['Movement', c.movement], ...load.map(([k, v]): [string, string] => [k, filled(v)])]} />
+        <Pairs rows={[['Movement', items.value], ...load.map(([k, v]): [string, string] => [k, filled(v)])]} />
         {paces.length > 0 && (
           <>
-            <p className="sh-label">Travel and exploration (1-minute rounds)</p>
+            <p className="sh-label">Travel and exploration (1-minute rounds) <MovementHelp c={c} /></p>
             <Pairs rows={paces.map(([k, v]) => [k, v])} />
           </>
         )}

@@ -155,9 +155,12 @@ console.log(`data: ${grimoireTables.length} tabelas no Table Grimoire`)
 // arquivos por categoria (detalhe completo, baixado ao abrir um item).
 mkdirSync(join(out, 'magic'), { recursive: true })
 const magicIndex = []
+// Itens que mudam o movimento (src/rules/movement.ts): lidos no início do app, como as raças.
+const magicMovement = []
 for (const file of files.filter((f) => f.startsWith('magic_')).sort()) {
   copyFileSync(join(source, file), join(out, 'magic', file))
   for (const item of JSON.parse(readFileSync(join(source, file), 'utf8'))) {
+    if (item.movement) magicMovement.push({ id: item.id, name: item.name, ...item.movement })
     magicIndex.push({
       id: item.id,
       name: item.name,
@@ -171,6 +174,7 @@ for (const file of files.filter((f) => f.startsWith('magic_')).sort()) {
   }
 }
 writeFileSync(join(out, 'magic-index.json'), JSON.stringify(magicIndex))
+writeFileSync(join(out, 'magic-movement.json'), JSON.stringify(magicMovement))
 console.log(`data: ${magicIndex.length} itens mágicos`)
 
 // Poderes psiônicos: sem o texto bruto de wiki.

@@ -16,6 +16,7 @@ import { findSpellEntry, type SpellIndexEntry } from '../data/spells'
 import { fetchShared } from '../lib/characterShare'
 import { genderOf, heroImages } from '../lib/forgeImages'
 import { useNarrow } from '../lib/useNarrow'
+import { movementWithItems } from '../rules/movement'
 import { friendshipLimit, friendshipUsed, originLabels } from '../rules/companions'
 import { temporaryHitPoints } from '../rules/effects'
 import { blankCharacter } from '../lib/roster'
@@ -193,7 +194,7 @@ function Hero({ loaded }: { loaded: Loaded }) {
                 [`${c.hitPointsCurrent}/${c.hitPointsMax}`, tempHP > 0 ? `Hit points (+${tempHP} temp)` : 'Hit points'],
                 [finalArmorClass(c), 'Armor class'],
                 [c.thac0, 'THAC0'],
-                [c.movement, 'Movement'],
+                [movementWithItems(c).value, 'Movement'],
               ] as const
             ).map(([v, k]) => (
               <div key={k} className="rv-stat">

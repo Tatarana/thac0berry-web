@@ -8,8 +8,10 @@
 import type { AbilityScores, EncumbranceTable, PlayerCharacter } from '../types/library.ts'
 import { acItemKind, isConcealed, lineACBonus, parsedRating } from './armorClass.ts'
 import { parseWeight } from './market.ts'
-import { raceMovement } from './raceKit.ts'
+import { isElsewhere, type ItemMovement, movementWithItems, type MovementInput, normalMovement, numberIn } from './movement.ts'
 import { defaultEncumbranceTable, strengthRow } from './rules.ts'
+
+export { normalMovement }
 
 export type LoadCategory = 'unencumbered' | 'light' | 'moderate' | 'heavy' | 'severe'
 export type LoadRow = Exclude<LoadCategory, 'unencumbered'>
@@ -54,15 +56,6 @@ export function loadMovement(base: number, category: LoadCategory): number {
   return Math.max(1, now)
 }
 
-/** Lugares que não pesam no personagem (os que o Forge grava para animais, arreios e transporte). */
-const isElsewhere = (location: string) => /^\s*(stable|on mount|not carried)\b/i.test(location)
-
-/** Primeiro número do texto ("−2", '12"', "+1"); null se não há. */
-function numberIn(text: string | null | undefined): number | null {
-  const m = /[+-]?\d+(\.\d+)?/.exec((text ?? '').replace(/,/g, '').replace(/[−–—]\s*(?=\d)/g, '-'))
-  return m ? Number(m[0]) : null
-}
-
 /** O limite de cima de "71-100", "100" ou "up to 100 lb". */
 function upperIn(text: string): number | null {
   const all = text.replace(/,/g, '').match(/\d+(\.\d+)?/g)
@@ -100,7 +93,11 @@ export interface Load {
   overMax: boolean
   /** Faixas e movimento calculados, para as casas vazias da tabela. */
   computed: Record<LoadRow, { weightCarried: string; moveRate: string }>
+  /** Movimento normal, já com os itens mágicos. */
   baseMove: number
+  items: ItemMovement
+  /** O maior peso sem efeito nenhum. */
+  freeUpTo: number
   move: number
   attackPenalty: number
   acPenalty: number
@@ -112,30 +109,24 @@ export interface Load {
 type LoadInput = Pick<
   PlayerCharacter,
   | 'race' | 'abilities' | 'movement' | 'treasure' | 'weapons' | 'armorRating' | 'shieldRating' | 'combat' | 'page2Equipment' | 'page2MagicItems'
-  | 'page2Movement' | 'page2TotalWeight' | 'page2EquipmentEncumbrance' | 'page2MovementRate' | 'page2EncumbranceTable' | 'usesEncumbrance'
+  | 'weight' | 'page2Movement' | 'page2TotalWeight' | 'page2EquipmentEncumbrance' | 'page2MovementRate' | 'page2EncumbranceTable' | 'usesEncumbrance'
 >
 
 const round = (n: number) => Math.round(n * 10) / 10
-
-/**
- * Movimento sem carga: o campo Movement, se mudou do padrão 12; senão o Base da
- * página 2; senão o da raça (fichas antigas não têm o Base: anão contava como 12).
- */
-export function normalMovement(c: Pick<PlayerCharacter, 'race' | 'movement' | 'page2Movement'>): number {
-  if (c.movement !== 12) return c.movement
-  return numberIn(c.page2Movement?.base) ?? raceMovement(c.race) ?? c.movement
-}
 
 /**
  * As casas da tabela Movement (PHB cap. 14, "Jogging and Running"): Jog dobra o
  * movimento, Run o multiplica por 3, 4 e 5. `move` é o movimento de agora, já com
  * a carga (sem ela, o normal); o Base não muda com a carga. Day fica à mão.
  */
-export function movementPaces(c: Pick<PlayerCharacter, 'race' | 'movement' | 'page2Movement'>, load: Pick<Load, 'move'> | null) {
-  const move = load?.move ?? normalMovement(c)
-  const base = (c.page2Movement?.base ?? '').trim() || `${normalMovement(c)}"`
+export function movementPaces(c: MovementInput, load: Pick<Load, 'move' | 'items'> | null) {
+  const items = load?.items ?? movementWithItems(c)
+  const move = load?.move ?? items.value
+  // Com item mudando o movimento, o Base é o dele; o escrito na ficha fica guardado (`own`).
+  const changed = items.value !== items.own
+  const base = changed ? `${items.value}"` : (c.page2Movement?.base ?? '').trim() || `${items.own}"`
   const times = (n: number) => String(Math.floor(move * n))
-  return { move, sameAsBase: numberIn(base) === move, computed: { base, jog: times(2), runX3: times(3), runX4: times(4), runX5: times(5), day: '' } }
+  return { items, changed, move, sameAsBase: numberIn(base) === move, computed: { base, jog: times(2), runX3: times(3), runX4: times(4), runX5: times(5), day: '' } }
 }
 
 /** A carga do personagem e seus efeitos; null com a regra desligada. */
@@ -168,15 +159,18 @@ export function characterLoad(c: LoadInput, coinsHaveWeight: boolean): Load | nu
   const category = chosen ?? byWeight
 
   // Efeitos: a linha da tabela, com o que falta calculado.
-  const baseMove = normalMovement(c)
+  const items = movementWithItems(c, category, total)
+  const baseMove = items.value
+  // Boots of Speed: o peso já entrou na base delas, a carga não reduz de novo.
+  const under = (r: LoadRow) => (items.ownWeightRule ? baseMove : loadMovement(baseMove, r))
   const computed = Object.fromEntries(
     loadRows.map((r, i) => {
       const low = Math.floor(limits[i]) + 1
-      return [r, { weightCarried: low >= limits[i + 1] ? `${limits[i + 1]}` : `${low}-${limits[i + 1]}`, moveRate: String(loadMovement(baseMove, r)) }]
+      return [r, { weightCarried: low >= limits[i + 1] ? `${limits[i + 1]}` : `${low}-${limits[i + 1]}`, moveRate: String(under(r)) }]
     }),
   ) as Load['computed']
   const line = category === 'unencumbered' ? null : table[category]
-  const tableMove = category === 'unencumbered' ? baseMove : (numberIn(line?.moveRate) ?? loadMovement(baseMove, category))
+  const tableMove = category === 'unencumbered' ? baseMove : items.ownWeightRule ? baseMove : (numberIn(line?.moveRate) ?? under(category))
 
   // O que a ficha usa e a lista não pesa: avisa, sem adivinhar.
   const weighed = rows.filter((e) => parseWeight(e.weight) > 0)
@@ -201,6 +195,8 @@ export function characterLoad(c: LoadInput, coinsHaveWeight: boolean): Load | nu
     overMax: total > max,
     computed,
     baseMove,
+    items,
+    freeUpTo: limits[0],
     move: numberIn(c.page2MovementRate) ?? tableMove,
     attackPenalty: numberIn(line?.attackPenalty) ?? 0,
     acPenalty: numberIn(line?.acPenalty) ?? 0,
