@@ -13,6 +13,7 @@ mestre; o texto que o jogador lê está no compêndio (`hb_ch01_psi_warrior`). R
 - THAC0 e saves próprios (saves = o melhor entre Warrior e Psionicist em cada nível).
 - Armadura até studded leather, e escudo; acima disso, só o aviso sobre os PSPs.
 - Psionic Detection de graça (`grantedBy.kind = "class"`).
+- Nonweapon dos grupos General, Warrior e Psionicist no custo normal (pedido do usuário, 2027-01-01).
 - PSPs: Tabela 5 no 1º nível, depois 8 + modificador de Sabedoria.
 - Poderes: só os 39 da lista (`exclusiveClasses`), em 4 disciplinas abertas, sem primária,
   pré-requisitos nem modos de defesa. O Psionicist e o wild talent não os alcançam.

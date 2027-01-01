@@ -22,7 +22,7 @@ const crossovers: Record<string, ProficiencyGroup[]> = {
   Druid: ['General', 'Priest', 'Warrior'],
   Fighter: ['General', 'Warrior'],
   Gladiator: ['General', 'Warrior'],
-  'Psi Warrior': ['General', 'Warrior'],
+  'Psi Warrior': ['General', 'Warrior', 'Psionicist'],
   Mage: ['General', 'Wizard'],
   Paladin: ['General', 'Priest', 'Warrior'],
   Ranger: ['General', 'Warrior', 'Wizard'],

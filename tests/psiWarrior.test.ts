@@ -8,7 +8,7 @@ import { classGear } from '../src/rules/classGear.ts'
 import { setLevel } from '../src/rules/consequences.ts'
 import { comboName } from '../src/rules/forgeCombos.ts'
 import { classWarnings, dualClassOptions, multiClassOptions } from '../src/rules/multiclass.ts'
-import { characterProficiencyGroups, syncBonusProficiencies } from '../src/rules/proficiencyCost.ts'
+import { characterProficiencyGroups, nonweaponCost, syncBonusProficiencies } from '../src/rules/proficiencyCost.ts'
 import { losesAllOn20, powerCheck } from '../src/rules/psionicCheck.ts'
 import * as P from '../src/rules/psionics.ts'
 import * as W from '../src/rules/psiWarrior.ts'
@@ -37,7 +37,7 @@ test('Psi Warrior: classe própria do grupo Warrior', () => {
   assert.deepEqual(primeRequisites['Psi Warrior'], ['strength', 'wisdom'])
   assert.ok(classAllows('Psi Warrior', 'Chaotic Evil'))
   assert.equal(specializationRule(hero()).allowed, true)
-  assert.deepEqual([...characterProficiencyGroups(hero())], ['General', 'Warrior'])
+  assert.deepEqual([...characterProficiencyGroups(hero())], ['General', 'Warrior', 'Psionicist'])
 })
 
 test('THAC0, saves e XP por nível', () => {
@@ -105,6 +105,19 @@ test('Psionic Detection de graça; sai com a classe', () => {
   c.characterClass = 'Fighter'
   syncBonusProficiencies(c, [], compendium)
   assert.equal(c.proficiencies!.length, 0)
+})
+
+test('nonweapon: grupos Warrior e Psionicist sem slot a mais; Fighter segue pagando pelos de Psionicist', () => {
+  const all = (read('proficiencies.json') as { name: string; mechanics: { groups: string[]; slotsRequired: number } }[]).filter((p) => p.mechanics?.groups)
+  const extra = (c: PlayerCharacter, group: string) => {
+    const list = all.filter((p) => p.mechanics.groups.length === 1 && p.mechanics.groups[0] === group)
+    assert.ok(list.length > 0, group)
+    return new Set(list.map((p) => nonweaponCost(p, characterProficiencyGroups(c)) - p.mechanics.slotsRequired))
+  }
+  assert.deepEqual([...extra(hero(), 'Psionicist')], [0])
+  assert.deepEqual([...extra(hero(), 'Warrior')], [0])
+  assert.deepEqual([...extra(hero(), 'Wizard')], [1])
+  assert.deepEqual([...extra(hero(1, { characterClass: 'Fighter' }), 'Psionicist')], [1])
 })
 
 test('39 poderes: 28 devoções e 11 ciências, sem pré-requisito, só nas 4 disciplinas', () => {
